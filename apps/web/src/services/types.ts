@@ -1,0 +1,159 @@
+type IsoDate = string;
+
+export interface Alumno {
+  id: string;
+  usuarioId: string;
+  plan: string;
+  clasesPorPeriodo: number;
+  fechaAlta: IsoDate;
+  activo: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface CrearAlumnoInput {
+  nombre: string;
+  email: string;
+  password: string;
+  plan: string;
+  clasesPorPeriodo: number;
+  fechaAlta: IsoDate;
+}
+
+export interface ActualizarAlumnoInput {
+  plan?: string;
+  clasesPorPeriodo?: number;
+  fechaAlta?: IsoDate;
+  activo?: boolean;
+}
+
+export type EstadoPago = 'pagado' | 'pendiente';
+
+export interface Pago {
+  id: string;
+  alumnoId: string;
+  periodo: string;
+  monto: number;
+  fecha: IsoDate;
+  estado: EstadoPago;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface RegistrarPagoInput {
+  alumnoId: string;
+  periodo: string;
+  monto: number;
+  fecha: IsoDate;
+  estado?: EstadoPago;
+}
+
+export interface Asistencia {
+  id: string;
+  alumnoId: string;
+  fecha: IsoDate;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface RegistrarAsistenciaInput {
+  alumnoId: string;
+  fecha: IsoDate;
+}
+
+export interface Ejercicio {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface RutinaEjercicio {
+  id: string;
+  rutinaId: string;
+  ejercicioId: string;
+  orden: number;
+  series: number;
+  repeticiones?: number;
+  duracionSegundos?: number;
+  descansoSegundos?: number;
+  notas?: string;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface Rutina {
+  id: string;
+  alumnoId: string;
+  nombre: string;
+  activa: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface CrearRutinaInput {
+  alumnoId: string;
+  nombre: string;
+}
+
+export interface Muro {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  activo: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface CrearMuroInput {
+  nombre: string;
+  descripcion?: string;
+}
+
+export interface MuroFoto {
+  id: string;
+  muroId: string;
+  path: string;
+  orden: number;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface Boulder {
+  id: string;
+  muroFotoId: string;
+  nombre: string;
+  grado: string;
+  colorToma?: string;
+  activo: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface GuardarBoulderInput {
+  muroFotoId: string;
+  nombre: string;
+  grado: string;
+  colorToma?: string;
+}
+
+export type TipoMarcador = 'salida' | 'mano' | 'pie' | 'final';
+
+export interface Marcador {
+  id: string;
+  boulderId: string;
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export interface MarcadorInput {
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}

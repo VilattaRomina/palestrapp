@@ -1,0 +1,30 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  workerd: true
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.74.0'
+  - '@typescript-eslint/parser@8.74.0'
+  - '@typescript-eslint/project-service@8.74.0'
+  - '@typescript-eslint/scope-manager@8.74.0'
+  - '@typescript-eslint/tsconfig-utils@8.74.0'
+  - '@typescript-eslint/type-utils@8.74.0'
+  - '@typescript-eslint/types@8.74.0'
+  - '@typescript-eslint/typescript-estree@8.74.0'
+  - '@typescript-eslint/utils@8.74.0'
+  - '@typescript-eslint/visitor-keys@8.74.0'
+  - lucide-react@1.78.0
+  - typescript-eslint@8.74.0
+  - '@cloudflare/workerd-darwin-64@1.20261123.1'
+  - '@cloudflare/workerd-darwin-arm64@1.20261123.1'
+  - '@cloudflare/workerd-linux-64@1.20261123.1'
+  - '@cloudflare/workerd-linux-arm64@1.20261123.1'
+  - '@cloudflare/workerd-windows-64@1.20261123.1'
+  - '@cloudflare/workers-types@5.20261123.1'
+  - '@cloudflare/workers-utils@0.57.0'
+  - hono@4.13.21
+  - miniflare@5.20261123.0-beta
+  - workerd@1.20261123.1
+  - wrangler@4.167.0

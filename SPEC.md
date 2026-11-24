@@ -1,0 +1,122 @@
+# SPEC — App de la palestra (PWA)
+
+> Versión 0.1. Este documento es la fuente de verdad del producto. Si el código y el spec se contradicen, se actualiza el spec primero. Las decisiones pendientes están al final y no se asumen: se preguntan.
+
+## 1. Producto
+
+PWA para la comunidad de una palestra de boulder. Tiene dos roles: **profe** (admin, único) y **alumno** (solo lectura sobre lo suyo). El profe gestiona alumnos, pagos, asistencia, planes/rutinas y los boulders de cada muro. El alumno consulta su estado y lo que el profe le cargó.
+
+Objetivos: uso real por la comunidad, costo cero de infraestructura al inicio, y que el código sirva como pieza de portfolio full-stack.
+
+Fuera de alcance (v1): app nativa, pasarela de pagos, chat, red social, ranking, notificaciones push, modo offline completo.
+
+## 2. Vocabulario
+
+pale = gimnasio de escalada · muro = sector con foto · boulder/bulder = problema de escalada · toma = agarre · salida / mano / pie / final = tipos de marcador · rutina = plan de entrenamiento del alumno · grado = dificultad en escala francesa.
+
+## 3. Stack
+
+Frontend: React + TypeScript + Vite, `vite-plugin-pwa`, Tailwind + shadcn/ui, react-konva para el editor de marcadores, React Router, TanStack Query para datos remotos, React Hook Form + Zod para formularios.
+Datos/Auth/Storage: Supabase (Postgres, Auth, Storage).
+Backend propio: Hono + TypeScript sobre Cloudflare Workers, en `apps/api` del mismo monorepo. **Fase 2**, iniciada con los prereqs mínimos de fase 1 (esquema core y RLS).
+Hosting: frontend en Cloudflare Pages (plan gratuito); backend en Cloudflare Workers (a confirmar al llegar a la fase 2).
+
+## 4. Arquitectura
+
+Monorepo: `apps/web`, `apps/api` y tipos compartidos en `packages/shared`.
+
+**Regla central:** ningún componente llama a Supabase directamente. Todo acceso a datos pasa por una capa de servicios en `apps/web/src/services/` (`alumnosService`, `pagosService`, `asistenciaService`, `rutinasService`, `murosService`, `bouldersService`). Cada servicio expone funciones tipadas (`getAlumnos`, `guardarBoulder`, etc.). En fase 1 usan el cliente de Supabase; en fase 2 se migran servicio por servicio a `fetch` contra la API sin tocar pantallas ni hooks. Hasta ahora solo se migraron `crearAlumno` y `registrarAsistencia`.
+
+Seguridad: las políticas RLS de Postgres son obligatorias desde el día uno y se consideran definitivas. En fase 2 el backend valida el JWT de Supabase y aplica autorización por rol en middleware; RLS se mantiene como segunda barrera.
+
+## 5. Roles y permisos
+
+| Recurso | Profe | Alumno |
+|---|---|---|
+| Alumnos (datos, estado) | CRUD | Leer solo el propio |
+| Pagos | CRUD | Leer solo los propios |
+| Asistencia | CRUD | Leer solo la propia |
+| Rutinas / planes | CRUD | Leer solo las asignadas a él |
+| Muros y boulders | CRUD | Leer |
+
+El rol vive en `usuario.rol` (`profe` | `alumno`). El registro de alumnos lo hace el profe; el alumno no se auto-registra. Nadie puede cambiar su propio rol.
+
+## 6. Modelo de datos (inicial)
+
+Tablas: `usuario`, `alumno`, `rutina`, `rutina_ejercicio`, `ejercicio`, `pago`, `asistencia`, `muro`, `muro_foto`, `boulder`, `boulder_marcador`.
+
+- `usuario`: id (= auth.users.id), nombre, email, rol.
+- `alumno`: id, usuario_id, datos de contacto, plan contratado, clases_por_periodo, fecha_alta, activo.
+- `pago`: id, alumno_id, periodo, monto, fecha, estado (`pagado` | `pendiente`). El estado "al día" se **deriva** del último período pagado, no se guarda.
+- `asistencia`: id, alumno_id, fecha. Las clases restantes se **calculan** (clases del plan en el período menos asistencias), no se guardan en un contador.
+
+Implementado en `supabase/migrations/202611230001_core_usuario_alumno_pago_asistencia.sql`: `usuario`, `alumno`, `pago` y `asistencia`, con RLS por rol/propietario, índices, trigger de `updated_at` y las funciones SQL `current_rol()`, `clases_restantes(p_alumno_id)` y `registrar_asistencia(p_alumno_id, p_fecha)`.
+
+- `rutina`, `rutina_ejercicio`, `ejercicio`: una rutina pertenece a un alumno y contiene ejercicios ordenados con series, repeticiones o duración, descanso y notas. `ejercicio` es una biblioteca reutilizable que el profe crea, edita y elimina; un ejercicio usado en rutinas asignadas se archiva (`activo = false`) en vez de borrarse. Una rutina se puede duplicar como plantilla.
+- `muro`: id, nombre, descripción, activo. `muro_foto`: id, muro_id, path en Storage, orden.
+- `boulder`: id, muro_foto_id, nombre, grado, color de toma opcional, activo.
+- `boulder_marcador`: id, boulder_id, tipo (`salida` | `mano` | `pie` | `final`), x, y, rx, ry (normalizados 0–1 respecto de la imagen).
+
+Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos y boulders; borrado físico para marcadores.
+
+## 7. Módulos
+
+### 7.1 Auth
+Login con email y contraseña vía Supabase Auth. Redirección por rol tras el login. Rutas protegidas por rol.
+Aceptación: un alumno que entra a una ruta de profe es redirigido; sin sesión se va a login.
+
+### 7.2 Gestión de alumnos (profe)
+Listado con búsqueda y filtro por estado de pago. Alta, edición y baja lógica. Vista de detalle con datos, historial de pagos y asistencia.
+Aceptación: el profe puede registrar un pago y una asistencia desde el detalle, y el estado "al día" y las clases restantes se actualizan al instante.
+
+### 7.3 Pagos y asistencia (profe)
+Registro manual. Sin pasarela de pago. Edición y eliminación de registros con confirmación.
+
+### 7.4 Rutinas (profe)
+CRUD de rutinas y ejercicios; asignar una rutina a un alumno; duplicar una rutina existente.
+Aceptación: el alumno ve la rutina vigente apenas el profe la guarda.
+
+### 7.5 Muros y boulders (profe)
+Crear muro con una o más fotos. Sobre cada foto, crear boulders: elegir grado y colocar marcadores de los cuatro tipos.
+Editor (react-konva): marcadores elípticos semitransparentes, un color por tipo, arrastrar, redimensionar con handles, eliminar. Sin líneas conectoras. Coordenadas normalizadas 0–1. Las fotos se comprimen y redimensionan en el cliente antes de subirlas a Storage.
+Aceptación: un boulder guardado se vuelve a abrir idéntico en cualquier tamaño de pantalla, y se puede editar o eliminar.
+
+### 7.6 Grados
+Escala francesa. Orden canónico (no alfabético): `4, 4+, 5, 5+, 6a, 6a+, 6b, 6b+, 6c, 6c+, 7a, 7a+, 7b, 7b+, 7c, 7c+, 8a`. Se implementa una función `compareGrados` y se usa en todo ordenamiento y filtro; se prueba con tests.
+
+### 7.7 Vista del alumno
+Inicio con: clases restantes, estado de pago (al día / pendiente), rutina vigente y acceso a muros. Los muros se ven en modo lectura con los boulders y sus marcadores, filtrables por grado.
+
+### 7.8 PWA
+Manifest, íconos, instalable. Cache de assets estáticos. Sin promesas de offline para datos en v1.
+
+## 8. Diseño
+
+La dirección visual vive en `DESIGN.md` y es obligatoria: estrictamente monocromo, fiel al logo, temas claro y oscuro con selector, mobile-first (el profe usa la app desde el celular). Las pantallas de referencia están en `design/`. Componentes de shadcn/ui personalizados con los tokens de `DESIGN.md`, nunca estilos ad hoc por pantalla.
+
+## 9. Convenciones de código
+
+TypeScript estricto, sin `any`. Validación con Zod en el borde (formularios y respuestas). Componentes pequeños, lógica en hooks, datos en servicios. Nombres de dominio en español (`alumno`, `rutina`, `muro`), nombres técnicos en inglés. Commits chicos y por funcionalidad. Tests sobre lógica pura (grados, cálculo de clases restantes, estado de pago).
+
+## Entornos, seguridad y operación
+
+Dos proyectos de Supabase (desarrollo y producción) en la región São Paulo, con migraciones versionadas en el repo mediante la CLI de Supabase; nada de cambios a mano desde el panel. El rol vive en `usuario.rol`, nunca en `user_metadata` (lo edita el propio usuario). Registro público desactivado: el alta de alumnos la hace el profe mediante una Edge Function o un Worker, porque requiere la service role key, que jamás va en el frontend. Turnstile en el login, cabeceras de seguridad y CSP estricta en Cloudflare Pages (`_headers`), secretos solo en variables de entorno, escaneo de secretos y Dependabot en CI.
+
+Fotos: se comprimen en el cliente a WebP de unos 1600 px y se genera una miniatura para los listados. Consultas derivadas (clases restantes, estado de pago) en vistas o funciones SQL. Políticas RLS con `(select auth.uid())` e índices en las columnas que usan.
+
+Operación: workflow de GitHub Actions con `pg_dump` semanal cifrado hacia Cloudflare R2, otro con un request liviano cada pocos días para evitar la pausa por inactividad del plan gratuito, y CI con typecheck, lint, tests y build en cada pull request. Sentry y un monitor de disponibilidad gratuitos.
+
+## 10. Plan por fases
+
+Fase 0: repo, Vite, Tailwind/shadcn, tokens de diseño, PWA base, proyecto Supabase.
+Fase 1: esquema + RLS, auth y roles, alumnos, pagos y asistencia, rutinas, muros y boulders, vista del alumno.
+Fase 2: API propia en `apps/api`, migración servicio por servicio, primeros endpoints con lógica de negocio (registrar asistencia descontando clases).
+Fase 3: pulido de UI, despliegue, feedback de la comunidad.
+
+## 11. Decisiones abiertas
+
+1. Cantidad aproximada de usuarios y si habrá más de un profe en el futuro.
+2. Si hace falta notificar al alumno (vencimiento de pago, rutina nueva) y por qué canal; push en iOS exige que la PWA esté instalada.
+3. **Resuelta:** el plan es por cantidad de clases. `clases_restantes = clases_por_periodo - asistencias del período pagado`. Las clases no usadas no se acumulan.
+4. **Resuelta:** se usa Cloudflare Workers (plan gratuito) con service role key de Supabase como secreto del Worker, JWKS asimétrico para validar el JWT y `CORS_ORIGIN` para restringir el origen del frontend.
+5. Si un alumno puede registrar sus propios encadenes (hoy: no).

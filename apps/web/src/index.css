@@ -1,0 +1,76 @@
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-700.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #FFFFFF;
+  --surface: #F4F4F5;
+  --border: #D4D4D8;
+  --foreground: #0A0A0A;
+  --muted-foreground: #52525B;
+  --primary: #0A0A0A;
+  --primary-foreground: #FFFFFF;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0A0A0A;
+  --surface: #141414;
+  --border: #2A2A2A;
+  --foreground: #FAFAFA;
+  --muted-foreground: #A1A1AA;
+  --primary: #FAFAFA;
+  --primary-foreground: #0A0A0A;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --text-display: 26px;
+  --text-display--line-height: 1.2;
+  --text-display--font-weight: 700;
+  --text-subtitle: 17px;
+  --text-subtitle--font-weight: 700;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-label: 13px;
+  --text-label--font-weight: 500;
+  --text-caption: 12px;
+  --tracking-brand: 0.18em;
+  --tracking-brand-wide: 0.32em;
+  --spacing-touch: 44px;
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --radius-chip: 999px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
