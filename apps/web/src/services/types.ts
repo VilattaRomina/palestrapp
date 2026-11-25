@@ -1,4 +1,20 @@
+import type { Rol } from '@pale/shared';
+
 type IsoDate = string;
+
+export interface Usuario {
+  id: string;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface AccesoUsuario {
+  usuario: Usuario | null;
+  alumnoActivo: boolean | null;
+}
 
 export interface Alumno {
   id: string;
@@ -69,10 +85,20 @@ export interface Ejercicio {
   updatedAt: IsoDate;
 }
 
+export interface CrearEjercicioInput {
+  nombre: string;
+}
+
+export interface ActualizarEjercicioInput {
+  nombre: string;
+}
+
 export interface RutinaEjercicio {
   id: string;
   rutinaId: string;
   ejercicioId: string;
+  ejercicioNombre: string;
+  ejercicioActivo: boolean;
   orden: number;
   series: number;
   repeticiones?: number;
@@ -81,6 +107,15 @@ export interface RutinaEjercicio {
   notas?: string;
   createdAt: IsoDate;
   updatedAt: IsoDate;
+}
+
+export interface RutinaEjercicioInput {
+  ejercicioId: string;
+  series: number;
+  repeticiones?: number;
+  duracionSegundos?: number;
+  descansoSegundos?: number;
+  notas?: string;
 }
 
 export interface Rutina {
@@ -92,8 +127,24 @@ export interface Rutina {
   updatedAt: IsoDate;
 }
 
-export interface CrearRutinaInput {
+export interface RutinaConAlumno extends Rutina {
+  alumnoNombre: string;
+}
+
+export interface RutinaDetalle {
+  rutina: Rutina;
+  ejercicios: RutinaEjercicio[];
+}
+
+export interface GuardarRutinaInput {
+  id?: string;
   alumnoId: string;
+  nombre: string;
+  ejercicios: RutinaEjercicioInput[];
+}
+
+export interface AlumnoOpcion {
+  id: string;
   nombre: string;
 }
 

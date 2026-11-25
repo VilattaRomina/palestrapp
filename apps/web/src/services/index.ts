@@ -1,6 +1,9 @@
+export * as authService from './authService';
+export * as usuariosService from './usuariosService';
 export * as alumnosService from './alumnosService';
 export * as pagosService from './pagosService';
 export * as asistenciaService from './asistenciaService';
+export * as ejerciciosService from './ejerciciosService';
 export * as rutinasService from './rutinasService';
 export * as murosService from './murosService';
 export * as bouldersService from './bouldersService';

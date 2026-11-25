@@ -1,19 +1,99 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { ProfeLayout } from '@/components/layout/ProfeLayout';
+import { InicioPage } from '@/features/alumno/pages/InicioPage';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { SinAccesoPage } from '@/features/auth/pages/SinAccesoPage';
+import { RequireRol } from '@/features/auth/components/RequireRol';
+import { RoleRedirect } from '@/features/auth/components/RoleRedirect';
+import { MasPage } from '@/features/profe/pages/MasPage';
+import { PlaceholderPage } from '@/features/profe/pages/PlaceholderPage';
+import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
+import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
+import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
+
+const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/sin-acceso',
+    element: <SinAccesoPage />,
+  },
+  {
+    path: '/',
+    element: <RoleRedirect />,
+  },
+  {
+    path: '/inicio',
+    element: (
+      <RequireRol rol="alumno">
+        <InicioPage />
+      </RequireRol>
+    ),
+  },
+  {
+    element: (
+      <RequireRol rol="profe">
+        <ProfeLayout />
+      </RequireRol>
+    ),
+    children: [
+      {
+        path: 'alumnos',
+        element: (
+          <PlaceholderPage
+            title="Alumnos"
+            description="La gestión de alumnos se habilita en la próxima etapa."
+          />
+        ),
+      },
+      {
+        path: 'rutinas',
+        element: <RutinasListPage />,
+      },
+      {
+        path: 'ejercicios',
+        element: <BibliotecaEjerciciosPage />,
+      },
+      {
+        path: 'muros',
+        element: (
+          <PlaceholderPage
+            title="Muros"
+            description="Los muros y boulders se habilitan en la próxima etapa."
+          />
+        ),
+      },
+      {
+        path: 'mas',
+        element: <MasPage />,
+      },
+    ],
+  },
+  {
+    element: (
+      <RequireRol rol="profe">
+        <ProfeLayout conNavegacion={false} />
+      </RequireRol>
+    ),
+    children: [
+      {
+        path: 'rutinas/nueva',
+        element: <ArmarRutinaPage />,
+      },
+      {
+        path: 'rutinas/:rutinaId',
+        element: <ArmarRutinaPage />,
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: <RoleRedirect />,
+  },
+]);
 
 export function App() {
-  return (
-    <main className="flex min-h-dvh items-center justify-center bg-background p-4 text-foreground">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <p className="text-center text-caption font-medium tracking-brand-wide text-muted-foreground">
-            BÍCEPS MENTAL
-          </p>
-          <CardTitle className="text-center tracking-brand">ESCALADA</CardTitle>
-        </CardHeader>
-        <CardContent className="text-center text-body text-muted-foreground">
-          Fase 0
-        </CardContent>
-      </Card>
-    </main>
-  );
+  return <RouterProvider router={router} />;
 }

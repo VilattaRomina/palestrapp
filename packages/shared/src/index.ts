@@ -1,1 +1,12 @@
-export type { AlumnoRow, AsistenciaRow, Database, EstadoPago, Json, Rol } from './database';
+export type {
+  AlumnoRow,
+  AsistenciaRow,
+  Database,
+  EjercicioRow,
+  EstadoPago,
+  Json,
+  Rol,
+  RutinaEjercicioRow,
+  RutinaRow,
+  UsuarioRow,
+} from './database';

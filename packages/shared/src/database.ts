@@ -10,7 +10,7 @@ export type Rol = 'profe' | 'alumno';
 
 export type EstadoPago = 'pagado' | 'pendiente';
 
-type UsuarioRow = {
+export type UsuarioRow = {
   id: string;
   nombre: string;
   email: string;
@@ -116,6 +116,93 @@ type AsistenciaUpdate = {
   updated_at?: string;
 };
 
+export type EjercicioRow = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type EjercicioInsert = {
+  id?: string;
+  nombre: string;
+  activo?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type EjercicioUpdate = {
+  nombre?: string;
+  activo?: boolean;
+  updated_at?: string;
+};
+
+export type RutinaRow = {
+  id: string;
+  alumno_id: string;
+  nombre: string;
+  activa: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type RutinaInsert = {
+  id?: string;
+  alumno_id: string;
+  nombre: string;
+  activa?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type RutinaUpdate = {
+  alumno_id?: string;
+  nombre?: string;
+  activa?: boolean;
+  updated_at?: string;
+};
+
+export type RutinaEjercicioRow = {
+  id: string;
+  rutina_id: string;
+  ejercicio_id: string;
+  orden: number;
+  series: number;
+  repeticiones: number | null;
+  duracion_segundos: number | null;
+  descanso_segundos: number | null;
+  notas: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type RutinaEjercicioInsert = {
+  id?: string;
+  rutina_id: string;
+  ejercicio_id: string;
+  orden: number;
+  series: number;
+  repeticiones?: number | null;
+  duracion_segundos?: number | null;
+  descanso_segundos?: number | null;
+  notas?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type RutinaEjercicioUpdate = {
+  rutina_id?: string;
+  ejercicio_id?: string;
+  orden?: number;
+  series?: number;
+  repeticiones?: number | null;
+  duracion_segundos?: number | null;
+  descanso_segundos?: number | null;
+  notas?: string | null;
+  updated_at?: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -143,6 +230,24 @@ export interface Database {
         Update: AsistenciaUpdate;
         Relationships: [];
       };
+      ejercicio: {
+        Row: EjercicioRow;
+        Insert: EjercicioInsert;
+        Update: EjercicioUpdate;
+        Relationships: [];
+      };
+      rutina: {
+        Row: RutinaRow;
+        Insert: RutinaInsert;
+        Update: RutinaUpdate;
+        Relationships: [];
+      };
+      rutina_ejercicio: {
+        Row: RutinaEjercicioRow;
+        Insert: RutinaEjercicioInsert;
+        Update: RutinaEjercicioUpdate;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -157,6 +262,23 @@ export interface Database {
       registrar_asistencia: {
         Args: { p_alumno_id: string; p_fecha: string };
         Returns: AsistenciaRow;
+      };
+      guardar_rutina: {
+        Args: {
+          p_rutina_id: string | null;
+          p_alumno_id: string;
+          p_nombre: string;
+          p_items: Json;
+        };
+        Returns: RutinaRow;
+      };
+      duplicar_rutina: {
+        Args: { p_rutina_id: string };
+        Returns: RutinaRow;
+      };
+      asignar_rutina: {
+        Args: { p_rutina_id: string; p_alumno_id: string };
+        Returns: RutinaRow;
       };
     };
     Enums: Record<string, never>;
