@@ -53,6 +53,7 @@ Tablas: `usuario`, `alumno`, `rutina`, `rutina_ejercicio`, `ejercicio`, `pago`, 
 Implementado en `supabase/migrations/202611230001_core_usuario_alumno_pago_asistencia.sql`: `usuario`, `alumno`, `pago` y `asistencia`, con RLS por rol/propietario, índices, trigger de `updated_at` y las funciones SQL `current_rol()`, `clases_restantes(p_alumno_id)` y `registrar_asistencia(p_alumno_id, p_fecha)`.
 
 - `rutina`, `rutina_ejercicio`, `ejercicio`: implementado en `supabase/migrations/202611230002_ejercicio_rutina.sql`. Una rutina pertenece siempre a un alumno y contiene ejercicios ordenados con series, repeticiones o duración, descanso y notas. Cada alumno tiene una sola rutina activa; al guardar o asignar una nueva se desactiva la anterior. `ejercicio` es una biblioteca reutilizable que el profe crea, edita y archiva; un ejercicio usado en rutinas asignadas se archiva (`activo = false`) en vez de borrarse. Duplicar crea una copia inactiva de la misma rutina y del mismo alumno. RLS: profe CRUD total; alumno solo lectura de su rutina activa, sus ítems y los ejercicios referenciados. Las funciones `guardar_rutina`, `duplicar_rutina` y `asignar_rutina` resuelven las operaciones multi-fila de forma transaccional.
+- Escritura de alumnos, pagos y asistencia: implementado en `supabase/migrations/202611230003_alumno_estado_rls_escritura.sql`. RLS de escritura para el profe en `alumno` (insert/update; la baja es lógica con `activo = false`), `pago` (insert/update/delete) y `asistencia` (update/delete). **No hay política de insert en `asistencia`** para el cliente: el registro pasa por la API (`registrar_asistencia` con service role) para no saltarse las validaciones de negocio. La vista `alumno_estado` (`security_invoker = true`) expone por alumno los datos del usuario, `clases_restantes()`, `periodo_vigente`, `estado_periodo_vigente` y `al_dia`; es la fuente del listado y del detalle.
 - `muro`: id, nombre, descripción, activo. `muro_foto`: id, muro_id, path en Storage, orden.
 - `boulder`: id, muro_foto_id, nombre, grado, color de toma opcional, activo.
 - `boulder_marcador`: id, boulder_id, tipo (`salida` | `mano` | `pie` | `final`), x, y, rx, ry (normalizados 0–1 respecto de la imagen).
@@ -67,11 +68,11 @@ Si el usuario autenticado no tiene fila en `usuario`, o es alumno y su registro 
 Aceptación: un alumno que entra a una ruta de profe es redirigido; sin sesión se va a login; sin acceso se va a `/sin-acceso`.
 
 ### 7.2 Gestión de alumnos (profe)
-Listado con búsqueda y filtro por estado de pago. Alta, edición y baja lógica. Vista de detalle con datos, historial de pagos y asistencia.
+Listado con búsqueda y filtro por estado de pago. Alta, edición y baja lógica. Vista de detalle con datos, historial de pagos y asistencia. El listado muestra solo alumnos activos; la edición cambia plan, clases por período y fecha de alta (nombre y email viven en `usuario` y no se editan acá). No hay reactivación en v1.
 Aceptación: el profe puede registrar un pago y una asistencia desde el detalle, y el estado "al día" y las clases restantes se actualizan al instante.
 
 ### 7.3 Pagos y asistencia (profe)
-Registro manual. Sin pasarela de pago. Edición y eliminación de registros con confirmación.
+Registro manual. Sin pasarela de pago. Edición y eliminación de registros con confirmación. El estado "al día" es derivado: existe un `pago` del período vigente (mes actual) con estado `pagado`; sin pago para el período, el estado es "Sin pago".
 
 ### 7.4 Rutinas (profe)
 CRUD de rutinas y ejercicios; asignar una rutina a un alumno; duplicar una rutina existente.

@@ -27,6 +27,23 @@ export interface Alumno {
   updatedAt: IsoDate;
 }
 
+export interface AlumnoEstado {
+  id: string;
+  usuarioId: string;
+  nombre: string;
+  email: string;
+  plan: string;
+  clasesPorPeriodo: number;
+  fechaAlta: IsoDate;
+  activo: boolean;
+  clasesRestantes: number;
+  periodoVigente: string;
+  estadoPeriodoVigente: EstadoPago | null;
+  alDia: boolean;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
 export interface CrearAlumnoInput {
   nombre: string;
   email: string;
@@ -37,10 +54,9 @@ export interface CrearAlumnoInput {
 }
 
 export interface ActualizarAlumnoInput {
-  plan?: string;
-  clasesPorPeriodo?: number;
-  fechaAlta?: IsoDate;
-  activo?: boolean;
+  plan: string;
+  clasesPorPeriodo: number;
+  fechaAlta: IsoDate;
 }
 
 export type EstadoPago = 'pagado' | 'pendiente';
@@ -62,6 +78,13 @@ export interface RegistrarPagoInput {
   monto: number;
   fecha: IsoDate;
   estado?: EstadoPago;
+}
+
+export interface ActualizarPagoInput {
+  periodo: string;
+  monto: number;
+  fecha: IsoDate;
+  estado: EstadoPago;
 }
 
 export interface Asistencia {

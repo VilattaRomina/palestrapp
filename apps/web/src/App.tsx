@@ -7,6 +7,9 @@ import { RequireRol } from '@/features/auth/components/RequireRol';
 import { RoleRedirect } from '@/features/auth/components/RoleRedirect';
 import { MasPage } from '@/features/profe/pages/MasPage';
 import { PlaceholderPage } from '@/features/profe/pages/PlaceholderPage';
+import { AlumnosListPage } from '@/features/alumnos/pages/AlumnosListPage';
+import { AltaAlumnoPage } from '@/features/alumnos/pages/AltaAlumnoPage';
+import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
 import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
 import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
 import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
@@ -41,12 +44,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: 'alumnos',
-        element: (
-          <PlaceholderPage
-            title="Alumnos"
-            description="La gestión de alumnos se habilita en la próxima etapa."
-          />
-        ),
+        element: <AlumnosListPage />,
       },
       {
         path: 'rutinas',
@@ -85,6 +83,14 @@ const router = createBrowserRouter([
       {
         path: 'rutinas/:rutinaId',
         element: <ArmarRutinaPage />,
+      },
+      {
+        path: 'alumnos/nueva',
+        element: <AltaAlumnoPage />,
+      },
+      {
+        path: 'alumnos/:alumnoId',
+        element: <DetalleAlumnoPage />,
       },
     ],
   },

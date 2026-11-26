@@ -65,7 +65,7 @@ type AlumnoUpdate = {
   updated_at?: string;
 };
 
-type PagoRow = {
+export type PagoRow = {
   id: string;
   alumno_id: string;
   periodo: string;
@@ -203,6 +203,23 @@ type RutinaEjercicioUpdate = {
   updated_at?: string;
 };
 
+export type AlumnoEstadoRow = {
+  id: string;
+  usuario_id: string;
+  nombre: string;
+  email: string;
+  plan: string;
+  clases_por_periodo: number;
+  fecha_alta: string;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+  clases_restantes: number;
+  periodo_vigente: string;
+  estado_periodo_vigente: EstadoPago | null;
+  al_dia: boolean;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -249,7 +266,12 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      alumno_estado: {
+        Row: AlumnoEstadoRow;
+        Relationships: [];
+      };
+    };
     Functions: {
       clases_restantes: {
         Args: { p_alumno_id: string };
