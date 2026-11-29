@@ -1,4 +1,4 @@
-import type { Rol } from '@pale/shared';
+import type { Grado, Rol, TipoMarcador } from '@pale/shared';
 
 type IsoDate = string;
 
@@ -180,16 +180,28 @@ export interface Muro {
   updatedAt: IsoDate;
 }
 
+export interface MuroResumen extends Muro {
+  thumbUrl?: string;
+  totalBoulders: number;
+}
+
 export interface CrearMuroInput {
   nombre: string;
-  descripcion?: string;
+  descripcion?: string | undefined;
+}
+
+export interface GuardarMuroInput extends CrearMuroInput {
+  id?: string | undefined;
 }
 
 export interface MuroFoto {
   id: string;
   muroId: string;
   path: string;
+  thumbPath: string;
   orden: number;
+  url: string;
+  thumbUrl: string;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -198,21 +210,27 @@ export interface Boulder {
   id: string;
   muroFotoId: string;
   nombre: string;
-  grado: string;
+  grado: Grado;
   colorToma?: string;
   activo: boolean;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
 
-export interface GuardarBoulderInput {
-  muroFotoId: string;
-  nombre: string;
-  grado: string;
-  colorToma?: string;
+export interface BoulderConMarcadores extends Boulder {
+  marcadores: Marcador[];
 }
 
-export type TipoMarcador = 'salida' | 'mano' | 'pie' | 'final';
+export interface GuardarBoulderInput {
+  id?: string | undefined;
+  muroFotoId: string;
+  nombre: string;
+  grado: Grado;
+  colorToma?: string | undefined;
+  marcadores: MarcadorInput[];
+}
+
+export type { TipoMarcador };
 
 export interface Marcador {
   id: string;

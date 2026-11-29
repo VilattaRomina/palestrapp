@@ -51,6 +51,22 @@ export async function getAlumno(id: string): Promise<AlumnoEstado | null> {
   return data ? toAlumnoEstado(data) : null;
 }
 
+export async function getAlumnoEstadoPorUsuario(
+  usuarioId: string,
+): Promise<AlumnoEstado | null> {
+  const { data, error } = await supabase
+    .from('alumno_estado')
+    .select('*')
+    .eq('usuario_id', usuarioId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error('No se pudo cargar tu estado');
+  }
+
+  return data ? toAlumnoEstado(data) : null;
+}
+
 export function crearAlumno(input: CrearAlumnoInput): Promise<Alumno> {
   const parsed = crearAlumnoSchema.parse(input);
   return apiRequest('/alumnos', alumnoSchema, { method: 'POST', body: parsed });

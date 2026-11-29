@@ -1,0 +1,67 @@
+import { Image as KonvaImage, Layer, Stage } from 'react-konva';
+import { escalarParaContenedor } from '@/lib/images';
+import type { TipoMarcador } from '@/services/types';
+import { useAnchoElemento } from '../hooks/useAnchoElemento';
+import { useImagen } from '../hooks/useImagen';
+import { useColoresMarcador } from '../lib/konvaTheme';
+import { MarcadorShape } from './MarcadorShape';
+
+const ALTO_MAXIMO = 460;
+
+export interface MarcadorVisible {
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+interface BoulderCanvasProps {
+  imagenUrl: string;
+  marcadores: readonly MarcadorVisible[];
+}
+
+export function BoulderCanvas({ imagenUrl, marcadores }: BoulderCanvasProps) {
+  const imagen = useImagen(imagenUrl);
+  const { ref, ancho } = useAnchoElemento<HTMLDivElement>();
+  const colores = useColoresMarcador();
+
+  const dimensiones =
+    imagen && ancho > 0
+      ? escalarParaContenedor(imagen.naturalWidth, imagen.naturalHeight, ancho, ALTO_MAXIMO)
+      : null;
+
+  return (
+    <div ref={ref} className="w-full">
+      {imagen && dimensiones ? (
+        <div className="overflow-hidden rounded-card border border-border bg-surface">
+          <Stage width={dimensiones.width} height={dimensiones.height} listening={false}>
+            <Layer>
+              <KonvaImage
+                image={imagen}
+                width={dimensiones.width}
+                height={dimensiones.height}
+                listening={false}
+              />
+              {marcadores.map((marcador, indice) => (
+                <MarcadorShape
+                  key={indice}
+                  tipo={marcador.tipo}
+                  x={marcador.x * dimensiones.width}
+                  y={marcador.y * dimensiones.height}
+                  rx={marcador.rx * dimensiones.width}
+                  ry={marcador.ry * dimensiones.height}
+                  colores={colores}
+                />
+              ))}
+            </Layer>
+          </Stage>
+        </div>
+      ) : (
+        <div className="flex min-h-48 items-center justify-center rounded-card border border-border bg-surface text-body text-muted-foreground">
+          Cargando imagen…
+        </div>
+      )}
+    </div>
+  );
+}

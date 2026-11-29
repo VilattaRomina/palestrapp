@@ -54,17 +54,21 @@ Implementado en `supabase/migrations/202611230001_core_usuario_alumno_pago_asist
 
 - `rutina`, `rutina_ejercicio`, `ejercicio`: implementado en `supabase/migrations/202611230002_ejercicio_rutina.sql`. Una rutina pertenece siempre a un alumno y contiene ejercicios ordenados con series, repeticiones o duración, descanso y notas. Cada alumno tiene una sola rutina activa; al guardar o asignar una nueva se desactiva la anterior. `ejercicio` es una biblioteca reutilizable que el profe crea, edita y archiva; un ejercicio usado en rutinas asignadas se archiva (`activo = false`) en vez de borrarse. Duplicar crea una copia inactiva de la misma rutina y del mismo alumno. RLS: profe CRUD total; alumno solo lectura de su rutina activa, sus ítems y los ejercicios referenciados. Las funciones `guardar_rutina`, `duplicar_rutina` y `asignar_rutina` resuelven las operaciones multi-fila de forma transaccional.
 - Escritura de alumnos, pagos y asistencia: implementado en `supabase/migrations/202611230003_alumno_estado_rls_escritura.sql`. RLS de escritura para el profe en `alumno` (insert/update; la baja es lógica con `activo = false`), `pago` (insert/update/delete) y `asistencia` (update/delete). **No hay política de insert en `asistencia`** para el cliente: el registro pasa por la API (`registrar_asistencia` con service role) para no saltarse las validaciones de negocio. La vista `alumno_estado` (`security_invoker = true`) expone por alumno los datos del usuario, `clases_restantes()`, `periodo_vigente`, `estado_periodo_vigente` y `al_dia`; es la fuente del listado y del detalle.
-- `muro`: id, nombre, descripción, activo. `muro_foto`: id, muro_id, path en Storage, orden.
-- `boulder`: id, muro_foto_id, nombre, grado, color de toma opcional, activo.
+- `muro`: id, nombre, descripción, activo. `muro_foto`: id, muro_id, path y thumb_path en Storage, orden.
+- `boulder`: id, muro_foto_id, nombre, grado, color de toma opcional (texto libre), activo.
 - `boulder_marcador`: id, boulder_id, tipo (`salida` | `mano` | `pie` | `final`), x, y, rx, ry (normalizados 0–1 respecto de la imagen).
 
-Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos y boulders; borrado físico para marcadores.
+Implementado en `supabase/migrations/202611230004_muro_boulder.sql`: `muro`, `muro_foto`, `boulder` y `boulder_marcador`, con RLS por rol (profe CRUD, alumno solo lectura de lo activo), bucket público `muros` con escritura restringida al profe y la función transaccional `guardar_boulder`.
+
+`supabase/migrations/202611230005_revocar_execute_anon.sql` revoca `EXECUTE` de `anon` en las funciones de negocio (Supabase lo otorga por defecto) y deja `registrar_asistencia` exclusiva de `service_role`.
+
+Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos, muros y boulders; borrado físico para marcadores.
 
 ## 7. Módulos
 
 ### 7.1 Auth
 Login con email y contraseña vía Supabase Auth. El rol se lee siempre de `usuario.rol`, nunca del token. Redirección por rol tras el login: el profe inicia en `/alumnos` y el alumno en `/inicio`. Rutas protegidas por rol.
-Si el usuario autenticado no tiene fila en `usuario`, o es alumno y su registro en `alumno` no está activo (o no existe), se lo redirige a `/sin-acceso`. Mientras la vista completa del alumno no esté implementada, `/inicio` muestra solo saludo y salir, sin consultar pagos, rutinas ni muros.
+Si el usuario autenticado no tiene fila en `usuario`, o es alumno y su registro en `alumno` no está activo (o no existe), se lo redirige a `/sin-acceso`. El inicio del alumno consulta su estado, su rutina activa y los muros disponibles.
 Aceptación: un alumno que entra a una ruta de profe es redirigido; sin sesión se va a login; sin acceso se va a `/sin-acceso`.
 
 ### 7.2 Gestión de alumnos (profe)
@@ -80,14 +84,21 @@ Aceptación: el alumno ve la rutina vigente apenas el profe la guarda.
 
 ### 7.5 Muros y boulders (profe)
 Crear muro con una o más fotos. Sobre cada foto, crear boulders: elegir grado y colocar marcadores de los cuatro tipos.
-Editor (react-konva): marcadores elípticos semitransparentes, un color por tipo, arrastrar, redimensionar con handles, eliminar. Sin líneas conectoras. Coordenadas normalizadas 0–1. Las fotos se comprimen y redimensionan en el cliente antes de subirlas a Storage.
+Editor (react-konva): marcadores elípticos semitransparentes, diferenciados por forma y trazo (no por color), arrastrar, redimensionar con handles, eliminar. Sin líneas conectoras. Coordenadas normalizadas 0–1. Las fotos se comprimen y redimensionan en el cliente antes de subirlas a Storage (WebP ~1600 px + miniatura).
 Aceptación: un boulder guardado se vuelve a abrir idéntico en cualquier tamaño de pantalla, y se puede editar o eliminar.
 
 ### 7.6 Grados
-Escala francesa. Orden canónico (no alfabético): `4, 4+, 5, 5+, 6a, 6a+, 6b, 6b+, 6c, 6c+, 7a, 7a+, 7b, 7b+, 7c, 7c+, 8a`. Se implementa una función `compareGrados` y se usa en todo ordenamiento y filtro; se prueba con tests.
+Escala francesa. Orden canónico (no alfabético): `4, 4+, 5, 5+, 6a, 6a+, 6b, 6b+, 6c, 6c+, 7a, 7a+, 7b, 7b+, 7c, 7c+, 8a`. Se implementa una función `compareGrados` y se usa en todo ordenamiento y filtro; se prueba con tests. Implementado en `packages/shared/src/grados.ts` con `GRADOS`, `compareGrados` y `esGradoValido`.
 
 ### 7.7 Vista del alumno
-Inicio con: clases restantes, estado de pago (al día / pendiente), rutina vigente y acceso a muros. Los muros se ven en modo lectura con los boulders y sus marcadores, filtrables por grado.
+Navegación inferior con cuatro pestañas: Inicio, Rutina, Muros y Perfil.
+
+- Inicio: saludo, clases restantes con barra de progreso, estado de pago del período vigente, resumen de la rutina activa (primeros 3 ejercicios) y grilla de muros disponibles con portada y cantidad de boulders.
+- Rutina: detalle completo de la rutina activa, con series, repeticiones o duración, descanso y notas.
+- Muros: listado de muros activos; detalle con sus fotos; sobre cada foto, boulders en modo lectura con sus marcadores y filtro por grado (chips con los grados presentes, en orden canónico).
+- Perfil: datos de la cuenta, selector de tema y salir.
+
+Las rutas `/muros`, `/muros/:muroId` y `/muros/:muroId/fotos/:fotoId` son compartidas: el profe ve la versión editable y el alumno la de lectura. Implementado en `apps/web/src/features/alumno/` y `apps/web/src/features/muros/MurosRoutes.tsx`.
 
 ### 7.8 PWA
 Manifest, íconos, instalable. Cache de assets estáticos. Sin promesas de offline para datos en v1.

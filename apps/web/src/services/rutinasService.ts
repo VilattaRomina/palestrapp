@@ -168,6 +168,30 @@ export async function getRutinaEjercicios(rutinaId: string): Promise<RutinaEjerc
   return items.map((item) => toRutinaEjercicio(item, ejerciciosPorId.get(item.ejercicio_id)));
 }
 
+export async function getRutinaActivaAlumno(
+  alumnoId: string,
+): Promise<RutinaDetalle | null> {
+  const { data, error } = await supabase
+    .from('rutina')
+    .select('*')
+    .eq('alumno_id', alumnoId)
+    .eq('activa', true)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error('No se pudo cargar tu rutina');
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return {
+    rutina: toRutina(data),
+    ejercicios: await getRutinaEjercicios(data.id),
+  };
+}
+
 export async function getRutinaDetalle(id: string): Promise<RutinaDetalle> {
   const [rutina, ejercicios] = await Promise.all([getRutina(id), getRutinaEjercicios(id)]);
 

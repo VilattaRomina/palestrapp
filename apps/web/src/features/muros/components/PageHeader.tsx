@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+
+interface PageHeaderProps {
+  title: string;
+  subtitle?: string | undefined;
+  backTo?: string | undefined;
+  actions?: ReactNode;
+}
+
+export function PageHeader({ title, subtitle, backTo, actions }: PageHeaderProps) {
+  return (
+    <header className="flex items-start gap-3">
+      {backTo ? (
+        <Button asChild variant="outline" size="icon" aria-label="Volver">
+          <Link to={backTo}>
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </Link>
+        </Button>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <h1 className="text-display text-balance">{title}</h1>
+        {subtitle ? <p className="mt-1 text-body text-muted-foreground">{subtitle}</p> : null}
+      </div>
+      {actions}
+    </header>
+  );
+}

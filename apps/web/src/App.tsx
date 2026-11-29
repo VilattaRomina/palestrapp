@@ -1,18 +1,47 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { AlumnoLayout } from '@/components/layout/AlumnoLayout';
 import { ProfeLayout } from '@/components/layout/ProfeLayout';
 import { InicioPage } from '@/features/alumno/pages/InicioPage';
+import { PerfilPage } from '@/features/alumno/pages/PerfilPage';
+import { RutinaPage } from '@/features/alumno/pages/RutinaPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { SinAccesoPage } from '@/features/auth/pages/SinAccesoPage';
+import { RequireAutenticado } from '@/features/auth/components/RequireAutenticado';
 import { RequireRol } from '@/features/auth/components/RequireRol';
 import { RoleRedirect } from '@/features/auth/components/RoleRedirect';
 import { MasPage } from '@/features/profe/pages/MasPage';
-import { PlaceholderPage } from '@/features/profe/pages/PlaceholderPage';
+import {
+  FotoBouldersRoute,
+  MuroDetalleRoute,
+  MurosIndexRoute,
+  MurosLayout,
+} from '@/features/muros/MurosRoutes';
 import { AlumnosListPage } from '@/features/alumnos/pages/AlumnosListPage';
 import { AltaAlumnoPage } from '@/features/alumnos/pages/AltaAlumnoPage';
 import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
 import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
 import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
 import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
+
+const EditorBoulderPage = lazy(async () => {
+  const modulo = await import('@/features/muros/pages/EditorBoulderPage');
+  return { default: modulo.EditorBoulderPage };
+});
+
+function PaginaSuspendida({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 p-4 text-foreground">
+          <p className="text-body text-muted-foreground">Cargando…</p>
+        </main>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 const router = createBrowserRouter([
   {
@@ -28,12 +57,46 @@ const router = createBrowserRouter([
     element: <RoleRedirect />,
   },
   {
-    path: '/inicio',
+    element: (
+      <RequireAutenticado>
+        <MurosLayout />
+      </RequireAutenticado>
+    ),
+    children: [
+      {
+        path: 'muros',
+        element: <MurosIndexRoute />,
+      },
+      {
+        path: 'muros/:muroId',
+        element: <MuroDetalleRoute />,
+      },
+      {
+        path: 'muros/:muroId/fotos/:fotoId',
+        element: <FotoBouldersRoute />,
+      },
+    ],
+  },
+  {
     element: (
       <RequireRol rol="alumno">
-        <InicioPage />
+        <AlumnoLayout />
       </RequireRol>
     ),
+    children: [
+      {
+        path: 'inicio',
+        element: <InicioPage />,
+      },
+      {
+        path: 'rutina',
+        element: <RutinaPage />,
+      },
+      {
+        path: 'perfil',
+        element: <PerfilPage />,
+      },
+    ],
   },
   {
     element: (
@@ -53,15 +116,6 @@ const router = createBrowserRouter([
       {
         path: 'ejercicios',
         element: <BibliotecaEjerciciosPage />,
-      },
-      {
-        path: 'muros',
-        element: (
-          <PlaceholderPage
-            title="Muros"
-            description="Los muros y boulders se habilitan en la próxima etapa."
-          />
-        ),
       },
       {
         path: 'mas',
@@ -91,6 +145,22 @@ const router = createBrowserRouter([
       {
         path: 'alumnos/:alumnoId',
         element: <DetalleAlumnoPage />,
+      },
+      {
+        path: 'muros/:muroId/fotos/:fotoId/boulder/nuevo',
+        element: (
+          <PaginaSuspendida>
+            <EditorBoulderPage />
+          </PaginaSuspendida>
+        ),
+      },
+      {
+        path: 'muros/:muroId/fotos/:fotoId/boulder/:boulderId',
+        element: (
+          <PaginaSuspendida>
+            <EditorBoulderPage />
+          </PaginaSuspendida>
+        ),
       },
     ],
   },

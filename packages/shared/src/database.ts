@@ -203,6 +203,126 @@ type RutinaEjercicioUpdate = {
   updated_at?: string;
 };
 
+export type TipoMarcador = 'salida' | 'mano' | 'pie' | 'final';
+
+export type MuroRow = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type MuroInsert = {
+  id?: string;
+  nombre: string;
+  descripcion?: string | null;
+  activo?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type MuroUpdate = {
+  nombre?: string;
+  descripcion?: string | null;
+  activo?: boolean;
+  updated_at?: string;
+};
+
+export type MuroFotoRow = {
+  id: string;
+  muro_id: string;
+  path: string;
+  thumb_path: string;
+  orden: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type MuroFotoInsert = {
+  id?: string;
+  muro_id: string;
+  path: string;
+  thumb_path: string;
+  orden: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type MuroFotoUpdate = {
+  muro_id?: string;
+  path?: string;
+  thumb_path?: string;
+  orden?: number;
+  updated_at?: string;
+};
+
+export type BoulderRow = {
+  id: string;
+  muro_foto_id: string;
+  nombre: string;
+  grado: string;
+  color_toma: string | null;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type BoulderInsert = {
+  id?: string;
+  muro_foto_id: string;
+  nombre: string;
+  grado: string;
+  color_toma?: string | null;
+  activo?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type BoulderUpdate = {
+  muro_foto_id?: string;
+  nombre?: string;
+  grado?: string;
+  color_toma?: string | null;
+  activo?: boolean;
+  updated_at?: string;
+};
+
+export type BoulderMarcadorRow = {
+  id: string;
+  boulder_id: string;
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type BoulderMarcadorInsert = {
+  id?: string;
+  boulder_id: string;
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type BoulderMarcadorUpdate = {
+  boulder_id?: string;
+  tipo?: TipoMarcador;
+  x?: number;
+  y?: number;
+  rx?: number;
+  ry?: number;
+  updated_at?: string;
+};
+
 export type AlumnoEstadoRow = {
   id: string;
   usuario_id: string;
@@ -265,6 +385,30 @@ export interface Database {
         Update: RutinaEjercicioUpdate;
         Relationships: [];
       };
+      muro: {
+        Row: MuroRow;
+        Insert: MuroInsert;
+        Update: MuroUpdate;
+        Relationships: [];
+      };
+      muro_foto: {
+        Row: MuroFotoRow;
+        Insert: MuroFotoInsert;
+        Update: MuroFotoUpdate;
+        Relationships: [];
+      };
+      boulder: {
+        Row: BoulderRow;
+        Insert: BoulderInsert;
+        Update: BoulderUpdate;
+        Relationships: [];
+      };
+      boulder_marcador: {
+        Row: BoulderMarcadorRow;
+        Insert: BoulderMarcadorInsert;
+        Update: BoulderMarcadorUpdate;
+        Relationships: [];
+      };
     };
     Views: {
       alumno_estado: {
@@ -301,6 +445,17 @@ export interface Database {
       asignar_rutina: {
         Args: { p_rutina_id: string; p_alumno_id: string };
         Returns: RutinaRow;
+      };
+      guardar_boulder: {
+        Args: {
+          p_boulder_id: string | null;
+          p_muro_foto_id: string;
+          p_nombre: string;
+          p_grado: string;
+          p_color_toma: string | null;
+          p_marcadores: Json;
+        };
+        Returns: BoulderRow;
       };
     };
     Enums: Record<string, never>;
