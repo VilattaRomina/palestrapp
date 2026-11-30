@@ -1,6 +1,19 @@
 import { GRADOS } from '@pale/shared';
 import { z } from 'zod';
 
+export const usuarioSchema = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+  email: z.email(),
+  rol: z.enum(['profe', 'alumno']),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const setupSchema = z.object({
+  hayProfe: z.boolean(),
+});
+
 export const alumnoSchema = z.object({
   id: z.uuid(),
   usuarioId: z.uuid(),
