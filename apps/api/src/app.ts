@@ -6,7 +6,11 @@ import type { JwtVerifier } from './lib/jwt';
 import { authenticate } from './middleware/authenticate';
 import { alumnosRoutes } from './routes/alumnos';
 import { asistenciasRoutes } from './routes/asistencias';
+import { bouldersRoutes } from './routes/boulders';
+import { ejerciciosRoutes } from './routes/ejercicios';
+import { murosRoutes } from './routes/muros';
 import { pagosRoutes } from './routes/pagos';
+import { rutinasRoutes } from './routes/rutinas';
 import type { ApiBindings, Env } from './types';
 
 export interface ApiDependencies {
@@ -25,6 +29,10 @@ export function createApp({ env, verifyJwt, admin }: ApiDependencies) {
   app.route('/alumnos', alumnosRoutes(admin));
   app.route('/pagos', pagosRoutes());
   app.route('/asistencias', asistenciasRoutes(admin));
+  app.route('/ejercicios', ejerciciosRoutes());
+  app.route('/rutinas', rutinasRoutes());
+  app.route('/muros', murosRoutes());
+  app.route('/boulders', bouldersRoutes());
 
   return app;
 }

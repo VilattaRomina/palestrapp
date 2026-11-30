@@ -1,3 +1,4 @@
+import { GRADOS } from '@pale/shared';
 import { z } from 'zod';
 
 export const alumnoSchema = z.object({
@@ -42,3 +43,110 @@ export const pagoSchema = z.object({
 export const alumnosEstadoSchema = z.array(alumnoEstadoSchema);
 export const pagosSchema = z.array(pagoSchema);
 export const asistenciasSchema = z.array(asistenciaSchema);
+
+export const ejercicioSchema = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+  activo: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const rutinaSchema = z.object({
+  id: z.uuid(),
+  alumnoId: z.uuid(),
+  nombre: z.string(),
+  activa: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const rutinaEjercicioSchema = z.object({
+  id: z.uuid(),
+  rutinaId: z.uuid(),
+  ejercicioId: z.uuid(),
+  ejercicioNombre: z.string(),
+  ejercicioActivo: z.boolean(),
+  orden: z.number().int(),
+  series: z.number().int(),
+  repeticiones: z.number().int().optional(),
+  duracionSegundos: z.number().int().optional(),
+  descansoSegundos: z.number().int().optional(),
+  notas: z.string().optional(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const rutinaDetalleSchema = z.object({
+  rutina: rutinaSchema,
+  ejercicios: z.array(rutinaEjercicioSchema),
+});
+
+export const rutinaConAlumnoSchema = rutinaSchema.extend({
+  alumnoNombre: z.string(),
+});
+
+export const alumnoOpcionSchema = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+});
+
+export const ejerciciosSchema = z.array(ejercicioSchema);
+export const rutinasSchema = z.array(rutinaSchema);
+export const rutinasConAlumnoSchema = z.array(rutinaConAlumnoSchema);
+export const rutinasEjerciciosSchema = z.array(rutinaEjercicioSchema);
+export const alumnosOpcionSchema = z.array(alumnoOpcionSchema);
+
+export const muroSchema = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+  descripcion: z.string().optional(),
+  activo: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const muroResumenSchema = muroSchema.extend({
+  thumbPath: z.string().optional(),
+  totalBoulders: z.number().int(),
+});
+
+export const muroFotoSchema = z.object({
+  id: z.uuid(),
+  muroId: z.uuid(),
+  path: z.string(),
+  thumbPath: z.string(),
+  orden: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const marcadorSchema = z.object({
+  id: z.uuid(),
+  boulderId: z.uuid(),
+  tipo: z.enum(['salida', 'mano', 'pie', 'final']),
+  x: z.number(),
+  y: z.number(),
+  rx: z.number(),
+  ry: z.number(),
+});
+
+export const boulderSchema = z.object({
+  id: z.uuid(),
+  muroFotoId: z.uuid(),
+  nombre: z.string(),
+  grado: z.enum(GRADOS),
+  colorToma: z.string().optional(),
+  activo: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const boulderConMarcadoresSchema = boulderSchema.extend({
+  marcadores: z.array(marcadorSchema),
+});
+
+export const murosSchema = z.array(muroSchema);
+export const murosResumenSchema = z.array(muroResumenSchema);
+export const muroFotosSchema = z.array(muroFotoSchema);
+export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);

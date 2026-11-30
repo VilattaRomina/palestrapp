@@ -1,0 +1,36 @@
+import { z } from 'zod';
+
+export const rutinaEjercicioInputSchema = z
+  .object({
+    ejercicioId: z.uuid(),
+    series: z.number().int().positive(),
+    repeticiones: z.number().int().positive().optional(),
+    duracionSegundos: z.number().int().positive().optional(),
+    descansoSegundos: z.number().int().min(0).optional(),
+    notas: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (item) => (item.repeticiones !== undefined) !== (item.duracionSegundos !== undefined),
+    { message: 'Indicá repeticiones o duración, pero no ambas' },
+  );
+
+export const guardarRutinaSchema = z.object({
+  id: z.uuid().optional(),
+  alumnoId: z.uuid(),
+  nombre: z.string().trim().min(1).max(120),
+  ejercicios: z.array(rutinaEjercicioInputSchema).min(1),
+});
+
+export type GuardarRutinaRequest = z.infer<typeof guardarRutinaSchema>;
+
+export const asignarRutinaSchema = z.object({
+  alumnoId: z.uuid(),
+});
+
+export type AsignarRutinaRequest = z.infer<typeof asignarRutinaSchema>;
+
+export const rutinasQuerySchema = z.object({
+  alumnoId: z.uuid(),
+});
+
+export type RutinasQuery = z.infer<typeof rutinasQuerySchema>;

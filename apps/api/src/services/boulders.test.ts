@@ -1,0 +1,150 @@
+import type { BoulderMarcadorRow, BoulderRow } from '@pale/shared';
+import { describe, expect, it, vi } from 'vitest';
+import type { UserClient } from '../lib/supabase';
+import { eliminarBoulder, getBoulders, guardarBoulder } from './boulders';
+
+const boulderId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+const fotoId = 'b5f84d0c-1f6b-4b8c-9b74-6a2c2e4f9a11';
+const marcadorId = 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70';
+
+const boulder: BoulderRow = {
+  id: boulderId,
+  muro_foto_id: fotoId,
+  nombre: 'Travesía',
+  grado: '6a',
+  color_toma: null,
+  activo: true,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+const marcador: BoulderMarcadorRow = {
+  id: marcadorId,
+  boulder_id: boulderId,
+  tipo: 'mano',
+  x: 0.5,
+  y: 0.5,
+  rx: 0.1,
+  ry: 0.1,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+describe('getBoulders', () => {
+  it('junta cada boulder con sus marcadores', async () => {
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'boulder') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: vi.fn().mockResolvedValue({ data: [boulder], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+
+      return {
+        select: () => ({
+          in: () => ({
+            order: vi.fn().mockResolvedValue({ data: [marcador], error: null }),
+          }),
+        }),
+      };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getBoulders(client, fotoId);
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({ id: boulderId, grado: '6a' });
+    expect(resultado[0]?.marcadores).toHaveLength(1);
+  });
+});
+
+describe('guardarBoulder', () => {
+  const input = {
+    muroFotoId: fotoId,
+    nombre: 'Travesía',
+    grado: '6a' as const,
+    marcadores: [{ tipo: 'mano' as const, x: 0.5, y: 0.5, rx: 0.1, ry: 0.1 }],
+  };
+
+  it('llama a la RPC con los marcadores normalizados', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: boulder, error: null });
+    const client = { rpc } as unknown as UserClient;
+
+    const resultado = await guardarBoulder(client, input);
+
+    expect(rpc).toHaveBeenCalledWith('guardar_boulder', {
+      p_boulder_id: null,
+      p_muro_foto_id: fotoId,
+      p_nombre: 'Travesía',
+      p_grado: '6a',
+      p_color_toma: null,
+      p_marcadores: [{ tipo: 'mano', x: 0.5, y: 0.5, rx: 0.1, ry: 0.1 }],
+    });
+    expect(resultado.id).toBe(boulderId);
+  });
+
+  it('pasa el id cuando actualiza', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: boulder, error: null });
+    const client = { rpc } as unknown as UserClient;
+
+    await guardarBoulder(client, input, boulderId);
+
+    expect(rpc).toHaveBeenCalledWith(
+      'guardar_boulder',
+      expect.objectContaining({ p_boulder_id: boulderId }),
+    );
+  });
+
+  it.each([
+    ['FORBIDDEN', 403],
+    ['MURO_NO_ENCONTRADO', 404],
+    ['BOULDER_NO_ENCONTRADO', 404],
+    ['BOULDER_INVALIDO', 400],
+    ['NOMBRE_REQUERIDO', 400],
+  ] as const)('traduce el error %s a %i', async (code, status) => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: code } });
+    const client = { rpc } as unknown as UserClient;
+
+    await expect(guardarBoulder(client, input)).rejects.toMatchObject({ status, code });
+  });
+});
+
+describe('eliminarBoulder', () => {
+  it('hace la baja lógica sin borrar la fila', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { id: boulderId }, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    await eliminarBoulder(client, boulderId);
+
+    expect(update).toHaveBeenCalledWith({ activo: false });
+  });
+
+  it('devuelve BOULDER_NO_ENCONTRADO si la fila no existe', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(eliminarBoulder(client, boulderId)).rejects.toMatchObject({
+      status: 404,
+      code: 'BOULDER_NO_ENCONTRADO',
+    });
+  });
+});

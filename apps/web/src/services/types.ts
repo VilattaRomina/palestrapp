@@ -124,10 +124,10 @@ export interface RutinaEjercicio {
   ejercicioActivo: boolean;
   orden: number;
   series: number;
-  repeticiones?: number;
-  duracionSegundos?: number;
-  descansoSegundos?: number;
-  notas?: string;
+  repeticiones?: number | undefined;
+  duracionSegundos?: number | undefined;
+  descansoSegundos?: number | undefined;
+  notas?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -135,10 +135,10 @@ export interface RutinaEjercicio {
 export interface RutinaEjercicioInput {
   ejercicioId: string;
   series: number;
-  repeticiones?: number;
-  duracionSegundos?: number;
-  descansoSegundos?: number;
-  notas?: string;
+  repeticiones?: number | undefined;
+  duracionSegundos?: number | undefined;
+  descansoSegundos?: number | undefined;
+  notas?: string | undefined;
 }
 
 export interface Rutina {

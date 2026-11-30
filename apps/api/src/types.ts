@@ -1,4 +1,4 @@
-import type { EstadoPago, Rol } from '@pale/shared';
+import type { EstadoPago, Grado, Rol, TipoMarcador } from '@pale/shared';
 import type { UserClient } from './lib/supabase';
 
 export interface Env {
@@ -67,4 +67,100 @@ export interface PagoDto {
   estado: EstadoPago;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface EjercicioDto {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RutinaDto {
+  id: string;
+  alumnoId: string;
+  nombre: string;
+  activa: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RutinaEjercicioDto {
+  id: string;
+  rutinaId: string;
+  ejercicioId: string;
+  ejercicioNombre: string;
+  ejercicioActivo: boolean;
+  orden: number;
+  series: number;
+  repeticiones?: number;
+  duracionSegundos?: number;
+  descansoSegundos?: number;
+  notas?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RutinaDetalleDto {
+  rutina: RutinaDto;
+  ejercicios: RutinaEjercicioDto[];
+}
+
+export interface RutinaConAlumnoDto extends RutinaDto {
+  alumnoNombre: string;
+}
+
+export interface AlumnoOpcionDto {
+  id: string;
+  nombre: string;
+}
+
+export interface MuroDto {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MuroResumenDto extends MuroDto {
+  thumbPath?: string;
+  totalBoulders: number;
+}
+
+export interface MuroFotoDto {
+  id: string;
+  muroId: string;
+  path: string;
+  thumbPath: string;
+  orden: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarcadorDto {
+  id: string;
+  boulderId: string;
+  tipo: TipoMarcador;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export interface BoulderDto {
+  id: string;
+  muroFotoId: string;
+  nombre: string;
+  grado: Grado;
+  colorToma?: string;
+  activo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BoulderConMarcadoresDto extends BoulderDto {
+  marcadores: MarcadorDto[];
 }

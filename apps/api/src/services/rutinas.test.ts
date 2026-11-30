@@ -1,0 +1,200 @@
+import type {
+  AlumnoEstadoRow,
+  EjercicioRow,
+  RutinaEjercicioRow,
+  RutinaRow,
+} from '@pale/shared';
+import { describe, expect, it, vi } from 'vitest';
+import type { UserClient } from '../lib/supabase';
+import {
+  asignarRutina,
+  duplicarRutina,
+  getAlumnosParaAsignar,
+  getRutina,
+  getRutinaEjercicios,
+  guardarRutina,
+} from './rutinas';
+
+const alumnoId = 'b5f84d0c-1f6b-4b8c-9b74-6a2c2e4f9a11';
+const rutinaId = 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70';
+const ejercicioId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+
+const rutina: RutinaRow = {
+  id: rutinaId,
+  alumno_id: alumnoId,
+  nombre: 'Fuerza',
+  activa: true,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+const alumnoEstado: AlumnoEstadoRow = {
+  id: alumnoId,
+  usuario_id: '7d2f8b3a-0c4e-4e51-9d2a-6f1b8c3e4a55',
+  nombre: 'Ana',
+  email: 'ana@example.com',
+  plan: 'Mensual',
+  clases_por_periodo: 8,
+  fecha_alta: '2026-11-23',
+  activo: true,
+  clases_restantes: 4,
+  periodo_vigente: '2026-11',
+  estado_periodo_vigente: 'pagado',
+  al_dia: true,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+const ejercicio: EjercicioRow = {
+  id: ejercicioId,
+  nombre: 'Dominadas',
+  activo: true,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+const item: RutinaEjercicioRow = {
+  id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+  rutina_id: rutinaId,
+  ejercicio_id: ejercicioId,
+  orden: 0,
+  series: 3,
+  repeticiones: 8,
+  duracion_segundos: null,
+  descanso_segundos: null,
+  notas: null,
+  created_at: '2026-11-23T10:00:00.000Z',
+  updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+function clienteConRpc(resultado: unknown) {
+  const rpc = vi.fn().mockResolvedValue(resultado);
+  const client = { rpc } as unknown as UserClient;
+
+  return { client, rpc };
+}
+
+describe('getAlumnosParaAsignar', () => {
+  it('filtra alumnos activos y devuelve id y nombre', async () => {
+    const eq = vi.fn(() => ({
+      order: vi.fn().mockResolvedValue({ data: [alumnoEstado], error: null }),
+    }));
+    const from = vi.fn(() => ({ select: () => ({ eq }) }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getAlumnosParaAsignar(client);
+
+    expect(eq).toHaveBeenCalledWith('activo', true);
+    expect(resultado).toEqual([{ id: alumnoId, nombre: 'Ana' }]);
+  });
+});
+
+describe('getRutina', () => {
+  it('devuelve RUTINA_NO_ENCONTRADO si la fila no existe', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eq = vi.fn(() => ({ maybeSingle }));
+    const from = vi.fn(() => ({ select: () => ({ eq }) }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(getRutina(client, rutinaId)).rejects.toMatchObject({
+      status: 404,
+      code: 'RUTINA_NO_ENCONTRADA',
+    });
+  });
+});
+
+describe('getRutinaEjercicios', () => {
+  it('junta los items con los nombres de los ejercicios', async () => {
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'rutina_ejercicio') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: vi.fn().mockResolvedValue({ data: [item], error: null }),
+            }),
+          }),
+        };
+      }
+
+      return {
+        select: () => ({
+          in: vi.fn().mockResolvedValue({ data: [ejercicio], error: null }),
+        }),
+      };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getRutinaEjercicios(client, rutinaId);
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({
+      ejercicioId,
+      ejercicioNombre: 'Dominadas',
+      repeticiones: 8,
+    });
+  });
+});
+
+describe('guardarRutina', () => {
+  const input = {
+    alumnoId,
+    nombre: 'Fuerza',
+    ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+  };
+
+  it('llama a la RPC con los ítems normalizados', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    const resultado = await guardarRutina(client, input);
+
+    expect(rpc).toHaveBeenCalledWith('guardar_rutina', {
+      p_rutina_id: null,
+      p_alumno_id: alumnoId,
+      p_nombre: 'Fuerza',
+      p_items: [
+        {
+          ejercicioId,
+          series: 3,
+          repeticiones: 8,
+          duracionSegundos: null,
+          descansoSegundos: null,
+          notas: null,
+        },
+      ],
+    });
+    expect(resultado.activa).toBe(true);
+  });
+
+  it.each([
+    ['FORBIDDEN', 403],
+    ['RUTINA_INVALIDA', 400],
+    ['RUTINA_NO_ENCONTRADA', 404],
+  ] as const)('traduce el error %s a %i', async (code, status) => {
+    const { client } = clienteConRpc({ data: null, error: { message: code } });
+
+    await expect(guardarRutina(client, input)).rejects.toMatchObject({ status, code });
+  });
+});
+
+describe('duplicarRutina', () => {
+  it('llama a la RPC de duplicado', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    await duplicarRutina(client, rutinaId);
+
+    expect(rpc).toHaveBeenCalledWith('duplicar_rutina', { p_rutina_id: rutinaId });
+  });
+});
+
+describe('asignarRutina', () => {
+  it('llama a la RPC de asignación con ambos ids', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    await asignarRutina(client, { alumnoId }, rutinaId);
+
+    expect(rpc).toHaveBeenCalledWith('asignar_rutina', {
+      p_rutina_id: rutinaId,
+      p_alumno_id: alumnoId,
+    });
+  });
+});

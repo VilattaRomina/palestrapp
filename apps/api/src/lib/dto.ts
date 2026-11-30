@@ -1,5 +1,32 @@
-import type { AlumnoEstadoRow, AlumnoRow, AsistenciaRow, PagoRow } from '@pale/shared';
-import type { AlumnoDto, AlumnoEstadoDto, AsistenciaDto, PagoDto } from '../types';
+import { esGradoValido } from '@pale/shared';
+import type {
+  AlumnoEstadoRow,
+  AlumnoRow,
+  AsistenciaRow,
+  BoulderMarcadorRow,
+  BoulderRow,
+  EjercicioRow,
+  MuroFotoRow,
+  MuroRow,
+  PagoRow,
+  RutinaEjercicioRow,
+  RutinaRow,
+} from '@pale/shared';
+import { ApiError } from './errors';
+import type {
+  AlumnoDto,
+  AlumnoEstadoDto,
+  AlumnoOpcionDto,
+  AsistenciaDto,
+  BoulderDto,
+  EjercicioDto,
+  MarcadorDto,
+  MuroDto,
+  MuroFotoDto,
+  PagoDto,
+  RutinaDto,
+  RutinaEjercicioDto,
+} from '../types';
 
 export function toAlumnoDto(row: AlumnoRow): AlumnoDto {
   return {
@@ -51,6 +78,107 @@ export function toPagoDto(row: PagoRow): PagoDto {
     monto: row.monto,
     fecha: row.fecha,
     estado: row.estado,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toEjercicioDto(row: EjercicioRow): EjercicioDto {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    activo: row.activo,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toRutinaDto(row: RutinaRow): RutinaDto {
+  return {
+    id: row.id,
+    alumnoId: row.alumno_id,
+    nombre: row.nombre,
+    activa: row.activa,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toRutinaEjercicioDto(
+  row: RutinaEjercicioRow,
+  ejercicio?: { nombre: string; activo: boolean },
+): RutinaEjercicioDto {
+  return {
+    id: row.id,
+    rutinaId: row.rutina_id,
+    ejercicioId: row.ejercicio_id,
+    ejercicioNombre: ejercicio?.nombre ?? 'Ejercicio',
+    ejercicioActivo: ejercicio?.activo ?? false,
+    orden: row.orden,
+    series: row.series,
+    ...(row.repeticiones === null ? {} : { repeticiones: row.repeticiones }),
+    ...(row.duracion_segundos === null ? {} : { duracionSegundos: row.duracion_segundos }),
+    ...(row.descanso_segundos === null ? {} : { descansoSegundos: row.descanso_segundos }),
+    ...(row.notas === null ? {} : { notas: row.notas }),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toAlumnoOpcionDto(row: AlumnoEstadoRow): AlumnoOpcionDto {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+  };
+}
+
+export function toMuroDto(row: MuroRow): MuroDto {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    ...(row.descripcion === null ? {} : { descripcion: row.descripcion }),
+    activo: row.activo,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toMuroFotoDto(row: MuroFotoRow): MuroFotoDto {
+  return {
+    id: row.id,
+    muroId: row.muro_id,
+    path: row.path,
+    thumbPath: row.thumb_path,
+    orden: row.orden,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toMarcadorDto(row: BoulderMarcadorRow): MarcadorDto {
+  return {
+    id: row.id,
+    boulderId: row.boulder_id,
+    tipo: row.tipo,
+    x: row.x,
+    y: row.y,
+    rx: row.rx,
+    ry: row.ry,
+  };
+}
+
+export function toBoulderDto(row: BoulderRow): BoulderDto {
+  if (!esGradoValido(row.grado)) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'El boulder tiene un grado inválido');
+  }
+
+  return {
+    id: row.id,
+    muroFotoId: row.muro_foto_id,
+    nombre: row.nombre,
+    grado: row.grado,
+    ...(row.color_toma === null ? {} : { colorToma: row.color_toma }),
+    activo: row.activo,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

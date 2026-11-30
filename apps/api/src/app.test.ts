@@ -72,4 +72,104 @@ describe('rutas de la API', () => {
     expect(respuesta.status).toBe(403);
     expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
   });
+
+  it('impide que un alumno liste ejercicios', async () => {
+    const respuesta = await crearApp('alumno').request('/ejercicios', {
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al guardar una rutina', async () => {
+    const respuesta = await crearApp('profe').request('/rutinas', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alumnoId: 'invalido', nombre: '', ejercicios: [] }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('valida el query de rutinas por alumno', async () => {
+    const respuesta = await crearApp('profe').request('/rutinas?alumnoId=invalido', {
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('impide que un alumno duplique rutinas', async () => {
+    const respuesta = await crearApp('alumno').request('/rutinas/id/duplicar', {
+      method: 'POST',
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('impide que un alumno cree muros', async () => {
+    const respuesta = await crearApp('alumno').request('/muros', {
+      method: 'POST',
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al crear un muro', async () => {
+    const respuesta = await crearApp('profe').request('/muros', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: '' }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('impide que un alumno elimine fotos de muros', async () => {
+    const respuesta = await crearApp('alumno').request('/muros/fotos/id', {
+      method: 'DELETE',
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('impide que un alumno cree boulders', async () => {
+    const respuesta = await crearApp('alumno').request('/boulders', {
+      method: 'POST',
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al guardar un boulder', async () => {
+    const respuesta = await crearApp('profe').request('/boulders', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ muroFotoId: 'invalido', nombre: '', grado: '9z', marcadores: [] }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('valida el query de boulders por foto', async () => {
+    const respuesta = await crearApp('profe').request('/boulders?muroFotoId=invalido', {
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
 });
