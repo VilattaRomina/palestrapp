@@ -19,7 +19,7 @@ export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div role="group" aria-label="Tema" className="grid grid-cols-3 gap-2">
+    <div role="group" aria-label="Tema" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {opciones.map(({ value, label, Icon }) => {
         const activo = theme === value;
 
@@ -32,7 +32,7 @@ export function ThemeSelector() {
               setTheme(value);
             }}
             className={cn(
-              'flex min-h-touch flex-col items-center justify-center gap-1 rounded-field border px-2 text-caption transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+              'flex min-h-control flex-row items-center justify-center gap-2 rounded-field border px-4 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               activo
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-background text-muted-foreground hover:bg-surface',

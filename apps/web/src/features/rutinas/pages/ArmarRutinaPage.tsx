@@ -306,7 +306,7 @@ export function ArmarRutinaPage() {
       {(!rutinaId || detalleQuery.isSuccess) && (
         <>
           <section className="flex flex-col gap-3 rounded-card border border-border p-4">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="nombre-rutina">Nombre de la rutina</Label>
               <Input
                 id="nombre-rutina"
@@ -316,7 +316,7 @@ export function ArmarRutinaPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="alumno-rutina">Alumno</Label>
               <Select
                 id="alumno-rutina"
@@ -391,7 +391,7 @@ export function ArmarRutinaPage() {
           )}
 
           <section className="flex flex-col gap-3 rounded-card border border-dashed border-border p-4">
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="ejercicio-biblioteca">Agregar de la biblioteca</Label>
               <Select
                 id="ejercicio-biblioteca"

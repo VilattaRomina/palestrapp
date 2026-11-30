@@ -39,7 +39,7 @@ export function InicioPage() {
         <p className="text-body text-muted-foreground">Cargando tu estado…</p>
       ) : estado ? (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TarjetaClases
               restantes={estado.clasesRestantes}
               total={estado.clasesPorPeriodo}

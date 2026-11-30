@@ -207,7 +207,7 @@ export function EditorBoulderPage() {
       >
         {error ? <ErrorBanner message={error} /> : null}
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="boulder-nombre">Nombre</Label>
           <Input
             id="boulder-nombre"
@@ -217,12 +217,12 @@ export function EditorBoulderPage() {
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="boulder-grado">Grado</Label>
           <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="boulder-color">Color de toma</Label>
           <Input
             id="boulder-color"

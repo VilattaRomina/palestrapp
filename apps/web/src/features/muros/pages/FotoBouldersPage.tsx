@@ -191,9 +191,9 @@ export function FotoBouldersPage() {
       <BoulderCanvas imagenUrl={foto.url} marcadores={seleccionado?.marcadores ?? []} />
 
       {seleccionado ? (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="filled">{seleccionado.grado}</Badge>
-          <span className="text-body font-medium">{seleccionado.nombre}</span>
+          <span className="min-w-0 flex-1 truncate text-body font-medium">{seleccionado.nombre}</span>
           {seleccionado.colorToma ? (
             <span className="text-caption text-muted-foreground">{seleccionado.colorToma}</span>
           ) : null}
@@ -225,12 +225,12 @@ export function FotoBouldersPage() {
                   aria-pressed={activo}
                   onClick={() => setSeleccionadoId(boulder.id)}
                   className={cn(
-                    'min-w-0 flex-1 rounded-field px-2 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
+                    'min-h-touch min-w-0 flex-1 rounded-field px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
                     activo ? 'bg-surface' : 'hover:bg-surface',
                   )}
                 >
                   <span className="block truncate text-body font-medium">{boulder.nombre}</span>
-                  <span className="mt-1 flex items-center gap-2">
+                  <span className="mt-1 flex flex-wrap items-center gap-2">
                     <Badge variant={activo ? 'filled' : 'outline'}>{boulder.grado}</Badge>
                     {boulder.colorToma ? (
                       <span className="text-caption text-muted-foreground">

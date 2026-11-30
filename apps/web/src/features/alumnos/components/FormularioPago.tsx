@@ -80,7 +80,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="pago-periodo">Período</Label>
         <Input
           id="pago-periodo"
@@ -93,11 +93,12 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="pago-monto">Monto</Label>
         <Input
           id="pago-monto"
           type="number"
+          inputMode="decimal"
           min={0}
           step="any"
           aria-invalid={Boolean(errors.monto)}
@@ -108,7 +109,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="pago-fecha">Fecha</Label>
         <Input
           id="pago-fecha"
@@ -121,7 +122,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="pago-estado">Estado</Label>
         <Select id="pago-estado" aria-invalid={Boolean(errors.estado)} {...register('estado')}>
           <option value="pagado">Pagado</option>

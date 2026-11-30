@@ -8,7 +8,7 @@ interface GrillaMurosProps {
 
 export function GrillaMuros({ muros }: GrillaMurosProps) {
   return (
-    <ul className="grid grid-cols-2 gap-3">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {muros.map((muro) => (
         <li key={muro.id}>
           <Link

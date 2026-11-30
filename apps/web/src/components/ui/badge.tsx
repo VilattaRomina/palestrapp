@@ -17,7 +17,7 @@ export function Badge({ className, variant = 'outline', ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex min-h-7 items-center rounded-chip px-2.5 text-caption font-medium',
+        'inline-flex min-h-8 items-center rounded-chip px-2 text-caption font-medium',
         variants[variant],
         className,
       )}

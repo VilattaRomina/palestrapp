@@ -56,7 +56,7 @@ export function AltaAlumnoPage() {
           void onSubmit(event);
         }}
       >
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="nombre-alumno">Nombre</Label>
           <Input
             id="nombre-alumno"
@@ -69,7 +69,7 @@ export function AltaAlumnoPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="email-alumno">Email</Label>
           <Input
             id="email-alumno"
@@ -83,7 +83,7 @@ export function AltaAlumnoPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="password-alumno">Contraseña</Label>
           <Input
             id="password-alumno"
@@ -97,7 +97,7 @@ export function AltaAlumnoPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="plan-alumno">Plan</Label>
           <Input
             id="plan-alumno"
@@ -110,11 +110,12 @@ export function AltaAlumnoPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="clases-alumno">Clases por período</Label>
           <Input
             id="clases-alumno"
             type="number"
+            inputMode="numeric"
             min={1}
             step={1}
             aria-invalid={Boolean(errors.clasesPorPeriodo)}
@@ -125,7 +126,7 @@ export function AltaAlumnoPage() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="fecha-alta">Fecha de alta</Label>
           <Input
             id="fecha-alta"

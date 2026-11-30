@@ -61,7 +61,7 @@ export function FormularioDatosAlumno({
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="editar-plan">Plan</Label>
         <Input
           id="editar-plan"
@@ -73,11 +73,12 @@ export function FormularioDatosAlumno({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="editar-clases">Clases por período</Label>
         <Input
           id="editar-clases"
           type="number"
+          inputMode="numeric"
           min={1}
           step={1}
           aria-invalid={Boolean(errors.clasesPorPeriodo)}
@@ -88,7 +89,7 @@ export function FormularioDatosAlumno({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="editar-fecha-alta">Fecha de alta</Label>
         <Input
           id="editar-fecha-alta"

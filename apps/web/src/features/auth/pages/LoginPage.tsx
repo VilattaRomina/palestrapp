@@ -100,7 +100,7 @@ export function LoginPage() {
             role="alert"
             className="flex items-start gap-2 rounded-field border-2 border-foreground bg-surface p-3 text-body"
           >
-            <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <AlertCircle className="mt-1 size-5 shrink-0" aria-hidden="true" />
             <p>{errorLogin}</p>
           </div>
         ) : null}

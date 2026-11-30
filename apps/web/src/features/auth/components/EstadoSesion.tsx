@@ -24,7 +24,7 @@ export function PantallaError({ error, onReintentar }: PantallaErrorProps) {
         className="flex w-full max-w-sm flex-col gap-3 rounded-card border-2 border-foreground bg-surface p-4"
       >
         <div className="flex items-start gap-2">
-          <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-1 size-5 shrink-0" aria-hidden="true" />
           <p className="text-body">{error?.message ?? 'Ocurrió un error al cargar la sesión'}</p>
         </div>
         <Button type="button" variant="outline" onClick={onReintentar}>

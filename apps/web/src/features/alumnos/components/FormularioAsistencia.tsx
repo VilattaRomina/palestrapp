@@ -59,7 +59,7 @@ export function FormularioAsistencia({
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="asistencia-fecha">Fecha</Label>
         <Input
           id="asistencia-fecha"

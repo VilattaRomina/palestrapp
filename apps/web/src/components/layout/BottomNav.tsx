@@ -36,7 +36,7 @@ export function BottomNav({ items }: BottomNavProps) {
               end={end ?? false}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-touch flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-caption transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  'flex min-h-touch flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   isActive || coincideExtra
                     ? 'font-bold text-foreground'
                     : 'text-muted-foreground',

@@ -77,7 +77,7 @@ export function RutinaEjercicioCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-subtitle">{item.ejercicioNombre}</p>
+          <p className="truncate text-subtitle">{item.ejercicioNombre}</p>
           <p className="text-caption text-muted-foreground">{resumenEjercicio(item)}</p>
           {!item.ejercicioActivo ? (
             <Badge variant="muted" className="mt-2">
@@ -93,8 +93,8 @@ export function RutinaEjercicioCard({
 
       {expandido ? (
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`${idBase}-series`}>Series</Label>
               <Input
                 id={`${idBase}-series`}
@@ -106,7 +106,7 @@ export function RutinaEjercicioCard({
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label>Métrica</Label>
               <div className="flex gap-2">
                 <Button
@@ -129,7 +129,7 @@ export function RutinaEjercicioCard({
             </div>
 
             {item.metrica === 'repeticiones' ? (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor={`${idBase}-repeticiones`}>Reps</Label>
                 <Input
                   id={`${idBase}-repeticiones`}
@@ -143,7 +143,7 @@ export function RutinaEjercicioCard({
                 />
               </div>
             ) : (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <Label htmlFor={`${idBase}-duracion`}>Duración (s)</Label>
                 <Input
                   id={`${idBase}-duracion`}
@@ -156,7 +156,7 @@ export function RutinaEjercicioCard({
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Label htmlFor={`${idBase}-descanso`}>Descanso (s)</Label>
               <Input
                 id={`${idBase}-descanso`}
@@ -175,7 +175,7 @@ export function RutinaEjercicioCard({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${idBase}-notas`}>Nota para el alumno</Label>
             <Textarea
               id={`${idBase}-notas`}

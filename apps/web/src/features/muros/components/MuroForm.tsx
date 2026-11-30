@@ -55,7 +55,7 @@ export function MuroForm({ muro, onGuardado, onCancelar }: MuroFormProps) {
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="muro-nombre">Nombre</Label>
         <Input
           id="muro-nombre"
@@ -68,7 +68,7 @@ export function MuroForm({ muro, onGuardado, onCancelar }: MuroFormProps) {
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="muro-descripcion">Descripción</Label>
         <Textarea
           id="muro-descripcion"

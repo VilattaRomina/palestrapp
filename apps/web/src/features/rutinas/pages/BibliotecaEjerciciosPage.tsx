@@ -142,7 +142,7 @@ export function BibliotecaEjerciciosPage() {
           }}
         >
           <p className="text-subtitle">{editando ? 'Editar ejercicio' : 'Nuevo ejercicio'}</p>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="nombre-ejercicio">Nombre</Label>
             <Input
               id="nombre-ejercicio"

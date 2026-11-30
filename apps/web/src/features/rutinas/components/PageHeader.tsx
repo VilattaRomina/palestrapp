@@ -15,7 +15,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, subtitle, backTo, actions, showNav = true }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {backTo ? (
           <Button asChild variant="outline" size="icon" aria-label="Volver">
             <Link to={backTo}>
@@ -29,7 +29,7 @@ export function PageHeader({ title, subtitle, backTo, actions, showNav = true }:
             <p className="mt-1 text-body text-muted-foreground">{subtitle}</p>
           ) : null}
         </div>
-        {actions}
+        {actions ? <div className="ml-auto shrink-0">{actions}</div> : null}
       </div>
       {showNav ? <RutinasNav /> : null}
     </header>

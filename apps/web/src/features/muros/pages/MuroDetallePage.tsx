@@ -121,7 +121,7 @@ export function MuroDetallePage() {
         ) : null}
 
         {fotos.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {fotos.map((foto) => (
               <li key={foto.id}>
                 <Link
