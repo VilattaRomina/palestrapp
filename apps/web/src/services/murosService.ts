@@ -1,4 +1,5 @@
 import type { MuroFotoRow, MuroRow } from '@pale/shared';
+import { z } from 'zod';
 import { comprimirImagenesMuro, extensionDeBlob } from '@/lib/images';
 import { supabase } from './supabase';
 import { actualizarMuroSchema, crearMuroSchema } from './muroSchemas';
@@ -163,6 +164,33 @@ export async function darDeBajaMuro(id: string): Promise<void> {
 
   if (error) {
     throw new Error('No se pudo dar de baja el muro');
+  }
+}
+
+export async function eliminarFoto(id: string): Promise<void> {
+  const fotoId = z.uuid().parse(id);
+  const { data: foto, error: errorFoto } = await supabase
+    .from('muro_foto')
+    .select('path, thumb_path')
+    .eq('id', fotoId)
+    .maybeSingle();
+
+  if (errorFoto || !foto) {
+    throw new Error('No se encontró la foto');
+  }
+
+  const { error: errorStorage } = await supabase.storage
+    .from(BUCKET)
+    .remove([foto.path, foto.thumb_path]);
+
+  if (errorStorage) {
+    throw new Error('No se pudieron eliminar los archivos de la foto');
+  }
+
+  const { error } = await supabase.from('muro_foto').delete().eq('id', fotoId);
+
+  if (error) {
+    throw new Error('No se pudo eliminar la foto');
   }
 }
 

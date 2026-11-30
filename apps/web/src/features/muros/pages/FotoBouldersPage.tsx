@@ -1,6 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,19 +11,22 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { PageHeader } from '../components/PageHeader';
 import { useEliminarBoulder, useBoulders } from '../hooks/useBoulders';
-import { useFotos, useMuro } from '../hooks/useMuros';
+import { useEliminarFoto, useFotos, useMuro } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
 
 export function FotoBouldersPage() {
   const { muroId, fotoId } = useParams<{ muroId: string; fotoId: string }>();
+  const navigate = useNavigate();
   const muroIdSeguro = muroId ?? '';
   const fotoIdSeguro = fotoId ?? '';
   const muroQuery = useMuro(muroId);
   const fotosQuery = useFotos(muroId);
   const bouldersQuery = useBoulders(fotoId);
   const eliminarBoulder = useEliminarBoulder();
+  const eliminarFoto = useEliminarFoto();
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [borrando, setBorrando] = useState<BoulderConMarcadores | null>(null);
+  const [borrandoFoto, setBorrandoFoto] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   const foto = fotosQuery.data?.find((item) => item.id === fotoIdSeguro);
@@ -54,6 +57,17 @@ export function FotoBouldersPage() {
     try {
       await eliminarBoulder.mutateAsync({ id: borrando.id, muroFotoId: fotoIdSeguro });
       setBorrando(null);
+    } catch (error) {
+      setErrorAccion(mensajeError(error));
+    }
+  }
+
+  async function confirmarEliminarFoto() {
+    setErrorAccion(null);
+
+    try {
+      await eliminarFoto.mutateAsync({ id: fotoIdSeguro, muroId: muroIdSeguro });
+      void navigate(`/muros/${muroIdSeguro}`);
     } catch (error) {
       setErrorAccion(mensajeError(error));
     }
@@ -110,15 +124,47 @@ export function FotoBouldersPage() {
         subtitle={muroQuery.data?.nombre ?? `Foto ${foto.orden + 1}`}
         backTo={`/muros/${muroIdSeguro}`}
         actions={
-          <Button asChild size="icon" aria-label="Nuevo boulder">
-            <Link to={`/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}/boulder/nuevo`}>
-              <Plus className="size-5" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild size="icon" aria-label="Nuevo boulder">
+              <Link to={`/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}/boulder/nuevo`}>
+                <Plus className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Eliminar foto"
+              onClick={() => setBorrandoFoto(true)}
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
         }
       />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
+
+      {borrandoFoto ? (
+        <div className="flex flex-col gap-3 rounded-card border-2 border-foreground p-4">
+          <p className="text-subtitle">¿Eliminar esta foto?</p>
+          <p className="text-body text-muted-foreground">
+            Se eliminan sus boulders y no se podrá recuperar.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              disabled={eliminarFoto.isPending}
+              onClick={() => {
+                void confirmarEliminarFoto();
+              }}
+            >
+              {eliminarFoto.isPending ? 'Eliminando…' : 'Eliminar'}
+            </Button>
+            <Button variant="outline" onClick={() => setBorrandoFoto(false)}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       {borrando ? (
         <div className="flex flex-col gap-3 rounded-card border-2 border-foreground p-4">

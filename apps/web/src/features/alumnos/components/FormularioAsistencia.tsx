@@ -1,3 +1,4 @@
+import { periodoActual, rangoFechasPeriodo } from '@pale/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -26,6 +27,7 @@ export function FormularioAsistencia({
 }: FormularioAsistenciaProps) {
   const registrarAsistencia = useRegistrarAsistencia();
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const rangoFechas = rangoFechasPeriodo(periodoActual());
   const {
     register,
     handleSubmit,
@@ -62,6 +64,8 @@ export function FormularioAsistencia({
         <Input
           id="asistencia-fecha"
           type="date"
+          min={rangoFechas?.min}
+          max={rangoFechas?.max}
           aria-invalid={Boolean(errors.fecha)}
           {...register('fecha')}
         />

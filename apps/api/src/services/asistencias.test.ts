@@ -60,6 +60,23 @@ describe('registrarAsistencia', () => {
     });
   });
 
+  it('traduce el error de asistencia duplicada', async () => {
+    const { admin } = adminConRpc({
+      data: null,
+      error: { message: 'ASISTENCIA_DUPLICADA' },
+    });
+
+    await expect(
+      registrarAsistencia(admin, {
+        alumnoId: asistencia.alumno_id,
+        fecha: asistencia.fecha,
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'ASISTENCIA_DUPLICADA',
+    });
+  });
+
   it('oculta errores inesperados de la base', async () => {
     const { admin } = adminConRpc({
       data: null,

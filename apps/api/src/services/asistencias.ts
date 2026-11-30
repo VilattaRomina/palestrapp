@@ -6,9 +6,10 @@ import type { AsistenciaDto } from '../types';
 
 const mensajes: Record<string, string> = {
   ALUMNO_NO_ENCONTRADO: 'No se encontró el alumno o está dado de baja',
-  SIN_PAGO_VIGENTE: 'El alumno no tiene un período pagado',
-  FECHA_FUERA_DEL_PERIODO: 'La fecha no corresponde al período pagado',
+  SIN_PAGO_VIGENTE: 'El alumno no tiene el período actual pagado',
+  FECHA_FUERA_DEL_PERIODO: 'La fecha no corresponde al mes actual',
   SIN_CLASES_DISPONIBLES: 'Al alumno no le quedan clases en el período',
+  ASISTENCIA_DUPLICADA: 'Ya hay una asistencia registrada para esa fecha',
 };
 
 export async function registrarAsistencia(

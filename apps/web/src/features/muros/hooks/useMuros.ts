@@ -60,6 +60,19 @@ export function useDarDeBajaMuro() {
   });
 }
 
+export function useEliminarFoto() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id }: { id: string; muroId: string }) => murosService.eliminarFoto(id),
+    onSuccess: (_resultado, variables) => {
+      void queryClient.invalidateQueries({ queryKey: fotosQueryKey(variables.muroId) });
+      void queryClient.invalidateQueries({ queryKey: muroQueryKey(variables.muroId) });
+      void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
+    },
+  });
+}
+
 export function useSubirFoto() {
   const queryClient = useQueryClient();
 

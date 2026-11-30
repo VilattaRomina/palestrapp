@@ -46,7 +46,7 @@ El rol vive en `usuario.rol` (`profe` | `alumno`). El registro de alumnos lo hac
 Tablas: `usuario`, `alumno`, `rutina`, `rutina_ejercicio`, `ejercicio`, `pago`, `asistencia`, `muro`, `muro_foto`, `boulder`, `boulder_marcador`.
 
 - `usuario`: id (= auth.users.id), nombre, email, rol.
-- `alumno`: id, usuario_id, datos de contacto, plan contratado, clases_por_periodo, fecha_alta, activo.
+- `alumno`: id, usuario_id, plan contratado, clases_por_periodo, fecha_alta, activo. Los datos de contacto (nombre y email) viven en `usuario`.
 - `pago`: id, alumno_id, periodo, monto, fecha, estado (`pagado` | `pendiente`). El estado "al día" se **deriva** del último período pagado, no se guarda.
 - `asistencia`: id, alumno_id, fecha. Las clases restantes se **calculan** (clases del plan en el período menos asistencias), no se guardan en un contador.
 
@@ -62,7 +62,9 @@ Implementado en `supabase/migrations/202611230004_muro_boulder.sql`: `muro`, `mu
 
 `supabase/migrations/202611230005_revocar_execute_anon.sql` revoca `EXECUTE` de `anon` en las funciones de negocio (Supabase lo otorga por defecto) y deja `registrar_asistencia` exclusiva de `service_role`.
 
-Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos, muros y boulders; borrado físico para marcadores.
+`supabase/migrations/202611230006_seguridad_rls_scope.sql` endurece el acceso: `clases_restantes()` pasa a `security invoker` para que no exponga el estado de terceros vía RPC, las políticas de lectura del alumno exigen que su registro esté activo, se eliminan las políticas de `DELETE` físico de muros y boulders, se agrega un único `(alumno_id, fecha)` en `asistencia` y se revocan los privilegios por defecto de `EXECUTE` para funciones futuras.
+
+Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos, muros, boulders, rutinas y ejercicios; borrado físico para marcadores y fotos (con limpieza de los objetos del bucket `muros`).
 
 ## 7. Módulos
 
@@ -133,3 +135,4 @@ Fase 3: pulido de UI, despliegue, feedback de la comunidad.
 3. **Resuelta:** el plan es por cantidad de clases. `clases_restantes = clases_por_periodo - asistencias del período pagado`. Las clases no usadas no se acumulan.
 4. **Resuelta:** se usa Cloudflare Workers (plan gratuito) con service role key de Supabase como secreto del Worker, JWKS asimétrico para validar el JWT y `CORS_ORIGIN` para restringir el origen del frontend.
 5. Si un alumno puede registrar sus propios encadenes (hoy: no).
+6. **Resuelta:** las asistencias solo se registran en el mes calendario vigente y requieren un pago `pagado` de ese período.
