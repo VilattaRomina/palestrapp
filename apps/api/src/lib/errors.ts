@@ -15,7 +15,9 @@ export type ApiErrorCode =
   | 'SIN_PAGO_VIGENTE'
   | 'FECHA_FUERA_DEL_PERIODO'
   | 'SIN_CLASES_DISPONIBLES'
-  | 'ASISTENCIA_DUPLICADA';
+  | 'ASISTENCIA_DUPLICADA'
+  | 'PAGO_NO_ENCONTRADO'
+  | 'ASISTENCIA_NO_ENCONTRADO';
 
 export interface ErrorDetail {
   path: string;

@@ -1,15 +1,16 @@
 import type { MiddlewareHandler } from 'hono';
 import { ApiError } from '../lib/errors';
-import type { AdminClient } from '../lib/supabase';
+import { createUserClient, type AdminClient } from '../lib/supabase';
 import type { JwtVerifier } from '../lib/jwt';
-import type { ApiBindings, AuthContext } from '../types';
+import type { ApiBindings, AuthContext, Env } from '../types';
 
 interface Dependencies {
   verifyJwt: JwtVerifier;
   admin: AdminClient;
+  env: Env;
 }
 
-export function authenticate({ verifyJwt, admin }: Dependencies): MiddlewareHandler<ApiBindings> {
+export function authenticate({ verifyJwt, admin, env }: Dependencies): MiddlewareHandler<ApiBindings> {
   return async (c, next) => {
     const authorization = c.req.header('Authorization');
     const token = authorization?.match(/^Bearer (.+)$/)?.[1];
@@ -41,6 +42,7 @@ export function authenticate({ verifyJwt, admin }: Dependencies): MiddlewareHand
     };
 
     c.set('auth', auth);
+    c.set('user', createUserClient(env, token));
     await next();
   };
 }

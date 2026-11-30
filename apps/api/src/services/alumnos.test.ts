@@ -1,13 +1,20 @@
-import type { AlumnoRow } from '@pale/shared';
+import type { AlumnoEstadoRow, AlumnoRow } from '@pale/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/errors';
-import type { AdminClient } from '../lib/supabase';
-import { crearAlumno } from './alumnos';
+import type { AdminClient, UserClient } from '../lib/supabase';
+import {
+  actualizarAlumno,
+  crearAlumno,
+  darDeBajaAlumno,
+  getAlumno,
+  getAlumnos,
+} from './alumnos';
 
 const userId = '7d2f8b3a-0c4e-4e51-9d2a-6f1b8c3e4a55';
+const alumnoId = 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70';
 
 const alumno: AlumnoRow = {
-  id: 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70',
+  id: alumnoId,
   usuario_id: userId,
   plan: 'Mensual',
   clases_por_periodo: 8,
@@ -15,6 +22,16 @@ const alumno: AlumnoRow = {
   activo: true,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
+};
+
+const alumnoEstado: AlumnoEstadoRow = {
+  ...alumno,
+  nombre: 'Ana',
+  email: 'ana@example.com',
+  clases_restantes: 4,
+  periodo_vigente: '2026-11',
+  estado_periodo_vigente: 'pagado',
+  al_dia: true,
 };
 
 const input = {
@@ -105,5 +122,90 @@ describe('crearAlumno', () => {
 
     await expect(crearAlumno(admin, input)).rejects.toBeInstanceOf(ApiError);
     expect(deleteUser).toHaveBeenCalledWith(userId);
+  });
+});
+
+describe('getAlumnos', () => {
+  it('filtra los alumnos activos y mapea el estado derivado', async () => {
+    const eq = vi.fn(() => ({ order: vi.fn().mockResolvedValue({ data: [alumnoEstado], error: null }) }));
+    const from = vi.fn(() => ({ select: () => ({ eq }) }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getAlumnos(client);
+
+    expect(eq).toHaveBeenCalledWith('activo', true);
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({
+      nombre: 'Ana',
+      clasesRestantes: 4,
+      estadoPeriodoVigente: 'pagado',
+      alDia: true,
+    });
+  });
+});
+
+describe('getAlumno', () => {
+  it('devuelve ALUMNO_NO_ENCONTRADO cuando no hay fila', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eq = vi.fn(() => ({ maybeSingle }));
+    const from = vi.fn(() => ({ select: () => ({ eq }) }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(getAlumno(client, alumnoId)).rejects.toMatchObject({
+      status: 404,
+      code: 'ALUMNO_NO_ENCONTRADO',
+    });
+  });
+});
+
+describe('actualizarAlumno', () => {
+  it('actualiza los datos del plan y devuelve el estado actualizado', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({ select: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: { id: alumnoId }, error: null }) }) }),
+    }));
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'alumno') {
+        return { update };
+      }
+
+      return {
+        select: () => ({
+          eq: () => ({
+            maybeSingle: vi.fn().mockResolvedValue({ data: alumnoEstado, error: null }),
+          }),
+        }),
+      };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await actualizarAlumno(client, alumnoId, {
+      plan: 'Mensual',
+      clasesPorPeriodo: 8,
+      fechaAlta: '2026-11-23',
+    });
+
+    expect(update).toHaveBeenCalledWith({
+      plan: 'Mensual',
+      clases_por_periodo: 8,
+      fecha_alta: '2026-11-23',
+    });
+    expect(resultado.clasesRestantes).toBe(4);
+  });
+});
+
+describe('darDeBajaAlumno', () => {
+  it('hace la baja lógica sin borrar la fila', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: { id: alumnoId }, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(darDeBajaAlumno(client, alumnoId)).resolves.toBeUndefined();
+    expect(update).toHaveBeenCalledWith({ activo: false });
   });
 });

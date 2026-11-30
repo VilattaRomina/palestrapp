@@ -34,4 +34,20 @@ describe('apiCors', () => {
     expect(respuesta.status).toBe(403);
     expect(await respuesta.json()).toMatchObject({ error: { code: 'ORIGIN_NOT_ALLOWED' } });
   });
+
+  it('permite preflight de los métodos de la API', async () => {
+    const metodos = ['GET', 'POST', 'PATCH', 'DELETE'];
+
+    for (const metodo of metodos) {
+      const respuesta = await appConCors().request('/', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: origen,
+          'Access-Control-Request-Method': metodo,
+        },
+      });
+
+      expect(respuesta.headers.get('access-control-allow-methods')).toContain(metodo);
+    }
+  });
 });

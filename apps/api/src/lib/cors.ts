@@ -16,7 +16,7 @@ export function apiCors(allowedOrigin: string): MiddlewareHandler<ApiBindings>[]
     },
     cors({
       origin: (origin) => (origin === allowedOrigin ? origin : null),
-      allowMethods: ['POST', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Authorization', 'Content-Type'],
       maxAge: 600,
     }),

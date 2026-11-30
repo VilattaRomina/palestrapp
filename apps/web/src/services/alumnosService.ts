@@ -1,70 +1,47 @@
-import type { AlumnoEstadoRow } from '@pale/shared';
-import { supabase } from './supabase';
+import { apiRequest, apiRequestVoid } from './api/client';
+import { ApiRequestError } from './api/errors';
+import {
+  alumnoEstadoSchema,
+  alumnosEstadoSchema,
+  alumnoSchema,
+} from './api/schemas';
 import { actualizarAlumnoSchema, crearAlumnoSchema } from './alumnosSchemas';
-import { apiRequest } from './api/client';
-import { alumnoSchema } from './api/schemas';
 import type { ActualizarAlumnoInput, Alumno, AlumnoEstado, CrearAlumnoInput } from './types';
 
-function toAlumnoEstado(row: AlumnoEstadoRow): AlumnoEstado {
-  return {
-    id: row.id,
-    usuarioId: row.usuario_id,
-    nombre: row.nombre,
-    email: row.email,
-    plan: row.plan,
-    clasesPorPeriodo: row.clases_por_periodo,
-    fechaAlta: row.fecha_alta,
-    activo: row.activo,
-    clasesRestantes: row.clases_restantes,
-    periodoVigente: row.periodo_vigente,
-    estadoPeriodoVigente: row.estado_periodo_vigente,
-    alDia: row.al_dia,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
+function esNoEncontrado(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.status === 404;
 }
 
-export async function getAlumnos(): Promise<AlumnoEstado[]> {
-  const { data, error } = await supabase
-    .from('alumno_estado')
-    .select('*')
-    .order('nombre', { ascending: true });
-
-  if (error) {
-    throw new Error('No se pudieron cargar los alumnos');
-  }
-
-  return data.map(toAlumnoEstado);
+export function getAlumnos(): Promise<AlumnoEstado[]> {
+  return apiRequest('/alumnos', alumnosEstadoSchema);
 }
 
 export async function getAlumno(id: string): Promise<AlumnoEstado | null> {
-  const { data, error } = await supabase
-    .from('alumno_estado')
-    .select('*')
-    .eq('id', id)
-    .maybeSingle();
+  try {
+    return await apiRequest(`/alumnos/${id}`, alumnoEstadoSchema);
+  } catch (error) {
+    if (esNoEncontrado(error)) {
+      return null;
+    }
 
-  if (error) {
-    throw new Error('No se pudo cargar el alumno');
+    throw error;
   }
-
-  return data ? toAlumnoEstado(data) : null;
 }
 
 export async function getAlumnoEstadoPorUsuario(
   usuarioId: string,
 ): Promise<AlumnoEstado | null> {
-  const { data, error } = await supabase
-    .from('alumno_estado')
-    .select('*')
-    .eq('usuario_id', usuarioId)
-    .maybeSingle();
+  const query = encodeURIComponent(usuarioId);
 
-  if (error) {
-    throw new Error('No se pudo cargar tu estado');
+  try {
+    return await apiRequest(`/alumnos/estado?usuarioId=${query}`, alumnoEstadoSchema);
+  } catch (error) {
+    if (esNoEncontrado(error)) {
+      return null;
+    }
+
+    throw error;
   }
-
-  return data ? toAlumnoEstado(data) : null;
 }
 
 export function crearAlumno(input: CrearAlumnoInput): Promise<Alumno> {
@@ -72,40 +49,17 @@ export function crearAlumno(input: CrearAlumnoInput): Promise<Alumno> {
   return apiRequest('/alumnos', alumnoSchema, { method: 'POST', body: parsed });
 }
 
-export async function actualizarAlumno(
+export function actualizarAlumno(
   id: string,
   input: ActualizarAlumnoInput,
 ): Promise<AlumnoEstado> {
   const parsed = actualizarAlumnoSchema.parse(input);
-
-  const { data, error } = await supabase
-    .from('alumno')
-    .update({
-      plan: parsed.plan,
-      clases_por_periodo: parsed.clasesPorPeriodo,
-      fecha_alta: parsed.fechaAlta,
-    })
-    .eq('id', id)
-    .select('id')
-    .single();
-
-  if (error || !data) {
-    throw new Error('No se pudo actualizar el alumno');
-  }
-
-  const alumno = await getAlumno(id);
-
-  if (!alumno) {
-    throw new Error('No se pudo cargar el alumno actualizado');
-  }
-
-  return alumno;
+  return apiRequest(`/alumnos/${id}`, alumnoEstadoSchema, {
+    method: 'PATCH',
+    body: parsed,
+  });
 }
 
-export async function darDeBajaAlumno(id: string): Promise<void> {
-  const { error } = await supabase.from('alumno').update({ activo: false }).eq('id', id);
-
-  if (error) {
-    throw new Error('No se pudo dar de baja al alumno');
-  }
+export function darDeBajaAlumno(id: string): Promise<void> {
+  return apiRequestVoid(`/alumnos/${id}`, { method: 'DELETE' });
 }

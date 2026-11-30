@@ -18,3 +18,27 @@ export const asistenciaSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+
+export const alumnoEstadoSchema = alumnoSchema.extend({
+  nombre: z.string(),
+  email: z.email(),
+  clasesRestantes: z.number().int(),
+  periodoVigente: z.string(),
+  estadoPeriodoVigente: z.enum(['pagado', 'pendiente']).nullable(),
+  alDia: z.boolean(),
+});
+
+export const pagoSchema = z.object({
+  id: z.uuid(),
+  alumnoId: z.uuid(),
+  periodo: z.string(),
+  monto: z.number(),
+  fecha: z.iso.date(),
+  estado: z.enum(['pagado', 'pendiente']),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const alumnosEstadoSchema = z.array(alumnoEstadoSchema);
+export const pagosSchema = z.array(pagoSchema);
+export const asistenciasSchema = z.array(asistenciaSchema);

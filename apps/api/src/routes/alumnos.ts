@@ -1,9 +1,22 @@
 import { Hono } from 'hono';
-import { parseJson } from '../lib/validation';
-import type { AdminClient } from '../lib/supabase';
+import { getAuth, verificarAccesoUsuario } from '../lib/acceso';
+import { getUserClient, type AdminClient } from '../lib/supabase';
+import { parseJson, parseParam, parseQuery } from '../lib/validation';
 import { requireRole } from '../middleware/requireRole';
-import { crearAlumnoSchema } from '../schemas/alumnos';
-import { crearAlumno } from '../services/alumnos';
+import {
+  actualizarAlumnoSchema,
+  crearAlumnoSchema,
+  estadoAlumnoQuerySchema,
+} from '../schemas/alumnos';
+import { idParamSchema } from '../schemas/comun';
+import {
+  actualizarAlumno,
+  crearAlumno,
+  darDeBajaAlumno,
+  getAlumno,
+  getAlumnoEstadoPorUsuario,
+  getAlumnos,
+} from '../services/alumnos';
 import type { ApiBindings } from '../types';
 
 export function alumnosRoutes(admin: AdminClient) {
@@ -14,6 +27,43 @@ export function alumnosRoutes(admin: AdminClient) {
     const alumno = await crearAlumno(admin, input);
 
     return c.json(alumno, 201);
+  });
+
+  app.get('/', requireRole('profe'), async (c) => {
+    const alumnos = await getAlumnos(getUserClient(c));
+
+    return c.json(alumnos);
+  });
+
+  app.get('/estado', requireRole('profe', 'alumno'), async (c) => {
+    const { usuarioId } = parseQuery(c, estadoAlumnoQuerySchema);
+    verificarAccesoUsuario(getAuth(c), usuarioId);
+
+    const estado = await getAlumnoEstadoPorUsuario(getUserClient(c), usuarioId);
+
+    return c.json(estado);
+  });
+
+  app.get('/:id', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const alumno = await getAlumno(getUserClient(c), id);
+
+    return c.json(alumno);
+  });
+
+  app.patch('/:id', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const input = await parseJson(c, actualizarAlumnoSchema);
+    const alumno = await actualizarAlumno(getUserClient(c), id, input);
+
+    return c.json(alumno);
+  });
+
+  app.delete('/:id', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    await darDeBajaAlumno(getUserClient(c), id);
+
+    return c.body(null, 204);
   });
 
   return app;

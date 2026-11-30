@@ -25,9 +25,9 @@ Hosting: frontend en Cloudflare Pages (plan gratuito); backend en Cloudflare Wor
 
 Monorepo: `apps/web`, `apps/api` y tipos compartidos en `packages/shared`.
 
-**Regla central:** ningún componente llama a Supabase directamente. Todo acceso a datos pasa por una capa de servicios en `apps/web/src/services/` (`alumnosService`, `pagosService`, `asistenciaService`, `ejerciciosService`, `rutinasService`, `murosService`, `bouldersService`). Cada servicio expone funciones tipadas (`getAlumnos`, `guardarBoulder`, etc.). En fase 1 usan el cliente de Supabase; en fase 2 se migran servicio por servicio a `fetch` contra la API sin tocar pantallas ni hooks. Hasta ahora solo se migraron `crearAlumno` y `registrarAsistencia`.
+**Regla central:** ningún componente llama a Supabase directamente. Todo acceso a datos pasa por una capa de servicios en `apps/web/src/services/` (`alumnosService`, `pagosService`, `asistenciaService`, `ejerciciosService`, `rutinasService`, `murosService`, `bouldersService`). Cada servicio expone funciones tipadas (`getAlumnos`, `guardarBoulder`, etc.). En fase 1 usan el cliente de Supabase; en fase 2 se migran servicio por servicio a `fetch` contra la API sin tocar pantallas ni hooks. Ya están migrados `crearAlumno`, `registrarAsistencia`, la lectura/edición/baja de alumnos, el CRUD de pagos y la lectura/baja de asistencias.
 
-Seguridad: las políticas RLS de Postgres son obligatorias desde el día uno y se consideran definitivas. En fase 2 el backend valida el JWT de Supabase y aplica autorización por rol en middleware; RLS se mantiene como segunda barrera.
+Seguridad: las políticas RLS de Postgres son obligatorias desde el día uno y se consideran definitivas. En fase 2 el backend valida el JWT de Supabase y aplica autorización por rol en middleware. El Worker usa el cliente `service_role` solo para `crearAlumno` y `registrarAsistencia`; para el resto crea un cliente por request con el JWT del usuario, de modo que RLS es la barrera efectiva en esas operaciones y la segunda barrera en las privilegiadas.
 
 ## 5. Roles y permisos
 

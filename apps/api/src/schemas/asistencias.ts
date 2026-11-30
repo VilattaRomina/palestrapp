@@ -12,3 +12,9 @@ export const registrarAsistenciaSchema = z.object({
 });
 
 export type RegistrarAsistenciaRequest = z.infer<typeof registrarAsistenciaSchema>;
+
+export const asistenciasQuerySchema = z.object({
+  alumnoId: z.uuid(),
+});
+
+export type AsistenciasQuery = z.infer<typeof asistenciasQuerySchema>;

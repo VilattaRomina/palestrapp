@@ -1,6 +1,6 @@
-import { ApiError } from '../lib/errors';
 import { toAsistenciaDto } from '../lib/dto';
-import type { AdminClient } from '../lib/supabase';
+import { ApiError } from '../lib/errors';
+import type { AdminClient, UserClient } from '../lib/supabase';
 import type { RegistrarAsistenciaRequest } from '../schemas/asistencias';
 import type { AsistenciaDto } from '../types';
 
@@ -37,4 +37,39 @@ export async function registrarAsistencia(
   }
 
   return toAsistenciaDto(data);
+}
+
+export async function getAsistencias(
+  client: UserClient,
+  alumnoId: string,
+): Promise<AsistenciaDto[]> {
+  const { data, error } = await client
+    .from('asistencia')
+    .select('*')
+    .eq('alumno_id', alumnoId)
+    .order('fecha', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar las asistencias');
+  }
+
+  return data.map(toAsistenciaDto);
+}
+
+export async function eliminarAsistencia(client: UserClient, id: string): Promise<void> {
+  const { data, error } = await client
+    .from('asistencia')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar la asistencia');
+  }
+
+  if (!data) {
+    throw new ApiError(404, 'ASISTENCIA_NO_ENCONTRADO', 'No se encontró la asistencia');
+  }
 }
