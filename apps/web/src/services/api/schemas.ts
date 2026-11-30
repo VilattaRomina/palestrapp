@@ -8,16 +8,16 @@ export const alumnoSchema = z.object({
   clasesPorPeriodo: z.number().int(),
   fechaAlta: z.iso.date(),
   activo: z.boolean(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const asistenciaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),
   fecha: z.iso.date(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const alumnoEstadoSchema = alumnoSchema.extend({
@@ -36,8 +36,8 @@ export const pagoSchema = z.object({
   monto: z.number(),
   fecha: z.iso.date(),
   estado: z.enum(['pagado', 'pendiente']),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const alumnosEstadoSchema = z.array(alumnoEstadoSchema);
@@ -48,8 +48,8 @@ export const ejercicioSchema = z.object({
   id: z.uuid(),
   nombre: z.string(),
   activo: z.boolean(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const rutinaSchema = z.object({
@@ -57,8 +57,8 @@ export const rutinaSchema = z.object({
   alumnoId: z.uuid(),
   nombre: z.string(),
   activa: z.boolean(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const rutinaEjercicioSchema = z.object({
@@ -73,8 +73,8 @@ export const rutinaEjercicioSchema = z.object({
   duracionSegundos: z.number().int().optional(),
   descansoSegundos: z.number().int().optional(),
   notas: z.string().optional(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const rutinaDetalleSchema = z.object({
@@ -102,8 +102,8 @@ export const muroSchema = z.object({
   nombre: z.string(),
   descripcion: z.string().optional(),
   activo: z.boolean(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const muroResumenSchema = muroSchema.extend({
@@ -117,8 +117,8 @@ export const muroFotoSchema = z.object({
   path: z.string(),
   thumbPath: z.string(),
   orden: z.number().int(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const marcadorSchema = z.object({
@@ -138,8 +138,8 @@ export const boulderSchema = z.object({
   grado: z.enum(GRADOS),
   colorToma: z.string().optional(),
   activo: z.boolean(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const boulderConMarcadoresSchema = boulderSchema.extend({
