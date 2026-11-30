@@ -123,6 +123,22 @@ describe('crearAlumno', () => {
     await expect(crearAlumno(admin, input)).rejects.toBeInstanceOf(ApiError);
     expect(deleteUser).toHaveBeenCalledWith(userId);
   });
+
+  it('devuelve un error claro si el email ya existe en Auth', async () => {
+    const { admin, createUser } = crearAdmin();
+    createUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: {
+        code: 'email_exists',
+        message: 'A user with this email address has already been registered',
+      },
+    });
+
+    await expect(crearAlumno(admin, input)).rejects.toMatchObject({
+      status: 409,
+      code: 'USUARIO_YA_EXISTE',
+    });
+  });
 });
 
 describe('getAlumnos', () => {

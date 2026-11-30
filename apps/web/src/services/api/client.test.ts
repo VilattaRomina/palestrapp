@@ -1,5 +1,6 @@
+import { z } from 'zod';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequestVoid } from './client';
+import { apiRequestPublic, apiRequestVoid } from './client';
 
 const { mockGetSession } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
@@ -56,6 +57,49 @@ describe('apiRequestVoid', () => {
       status: 403,
       code: 'FORBIDDEN',
       message: 'Sin permiso',
+    });
+  });
+});
+
+describe('apiRequestPublic', () => {
+  it('envía la request sin token y sin tocar la sesión', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ hayProfe: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const resultado = await apiRequestPublic(
+      '/auth/setup',
+      z.object({ hayProfe: z.boolean() }),
+    );
+
+    expect(resultado).toEqual({ hayProfe: false });
+    expect(mockGetSession).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/auth/setup', {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      body: null,
+    });
+  });
+
+  it('postea el cuerpo y traduce los errores', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: 'PROFE_YA_EXISTE', message: 'Ya existe' } }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    const body = { nombre: 'Profe', email: 'profe@example.com', password: 'secreto123' };
+
+    await expect(apiRequestPublic('/auth/profe', z.unknown(), { method: 'POST', body })).rejects
+      .toMatchObject({ status: 409, code: 'PROFE_YA_EXISTE' });
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/auth/profe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     });
   });
 });

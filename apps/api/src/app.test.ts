@@ -36,6 +36,38 @@ function headers(token?: string) {
   };
 }
 
+function crearAppBootstrap(opciones: { filasProfe?: { id: string }[] } = {}) {
+  const verifyJwt = vi.fn(() => Promise.resolve({ sub: userId }));
+  const limit = vi.fn().mockResolvedValue({ data: opciones.filasProfe ?? [], error: null });
+  const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+  const eq = vi.fn((columna: string) => (columna === 'rol' ? { limit } : { maybeSingle }));
+  const single = vi.fn().mockResolvedValue({
+    data: {
+      id: userId,
+      nombre: 'Profe',
+      email: 'profe@example.com',
+      rol: 'profe',
+      created_at: '2026-11-30T10:00:00.000Z',
+      updated_at: '2026-11-30T10:00:00.000Z',
+    },
+    error: null,
+  });
+  const insert = vi.fn(() => ({ select: () => ({ single }) }));
+  const from = vi.fn(() => ({ select: () => ({ eq }), insert }));
+  const createUser = vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null });
+  const deleteUser = vi.fn().mockResolvedValue({ data: {}, error: null });
+  const admin = {
+    from,
+    auth: { admin: { createUser, deleteUser } },
+  } as unknown as AdminClient;
+
+  return {
+    app: createApp({ env, verifyJwt, admin }),
+    verifyJwt,
+    createUser,
+  };
+}
+
 describe('rutas de la API', () => {
   it('rechaza una request sin token', async () => {
     const respuesta = await crearApp('profe').request('/pagos', { headers: headers() });
@@ -171,5 +203,85 @@ describe('rutas de la API', () => {
 
     expect(respuesta.status).toBe(400);
     expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});
+
+describe('rutas públicas de auth', () => {
+  it('responde el estado del setup sin token y sin verificar el JWT', async () => {
+    const { app, verifyJwt } = crearAppBootstrap();
+
+    const respuesta = await app.request('/auth/setup', { headers: headers() });
+
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual({ hayProfe: false });
+    expect(verifyJwt).not.toHaveBeenCalled();
+  });
+
+  it('avisa que ya hay un profe', async () => {
+    const { app } = crearAppBootstrap({
+      filasProfe: [{ id: '7d2f8b3a-0c4e-4e51-9d2a-6f1b8c3e4a55' }],
+    });
+
+    const respuesta = await app.request('/auth/setup', { headers: headers() });
+
+    expect(await respuesta.json()).toEqual({ hayProfe: true });
+  });
+
+  it('permite crear el profe inicial sin token', async () => {
+    const { app, verifyJwt, createUser } = crearAppBootstrap();
+
+    const respuesta = await app.request('/auth/profe', {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Profe', email: 'profe@example.com', password: 'secreto123' }),
+    });
+
+    expect(respuesta.status).toBe(201);
+    expect(await respuesta.json()).toMatchObject({
+      email: 'profe@example.com',
+      rol: 'profe',
+    });
+    expect(createUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email_confirm: true }),
+    );
+    expect(verifyJwt).not.toHaveBeenCalled();
+  });
+
+  it('valida el cuerpo del alta de profe', async () => {
+    const { app } = crearAppBootstrap();
+
+    const respuesta = await app.request('/auth/profe', {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: '', email: 'no-es-un-email', password: 'corto' }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('no permite crear otro profe cuando ya existe', async () => {
+    const { app, createUser } = crearAppBootstrap({
+      filasProfe: [{ id: '7d2f8b3a-0c4e-4e51-9d2a-6f1b8c3e4a55' }],
+    });
+
+    const respuesta = await app.request('/auth/profe', {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Otro', email: 'otro@example.com', password: 'secreto123' }),
+    });
+
+    expect(respuesta.status).toBe(409);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'PROFE_YA_EXISTE' } });
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it('sigue pidiendo token en las rutas protegidas', async () => {
+    const { app } = crearAppBootstrap();
+
+    const respuesta = await app.request('/alumnos', { headers: headers() });
+
+    expect(respuesta.status).toBe(401);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
   });
 });

@@ -2,20 +2,25 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { loginSchema, type LoginInput } from '@/services/authSchemas';
-import { BrandMark } from '../components/BrandMark';
+import { AuthShell } from '../components/AuthShell';
 import { PantallaCargando, PantallaError } from '../components/EstadoSesion';
+import { useSetup } from '../hooks/useAuth';
 import { destinoPorRol } from '../lib/acceso';
 import { useSesion } from '../useSesion';
 
 export function LoginPage() {
   const { estado, usuario, error, iniciarSesion, reintentar } = useSesion();
   const navigate = useNavigate();
+  const location = useLocation();
+  const setup = useSetup();
   const [errorLogin, setErrorLogin] = useState<string | null>(null);
+
+  const mensaje = (location.state as { mensaje?: string } | null)?.mensaje ?? null;
 
   const {
     register,
@@ -56,9 +61,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 bg-background p-6 text-foreground">
-      <BrandMark />
-
+    <AuthShell>
       <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
@@ -95,6 +98,12 @@ export function LoginPage() {
           ) : null}
         </div>
 
+        {mensaje ? (
+          <p role="status" className="text-body text-muted-foreground">
+            {mensaje}
+          </p>
+        ) : null}
+
         {errorLogin ? (
           <div
             role="alert"
@@ -110,9 +119,27 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <p className="text-center text-caption text-muted-foreground">
-        Tu profe te da el acceso a la app.
-      </p>
-    </main>
+      <div className="flex flex-col gap-3">
+        {setup.data === false ? (
+          <Link
+            to="/registro-profe"
+            className="text-center text-caption text-muted-foreground underline"
+          >
+            Crear cuenta de profe
+          </Link>
+        ) : null}
+
+        <Link
+          to="/recuperar"
+          className="text-center text-caption text-muted-foreground underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+
+        <p className="text-center text-caption text-muted-foreground">
+          Tu profe te da el acceso a la app.
+        </p>
+      </div>
+    </AuthShell>
   );
 }

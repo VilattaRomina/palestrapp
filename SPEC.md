@@ -39,7 +39,7 @@ Seguridad: las políticas RLS de Postgres son obligatorias desde el día uno y s
 | Rutinas / planes | CRUD | Leer solo las asignadas a él |
 | Muros y boulders | CRUD | Leer |
 
-El rol vive en `usuario.rol` (`profe` | `alumno`). El registro de alumnos lo hace el profe; el alumno no se auto-registra. Nadie puede cambiar su propio rol.
+El rol vive en `usuario.rol` (`profe` | `alumno`). El registro de alumnos lo hace el profe; el alumno no se auto-registra. Nadie puede cambiar su propio rol. La cuenta de profe se crea una sola vez desde la app (`/registro-profe`), solo mientras no exista ningún profe; un índice único en la base lo garantiza.
 
 ## 6. Modelo de datos (inicial)
 
@@ -71,7 +71,8 @@ Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) p
 ### 7.1 Auth
 Login con email y contraseña vía Supabase Auth. El rol se lee siempre de `usuario.rol`, nunca del token. Redirección por rol tras el login: el profe inicia en `/alumnos` y el alumno en `/inicio`. Rutas protegidas por rol.
 Si el usuario autenticado no tiene fila en `usuario`, o es alumno y su registro en `alumno` no está activo (o no existe), se lo redirige a `/sin-acceso`. El inicio del alumno consulta su estado, su rutina activa y los muros disponibles.
-Aceptación: un alumno que entra a una ruta de profe es redirigido; sin sesión se va a login; sin acceso se va a `/sin-acceso`.
+Recuperación de contraseña para los dos roles: desde el login se pide el email (`/recuperar`), Supabase manda un link a `/restablecer` y ahí se define la contraseña nueva; si el link es inválido o venció se muestra un estado propio. El alta de profe y las rutas de recuperación son públicas; el resto pide token.
+Aceptación: un alumno que entra a una ruta de profe es redirigido; sin sesión se va a login; sin acceso se va a `/sin-acceso`; un link de recuperación vencido no deja cambiar la contraseña.
 
 ### 7.2 Gestión de alumnos (profe)
 Listado con búsqueda y filtro por estado de pago. Alta, edición y baja lógica. Vista de detalle con datos, historial de pagos y asistencia. El listado muestra solo alumnos activos; la edición cambia plan, clases por período y fecha de alta (nombre y email viven en `usuario` y no se editan acá). No hay reactivación en v1.
@@ -115,7 +116,7 @@ TypeScript estricto, sin `any`. Validación con Zod en el borde (formularios y r
 
 ## Entornos, seguridad y operación
 
-Dos proyectos de Supabase (desarrollo y producción) en la región São Paulo, con migraciones versionadas en el repo mediante la CLI de Supabase; nada de cambios a mano desde el panel. El rol vive en `usuario.rol`, nunca en `user_metadata` (lo edita el propio usuario). Registro público desactivado: el alta de alumnos la hace el profe mediante una Edge Function o un Worker, porque requiere la service role key, que jamás va en el frontend. Turnstile en el login, cabeceras de seguridad y CSP estricta en Cloudflare Pages (`_headers`), secretos solo en variables de entorno, escaneo de secretos y Dependabot en CI.
+Dos proyectos de Supabase (desarrollo y producción) en la región São Paulo, con migraciones versionadas en el repo mediante la CLI de Supabase; nada de cambios a mano desde el panel. El rol vive en `usuario.rol`, nunca en `user_metadata` (lo edita el propio usuario). Registro público desactivado, con una excepción acotada: el bootstrap único de profe (`POST /auth/profe`), que solo funciona mientras no exista ningún profe en la base. El alta de alumnos la hace el profe desde la app mediante la API, porque requiere la service role key, que jamás va en el frontend. Recuperación de contraseña vía Supabase Auth: en desarrollo alcanza con el email integrado (muy limitado) y para producción hace falta SMTP propio con el dominio verificado, más el allowlist de Redirect URLs (`/restablecer`). Turnstile en el login, cabeceras de seguridad y CSP estricta en Cloudflare Pages (`_headers`), secretos solo en variables de entorno, escaneo de secretos y Dependabot en CI.
 
 Fotos: se comprimen en el cliente a WebP de unos 1600 px y se genera una miniatura para los listados. Consultas derivadas (clases restantes, estado de pago) en vistas o funciones SQL. Políticas RLS con `(select auth.uid())` e índices en las columnas que usan.
 
@@ -130,7 +131,7 @@ Fase 3: pulido de UI, despliegue, feedback de la comunidad.
 
 ## 11. Decisiones abiertas
 
-1. Cantidad aproximada de usuarios y si habrá más de un profe en el futuro.
+1. **Resuelta:** un solo profe en v1. El índice `usuario_un_solo_profe` lo garantiza en la base y el alta inicial es el bootstrap de `/registro-profe`; si algún día hace falta un segundo profe, se saca el índice y se agrega el alta desde la sesión del profe.
 2. Si hace falta notificar al alumno (vencimiento de pago, rutina nueva) y por qué canal; push en iOS exige que la PWA esté instalada.
 3. **Resuelta:** el plan es por cantidad de clases. `clases_restantes = clases_por_periodo - asistencias del período pagado`. Las clases no usadas no se acumulan.
 4. **Resuelta:** se usa Cloudflare Workers (plan gratuito) con service role key de Supabase como secreto del Worker, JWKS asimétrico para validar el JWT y `CORS_ORIGIN` para restringir el origen del frontend.

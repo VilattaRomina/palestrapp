@@ -6,6 +6,7 @@ import type { JwtVerifier } from './lib/jwt';
 import { authenticate } from './middleware/authenticate';
 import { alumnosRoutes } from './routes/alumnos';
 import { asistenciasRoutes } from './routes/asistencias';
+import { authRoutes } from './routes/auth';
 import { bouldersRoutes } from './routes/boulders';
 import { ejerciciosRoutes } from './routes/ejercicios';
 import { murosRoutes } from './routes/muros';
@@ -25,6 +26,7 @@ export function createApp({ env, verifyJwt, admin }: ApiDependencies) {
   app.onError(onError);
   app.notFound(notFoundHandler);
   app.use('*', ...apiCors(env.CORS_ORIGIN));
+  app.route('/auth', authRoutes(admin));
   app.use('*', authenticate({ verifyJwt, admin, env }));
   app.route('/alumnos', alumnosRoutes(admin));
   app.route('/pagos', pagosRoutes());

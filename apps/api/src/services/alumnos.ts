@@ -1,4 +1,4 @@
-import { ApiError } from '../lib/errors';
+import { ApiError, apiErrorDeAuth } from '../lib/errors';
 import { toAlumnoDto, toAlumnoEstadoDto } from '../lib/dto';
 import type { AdminClient, UserClient } from '../lib/supabase';
 import type { ActualizarAlumnoRequest, CrearAlumnoRequest } from '../schemas/alumnos';
@@ -28,7 +28,11 @@ export async function crearAlumno(
     email_confirm: true,
   });
 
-  if (authError || !authUser.user) {
+  if (authError) {
+    throw apiErrorDeAuth(authError);
+  }
+
+  if (!authUser.user) {
     throw new ApiError(500, 'AUTH_USER_ERROR', 'No se pudo crear el usuario en Auth');
   }
 

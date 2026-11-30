@@ -1,6 +1,16 @@
 import type { Session } from '@supabase/supabase-js';
-import { loginSchema, type LoginInput } from './authSchemas';
+import {
+  crearProfeSchema,
+  loginSchema,
+  restablecerSchema,
+  type CrearProfeInput,
+  type LoginInput,
+  type RestablecerInput,
+} from './authSchemas';
+import { apiRequestPublic } from './api/client';
+import { setupSchema, usuarioSchema } from './api/schemas';
 import { supabase } from './supabase';
+import type { Usuario } from './types';
 
 export type SesionAuth = Session;
 
@@ -20,6 +30,30 @@ function mensajeDeError(message: string): string {
   }
 
   return 'No se pudo iniciar sesión';
+}
+
+function mensajeDeRecuperacion(message: string): string {
+  const normalizado = message.toLowerCase();
+
+  if (normalizado.includes('rate limit') || normalizado.includes('too many requests')) {
+    return 'Demasiados envíos. Probá de nuevo en unos minutos';
+  }
+
+  return 'No se pudo enviar el email de recuperación';
+}
+
+function mensajeDePassword(message: string): string {
+  const normalizado = message.toLowerCase();
+
+  if (normalizado.includes('should be different')) {
+    return 'La contraseña nueva tiene que ser distinta a la anterior';
+  }
+
+  if (normalizado.includes('session') || normalizado.includes('expired')) {
+    return 'El link de recuperación expiró. Pedí uno nuevo';
+  }
+
+  return 'No se pudo actualizar la contraseña';
 }
 
 export async function getSession(): Promise<Session | null> {
@@ -62,5 +96,62 @@ export async function signOut(): Promise<void> {
 
   if (error) {
     throw new Error('No se pudo cerrar sesión');
+  }
+}
+
+export async function consultarSetup(): Promise<boolean> {
+  const setup = await apiRequestPublic('/auth/setup', setupSchema);
+
+  return setup.hayProfe;
+}
+
+export async function crearProfe(input: CrearProfeInput): Promise<Usuario> {
+  const resultado = crearProfeSchema.safeParse(input);
+
+  if (!resultado.success) {
+    throw new Error('Revisá los datos del formulario');
+  }
+
+  return apiRequestPublic('/auth/profe', usuarioSchema, {
+    method: 'POST',
+    body: {
+      nombre: resultado.data.nombre,
+      email: resultado.data.email,
+      password: resultado.data.password,
+    },
+  });
+}
+
+export async function resetPassword(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/restablecer`,
+  });
+
+  if (!error) {
+    return;
+  }
+
+  const normalizado = error.message.toLowerCase();
+
+  if (normalizado.includes('not found')) {
+    return;
+  }
+
+  throw new Error(mensajeDeRecuperacion(error.message));
+}
+
+export async function updatePassword(input: RestablecerInput): Promise<void> {
+  const resultado = restablecerSchema.safeParse(input);
+
+  if (!resultado.success) {
+    throw new Error('Revisá los datos del formulario');
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: resultado.data.password,
+  });
+
+  if (error) {
+    throw new Error(mensajeDePassword(error.message));
   }
 }

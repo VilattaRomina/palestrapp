@@ -22,6 +22,15 @@ export interface ApiBindings {
   };
 }
 
+export interface UsuarioDto {
+  id: string;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AlumnoDto {
   id: string;
   usuarioId: string;

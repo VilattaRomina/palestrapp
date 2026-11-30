@@ -1,3 +1,4 @@
+import type { AuthError } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
@@ -11,6 +12,8 @@ export type ApiErrorCode =
   | 'INTERNAL_ERROR'
   | 'AUTH_USER_ERROR'
   | 'USUARIO_YA_EXISTE'
+  | 'PROFE_YA_EXISTE'
+  | 'PASSWORD_DEBIL'
   | 'ALUMNO_NO_ENCONTRADO'
   | 'SIN_PAGO_VIGENTE'
   | 'FECHA_FUERA_DEL_PERIODO'
@@ -67,6 +70,21 @@ export function notFoundHandler(c: Context): Response {
   const error = new ApiError(404, 'NOT_FOUND', 'Recurso no encontrado');
 
   return c.json(errorBody(error), error.status);
+}
+
+export function apiErrorDeAuth(authError: AuthError): ApiError {
+  switch (authError.code) {
+    case 'email_exists':
+      return new ApiError(
+        409,
+        'USUARIO_YA_EXISTE',
+        'Ya existe una cuenta con ese email. Si es tuya, borrá esa cuenta desde el panel de Supabase y volvé a intentar',
+      );
+    case 'weak_password':
+      return new ApiError(400, 'PASSWORD_DEBIL', 'La contraseña es muy común. Elegí otra');
+    default:
+      return new ApiError(500, 'AUTH_USER_ERROR', 'No se pudo crear el usuario en Auth');
+  }
 }
 
 export function onError(error: Error, c: Context): Response {

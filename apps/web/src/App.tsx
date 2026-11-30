@@ -6,6 +6,9 @@ import { InicioPage } from '@/features/alumno/pages/InicioPage';
 import { PerfilPage } from '@/features/alumno/pages/PerfilPage';
 import { RutinaPage } from '@/features/alumno/pages/RutinaPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { RecuperarPage } from '@/features/auth/pages/RecuperarPage';
+import { RegistroProfePage } from '@/features/auth/pages/RegistroProfePage';
+import { RestablecerPage } from '@/features/auth/pages/RestablecerPage';
 import { SinAccesoPage } from '@/features/auth/pages/SinAccesoPage';
 import { RequireAutenticado } from '@/features/auth/components/RequireAutenticado';
 import { RequireRol } from '@/features/auth/components/RequireRol';
@@ -47,6 +50,18 @@ const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/registro-profe',
+    element: <RegistroProfePage />,
+  },
+  {
+    path: '/recuperar',
+    element: <RecuperarPage />,
+  },
+  {
+    path: '/restablecer',
+    element: <RestablecerPage />,
   },
   {
     path: '/sin-acceso',

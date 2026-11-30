@@ -8,13 +8,22 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 interface RequestOptions {
   method?: Method;
   body?: unknown;
+  auth?: boolean;
 }
 
-async function request(path: string, options: RequestOptions): Promise<Response> {
-  const { data, error } = await supabase.auth.getSession();
+type PublicRequestOptions = Omit<RequestOptions, 'auth'>;
 
-  if (error || !data.session) {
-    throw new ApiRequestError(401, 'UNAUTHENTICATED', 'Sesión no iniciada');
+async function request(path: string, options: RequestOptions): Promise<Response> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+  if (options.auth !== false) {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error || !data.session) {
+      throw new ApiRequestError(401, 'UNAUTHENTICATED', 'Sesión no iniciada');
+    }
+
+    headers.Authorization = `Bearer ${data.session.access_token}`;
   }
 
   const baseUrl = env.VITE_API_URL.replace(/\/$/, '');
@@ -22,10 +31,7 @@ async function request(path: string, options: RequestOptions): Promise<Response>
   try {
     return await fetch(`${baseUrl}${path}`, {
       method: options.method ?? 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${data.session.access_token}`,
-      },
+      headers,
       body: options.body === undefined ? null : JSON.stringify(options.body),
     });
   } catch {
@@ -42,15 +48,7 @@ async function ensureOk(response: Response): Promise<void> {
   throw ApiRequestError.fromResponse(response.status, raw);
 }
 
-export async function apiRequest<T>(
-  path: string,
-  schema: ZodType<T>,
-  options: RequestOptions = {},
-): Promise<T> {
-  const response = await request(path, options);
-  await ensureOk(response);
-
-  const raw: unknown = await response.json().catch(() => null);
+function validar<T>(raw: unknown, schema: ZodType<T>): T {
   const result = schema.safeParse(raw);
 
   if (!result.success) {
@@ -58,6 +56,29 @@ export async function apiRequest<T>(
   }
 
   return result.data;
+}
+
+async function requestOk(path: string, options: RequestOptions): Promise<unknown> {
+  const response = await request(path, options);
+  await ensureOk(response);
+
+  return response.json().catch(() => null);
+}
+
+export async function apiRequest<T>(
+  path: string,
+  schema: ZodType<T>,
+  options: RequestOptions = {},
+): Promise<T> {
+  return validar(await requestOk(path, options), schema);
+}
+
+export async function apiRequestPublic<T>(
+  path: string,
+  schema: ZodType<T>,
+  options: PublicRequestOptions = {},
+): Promise<T> {
+  return validar(await requestOk(path, { ...options, auth: false }), schema);
 }
 
 export async function apiRequestVoid(path: string, options: RequestOptions = {}): Promise<void> {

@@ -11,6 +11,7 @@ import type {
   PagoRow,
   RutinaEjercicioRow,
   RutinaRow,
+  UsuarioRow,
 } from '@pale/shared';
 import { ApiError } from './errors';
 import type {
@@ -26,7 +27,19 @@ import type {
   PagoDto,
   RutinaDto,
   RutinaEjercicioDto,
+  UsuarioDto,
 } from '../types';
+
+export function toUsuarioDto(row: UsuarioRow): UsuarioDto {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    email: row.email,
+    rol: row.rol,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
 
 export function toAlumnoDto(row: AlumnoRow): AlumnoDto {
   return {
