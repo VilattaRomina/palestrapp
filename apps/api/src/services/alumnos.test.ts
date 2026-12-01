@@ -2,6 +2,7 @@ import type { AlumnoEstadoRow, AlumnoRow } from '@pale/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/errors';
 import type { AdminClient, UserClient } from '../lib/supabase';
+import { crearAlumnoSchema } from '../schemas/alumnos';
 import {
   actualizarAlumno,
   crearAlumno,
@@ -37,19 +38,48 @@ const alumnoEstado: AlumnoEstadoRow = {
 const input = {
   nombre: 'Ana',
   email: 'ana@example.com',
-  password: 'password123',
   plan: 'Mensual',
   clasesPorPeriodo: 8,
   fechaAlta: '2026-11-23',
 };
 
+const opciones = {
+  frontendUrl: 'http://localhost:5175',
+  enviarEmailInvitacion: false,
+};
+
+const linkEsperado =
+  'https://proyecto.supabase.co/auth/v1/verify?token=abc123&type=invite&redirect_to=http://localhost:5175/crear-contrasena';
+
 interface Opciones {
   usuarioExistente?: boolean;
   fallaAlumno?: boolean;
+  fallaLink?: boolean;
 }
 
-function crearAdmin({ usuarioExistente = false, fallaAlumno = false }: Opciones = {}) {
-  const createUser = vi.fn().mockResolvedValue({
+function crearAdmin({
+  usuarioExistente = false,
+  fallaAlumno = false,
+  fallaLink = false,
+}: Opciones = {}) {
+  const generateLink = vi.fn().mockResolvedValue(
+    fallaLink
+      ? {
+          data: null,
+          error: {
+            code: 'email_exists',
+            message: 'A user with this email address has already been registered',
+          },
+        }
+      : {
+          data: {
+            properties: { action_link: linkEsperado },
+            user: { id: userId },
+          },
+          error: null,
+        },
+  );
+  const inviteUserByEmail = vi.fn().mockResolvedValue({
     data: { user: { id: userId } },
     error: null,
   });
@@ -85,58 +115,100 @@ function crearAdmin({ usuarioExistente = false, fallaAlumno = false }: Opciones 
 
   const admin = {
     from,
-    auth: { admin: { createUser, deleteUser } },
+    auth: { admin: { generateLink, inviteUserByEmail, deleteUser } },
   } as unknown as AdminClient;
 
-  return { admin, createUser, deleteUser };
+  return { admin, generateLink, inviteUserByEmail, deleteUser };
 }
 
 describe('crearAlumno', () => {
-  it('crea usuario en Auth y alumno asociado', async () => {
-    const { admin, createUser, deleteUser } = crearAdmin();
+  it('crea el usuario con un link de invitación y lo devuelve', async () => {
+    const { admin, generateLink, inviteUserByEmail, deleteUser } = crearAdmin();
 
-    const resultado = await crearAlumno(admin, input);
+    const resultado = await crearAlumno(admin, input, opciones);
 
-    expect(createUser).toHaveBeenCalledWith({
+    expect(generateLink).toHaveBeenCalledWith({
+      type: 'invite',
       email: input.email,
-      password: input.password,
-      email_confirm: true,
+      options: { redirectTo: 'http://localhost:5175/crear-contrasena' },
     });
-    expect(resultado.usuarioId).toBe(userId);
-    expect(resultado.clasesPorPeriodo).toBe(8);
+    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(resultado.linkInvitacion).toBe(linkEsperado);
+    expect(resultado.alumno).toMatchObject({
+      id: alumnoId,
+      usuarioId: userId,
+      plan: 'Mensual',
+      clasesPorPeriodo: 8,
+    });
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  it('rechaza emails ya existentes sin crear usuario en Auth', async () => {
-    const { admin, createUser } = crearAdmin({ usuarioExistente: true });
+  it('ignora cualquier contraseña enviada en el cuerpo', async () => {
+    const { admin, generateLink } = crearAdmin();
 
-    await expect(crearAlumno(admin, input)).rejects.toMatchObject({
+    const parseado = crearAlumnoSchema.parse({ ...input, password: 'secreto123' });
+    expect(parseado).not.toHaveProperty('password');
+
+    await crearAlumno(admin, parseado, opciones);
+
+    expect(generateLink).toHaveBeenCalledWith({
+      type: 'invite',
+      email: input.email,
+      options: { redirectTo: 'http://localhost:5175/crear-contrasena' },
+    });
+  });
+
+  it('rechaza emails ya existentes sin tocar Auth', async () => {
+    const { admin, generateLink, inviteUserByEmail } = crearAdmin({ usuarioExistente: true });
+
+    await expect(crearAlumno(admin, input, opciones)).rejects.toMatchObject({
       status: 409,
       code: 'USUARIO_YA_EXISTE',
     });
-    expect(createUser).not.toHaveBeenCalled();
+    expect(generateLink).not.toHaveBeenCalled();
+    expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('revierte el usuario de Auth si falla el alta del alumno', async () => {
     const { admin, deleteUser } = crearAdmin({ fallaAlumno: true });
 
-    await expect(crearAlumno(admin, input)).rejects.toBeInstanceOf(ApiError);
+    await expect(crearAlumno(admin, input, opciones)).rejects.toBeInstanceOf(ApiError);
     expect(deleteUser).toHaveBeenCalledWith(userId);
   });
 
   it('devuelve un error claro si el email ya existe en Auth', async () => {
-    const { admin, createUser } = crearAdmin();
-    createUser.mockResolvedValueOnce({
-      data: { user: null },
-      error: {
-        code: 'email_exists',
-        message: 'A user with this email address has already been registered',
-      },
-    });
+    const { admin } = crearAdmin({ fallaLink: true });
 
-    await expect(crearAlumno(admin, input)).rejects.toMatchObject({
+    await expect(crearAlumno(admin, input, opciones)).rejects.toMatchObject({
       status: 409,
       code: 'USUARIO_YA_EXISTE',
+    });
+  });
+
+  it('con el flag activo envía la invitación por email antes de generar el link', async () => {
+    const { admin, generateLink, inviteUserByEmail } = crearAdmin();
+
+    await crearAlumno(admin, input, { ...opciones, enviarEmailInvitacion: true });
+
+    expect(inviteUserByEmail).toHaveBeenCalledWith(input.email, {
+      redirectTo: 'http://localhost:5175/crear-contrasena',
+    });
+    expect(inviteUserByEmail.mock.invocationCallOrder[0]).toBeLessThan(
+      generateLink.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it('propaga el error del envío por email cuando el flag está activo', async () => {
+    const { admin, inviteUserByEmail } = crearAdmin();
+    inviteUserByEmail.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'over_email_send_rate_limit', message: 'Rate limit exceeded' },
+    });
+
+    await expect(
+      crearAlumno(admin, input, { ...opciones, enviarEmailInvitacion: true }),
+    ).rejects.toMatchObject({
+      status: 500,
     });
   });
 });

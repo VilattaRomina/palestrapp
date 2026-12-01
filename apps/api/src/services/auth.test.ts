@@ -67,7 +67,7 @@ describe('crearProfeInicial', () => {
   const input = {
     nombre: 'Profe',
     email: 'profe@example.com',
-    password: 'secreto123',
+    password: 'secreto-12345',
   };
 
   it('crea el auth user y la fila de usuario con rol profe', async () => {
@@ -77,7 +77,7 @@ describe('crearProfeInicial', () => {
 
     expect(createUser).toHaveBeenCalledWith({
       email: 'profe@example.com',
-      password: 'secreto123',
+      password: 'secreto-12345',
       email_confirm: true,
     });
     expect(insert).toHaveBeenCalledWith({

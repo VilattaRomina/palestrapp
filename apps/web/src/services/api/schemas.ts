@@ -25,6 +25,11 @@ export const alumnoSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
+export const crearAlumnoResponseSchema = z.object({
+  alumno: alumnoSchema,
+  linkInvitacion: z.string().min(1),
+});
+
 export const asistenciaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),

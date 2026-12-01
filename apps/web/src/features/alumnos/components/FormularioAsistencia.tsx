@@ -2,9 +2,10 @@ import { periodoActual, rangoFechasPeriodo } from '@pale/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
+import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   registrarAsistenciaFormSchema,
   type RegistrarAsistenciaForm,
@@ -31,7 +32,7 @@ export function FormularioAsistencia({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<RegistrarAsistenciaForm>({
     resolver: zodResolver(registrarAsistenciaFormSchema),
     defaultValues: { fecha: hoyIso() },
@@ -50,6 +51,7 @@ export function FormularioAsistencia({
 
   return (
     <form
+      noValidate
       className="flex flex-col gap-3 rounded-card border border-border p-4"
       onSubmit={(event) => {
         void onSubmit(event);
@@ -59,29 +61,32 @@ export function FormularioAsistencia({
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="asistencia-fecha">Fecha</Label>
-        <Input
-          id="asistencia-fecha"
-          type="date"
-          min={rangoFechas?.min}
-          max={rangoFechas?.max}
-          aria-invalid={Boolean(errors.fecha)}
-          {...register('fecha')}
-        />
-        {errors.fecha ? (
-          <p className="text-caption text-muted-foreground">{errors.fecha.message}</p>
-        ) : null}
-      </div>
+      <Campo id="asistencia-fecha" label="Fecha" error={errors.fecha?.message}>
+        {(a11y) => (
+          <Input
+            type="date"
+            min={rangoFechas?.min}
+            max={rangoFechas?.max}
+            {...a11y}
+            {...register('fecha')}
+          />
+        )}
+      </Campo>
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={registrarAsistencia.isPending}>
+        <Button
+          type="submit"
+          disabled={registrarAsistencia.isPending}
+          aria-busy={registrarAsistencia.isPending}
+        >
           {registrarAsistencia.isPending ? 'Registrando…' : 'Registrar'}
         </Button>
         <Button type="button" variant="outline" onClick={onCancelar}>
           Cancelar
         </Button>
       </div>
+
+      <AvisoCambiosSinGuardar sucio={isDirty} />
     </form>
   );
 }

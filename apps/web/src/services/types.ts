@@ -47,10 +47,15 @@ export interface AlumnoEstado {
 export interface CrearAlumnoInput {
   nombre: string;
   email: string;
-  password: string;
   plan: string;
   clasesPorPeriodo: number;
   fechaAlta: IsoDate;
+}
+
+export interface AlumnoInvitacion {
+  alumno: Alumno;
+  /** Link de invitación para que el alumno defina su contraseña. */
+  linkInvitacion: string;
 }
 
 export interface ActualizarAlumnoInput {

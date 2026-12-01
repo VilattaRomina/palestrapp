@@ -3,9 +3,12 @@ import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
+import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
+import { Campo } from '@/components/ui/campo';
+import { FuerzaPassword } from '@/components/ui/fuerza-password';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { crearProfeSchema, type CrearProfeInput } from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
 import { PantallaCargando } from '../components/EstadoSesion';
@@ -22,11 +25,15 @@ export function RegistroProfePage() {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    reset,
+    watch,
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<CrearProfeInput>({
     resolver: zodResolver(crearProfeSchema),
     defaultValues: { nombre: '', email: '', password: '', confirmacion: '' },
   });
+
+  const password = watch('password');
 
   const onSubmit = handleSubmit(async (values) => {
     setErrorAccion(null);
@@ -39,6 +46,8 @@ export function RegistroProfePage() {
       );
       return;
     }
+
+    reset(values);
 
     try {
       await iniciarSesion({ email: values.email, password: values.password });
@@ -81,74 +90,43 @@ export function RegistroProfePage() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="nombre">Nombre</Label>
-          <Input
-            id="nombre"
-            autoComplete="name"
-            placeholder="Tu nombre"
-            aria-invalid={Boolean(errors.nombre)}
-            aria-describedby={errors.nombre ? 'nombre-error' : undefined}
-            {...register('nombre')}
-          />
-          {errors.nombre ? (
-            <p id="nombre-error" className="text-caption text-foreground">
-              {errors.nombre.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="nombre" label="Nombre" error={errors.nombre?.message}>
+          {(a11y) => (
+            <Input autoComplete="name" placeholder="Tu nombre" {...a11y} {...register('nombre')} />
+          )}
+        </Campo>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="tu@email.com"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            {...register('email')}
-          />
-          {errors.email ? (
-            <p id="email-error" className="text-caption text-foreground">
-              {errors.email.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="email" label="Email" error={errors.email?.message}>
+          {(a11y) => (
+            <Input
+              type="email"
+              autoComplete="email"
+              placeholder="tu@email.com"
+              {...a11y}
+              {...register('email')}
+            />
+          )}
+        </Campo>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Contraseña</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'password-error' : undefined}
-            {...register('password')}
-          />
-          {errors.password ? (
-            <p id="password-error" className="text-caption text-foreground">
-              {errors.password.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo
+          id="password"
+          label="Contraseña"
+          error={errors.password?.message}
+          descripcionExtra="password-fuerza"
+        >
+          {(a11y) => (
+            <>
+              <PasswordInput autoComplete="new-password" {...a11y} {...register('password')} />
+              <FuerzaPassword id="password-fuerza" valor={password} />
+            </>
+          )}
+        </Campo>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="confirmacion">Repetir contraseña</Label>
-          <Input
-            id="confirmacion"
-            type="password"
-            autoComplete="new-password"
-            aria-invalid={Boolean(errors.confirmacion)}
-            aria-describedby={errors.confirmacion ? 'confirmacion-error' : undefined}
-            {...register('confirmacion')}
-          />
-          {errors.confirmacion ? (
-            <p id="confirmacion-error" className="text-caption text-foreground">
-              {errors.confirmacion.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="confirmacion" label="Repetir contraseña" error={errors.confirmacion?.message}>
+          {(a11y) => (
+            <PasswordInput autoComplete="new-password" {...a11y} {...register('confirmacion')} />
+          )}
+        </Campo>
 
         {errorAccion ? (
           <div
@@ -160,9 +138,16 @@ export function RegistroProfePage() {
           </div>
         ) : null}
 
-        <Button type="submit" className="h-control w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="h-control w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
         </Button>
+
+        <AvisoCambiosSinGuardar sucio={isDirty} />
       </form>
 
       <Link

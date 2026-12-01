@@ -2,12 +2,36 @@ import { ApiError, apiErrorDeAuth } from '../lib/errors';
 import { toAlumnoDto, toAlumnoEstadoDto } from '../lib/dto';
 import type { AdminClient, UserClient } from '../lib/supabase';
 import type { ActualizarAlumnoRequest, CrearAlumnoRequest } from '../schemas/alumnos';
-import type { AlumnoDto, AlumnoEstadoDto } from '../types';
+import type { AlumnoEstadoDto, CrearAlumnoResponse, Env } from '../types';
 
+export interface OpcionesCrearAlumno {
+  frontendUrl: string;
+  enviarEmailInvitacion: boolean;
+}
+
+export function opcionesDesdeEnv(env: Env): OpcionesCrearAlumno {
+  return {
+    frontendUrl: env.FRONTEND_URL,
+    enviarEmailInvitacion: env.INVITACION_ENVIA_EMAIL === 'true',
+  };
+}
+
+function rutaCrearContrasena(frontendUrl: string): string {
+  return `${frontendUrl.replace(/\/$/, '')}/crear-contrasena`;
+}
+
+/**
+ * Alta de alumno sin contraseña: crea el usuario en Auth mediante un link de
+ * invitación (generateLink tipo 'invite') y devuelve el link para que el profe
+ * lo comparta. El alumno define su contraseña al abrirlo en /crear-contrasena.
+ * Con INVITACION_ENVIA_EMAIL='true', además Supabase manda la invitación por
+ * email (requiere SMTP propio configurado en Supabase).
+ */
 export async function crearAlumno(
   admin: AdminClient,
   input: CrearAlumnoRequest,
-): Promise<AlumnoDto> {
+  opciones: OpcionesCrearAlumno,
+): Promise<CrearAlumnoResponse> {
   const { data: existente, error: busquedaError } = await admin
     .from('usuario')
     .select('id')
@@ -22,21 +46,35 @@ export async function crearAlumno(
     throw new ApiError(409, 'USUARIO_YA_EXISTE', 'Ya existe un usuario con ese email');
   }
 
-  const { data: authUser, error: authError } = await admin.auth.admin.createUser({
+  const redirectTo = rutaCrearContrasena(opciones.frontendUrl);
+
+  if (opciones.enviarEmailInvitacion) {
+    const { error: invitacionError } = await admin.auth.admin.inviteUserByEmail(
+      input.email,
+      { redirectTo },
+    );
+
+    if (invitacionError) {
+      throw apiErrorDeAuth(invitacionError);
+    }
+  }
+
+  const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
+    type: 'invite',
     email: input.email,
-    password: input.password,
-    email_confirm: true,
+    options: { redirectTo },
   });
 
-  if (authError) {
-    throw apiErrorDeAuth(authError);
+  if (linkError) {
+    throw apiErrorDeAuth(linkError);
   }
 
-  if (!authUser.user) {
-    throw new ApiError(500, 'AUTH_USER_ERROR', 'No se pudo crear el usuario en Auth');
+  if (!linkData?.properties.action_link) {
+    throw new ApiError(500, 'AUTH_USER_ERROR', 'No se pudo generar el link de invitación');
   }
 
-  const userId = authUser.user.id;
+  const linkInvitacion = linkData.properties.action_link;
+  const userId = linkData.user.id;
 
   try {
     const { error: usuarioError } = await admin.from('usuario').insert({
@@ -65,7 +103,7 @@ export async function crearAlumno(
       throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo guardar el alumno');
     }
 
-    return toAlumnoDto(alumno);
+    return { alumno: toAlumnoDto(alumno), linkInvitacion };
   } catch (error) {
     await admin.auth.admin.deleteUser(userId);
     throw error;

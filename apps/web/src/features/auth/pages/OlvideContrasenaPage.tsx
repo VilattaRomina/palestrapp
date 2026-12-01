@@ -4,13 +4,16 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { recuperarSchema, type RecuperarInput } from '@/services/authSchemas';
+import {
+  olvideContrasenaSchema,
+  type OlvideContrasenaInput,
+} from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
 import { useRecuperarPassword } from '../hooks/useAuth';
 
-export function RecuperarPage() {
+export function OlvideContrasenaPage() {
   const recuperar = useRecuperarPassword();
   const [enviado, setEnviado] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
@@ -19,8 +22,8 @@ export function RecuperarPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<RecuperarInput>({
-    resolver: zodResolver(recuperarSchema),
+  } = useForm<OlvideContrasenaInput>({
+    resolver: zodResolver(olvideContrasenaSchema),
     defaultValues: { email: '' },
   });
 
@@ -58,29 +61,17 @@ export function RecuperarPage() {
     <AuthShell>
       <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
         <div className="flex flex-col gap-1">
-          <h1 className="text-subtitle">Recuperar contraseña</h1>
+          <h1 className="text-subtitle">Olvidé mi contraseña</h1>
           <p className="text-caption text-muted-foreground">
             Te mandamos un link para crear una contraseña nueva.
           </p>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="tu@email.com"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            {...register('email')}
-          />
-          {errors.email ? (
-            <p id="email-error" className="text-caption text-foreground">
-              {errors.email.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="email" label="Email" error={errors.email?.message}>
+          {(a11y) => (
+            <Input type="email" autoComplete="email" placeholder="tu@email.com" {...a11y} {...register('email')} />
+          )}
+        </Campo>
 
         {errorAccion ? (
           <div
@@ -92,7 +83,12 @@ export function RecuperarPage() {
           </div>
         ) : null}
 
-        <Button type="submit" className="h-control w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="h-control w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? 'Enviando…' : 'Enviar link'}
         </Button>
       </form>

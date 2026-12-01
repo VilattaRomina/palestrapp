@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { toastError, toastErrorMensaje, toastExito } from '@/lib/toast';
 import * as authService from '@/services/authService';
 
 export function useSetup() {
@@ -16,7 +17,11 @@ export function useCrearProfe() {
   return useMutation({
     mutationFn: authService.crearProfe,
     onSuccess: () => {
+      toastExito('Cuenta creada');
       queryClient.removeQueries({ queryKey: ['auth-setup'] });
+    },
+    onError: (error) => {
+      toastError(error, 'No se pudo crear la cuenta');
     },
   });
 }
@@ -24,12 +29,42 @@ export function useCrearProfe() {
 export function useRecuperarPassword() {
   return useMutation({
     mutationFn: (email: string) => authService.resetPassword(email),
+    onSuccess: () => {
+      toastExito('Si existe una cuenta con ese email, te enviamos un link');
+    },
+    onError: (error) => {
+      toastErrorMensaje(
+        error instanceof Error ? error.message : 'No se pudo enviar el email de recuperación',
+      );
+    },
   });
 }
 
 export function useRestablecerPassword() {
   return useMutation({
     mutationFn: authService.updatePassword,
+    onSuccess: () => {
+      toastExito('Contraseña actualizada');
+    },
+    onError: (error) => {
+      toastErrorMensaje(
+        error instanceof Error ? error.message : 'No se pudo actualizar la contraseña',
+      );
+    },
+  });
+}
+
+export function useCrearContrasena() {
+  return useMutation({
+    mutationFn: authService.updatePassword,
+    onSuccess: () => {
+      toastExito('Contraseña creada. Ya podés iniciar sesión.');
+    },
+    onError: (error) => {
+      toastErrorMensaje(
+        error instanceof Error ? error.message : 'No se pudo crear la contraseña',
+      );
+    },
   });
 }
 

@@ -14,6 +14,8 @@ const env: Env = {
   SUPABASE_SERVICE_ROLE_KEY: 'service-role',
   SUPABASE_ANON_KEY: 'anon-key',
   CORS_ORIGIN: origen,
+  FRONTEND_URL: 'https://app.example.com',
+  INVITACION_ENVIA_EMAIL: 'false',
 };
 
 function crearApp(rol: Rol) {
@@ -233,7 +235,7 @@ describe('rutas públicas de auth', () => {
     const respuesta = await app.request('/auth/profe', {
       method: 'POST',
       headers: { ...headers(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: 'Profe', email: 'profe@example.com', password: 'secreto123' }),
+      body: JSON.stringify({ nombre: 'Profe', email: 'profe@example.com', password: 'secreto-12345' }),
     });
 
     expect(respuesta.status).toBe(201);
@@ -268,7 +270,7 @@ describe('rutas públicas de auth', () => {
     const respuesta = await app.request('/auth/profe', {
       method: 'POST',
       headers: { ...headers(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre: 'Otro', email: 'otro@example.com', password: 'secreto123' }),
+      body: JSON.stringify({ nombre: 'Otro', email: 'otro@example.com', password: 'secreto-12345' }),
     });
 
     expect(respuesta.status).toBe(409);

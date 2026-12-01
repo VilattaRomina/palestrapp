@@ -19,8 +19,12 @@ Se definen una sola vez como variables CSS en `globals.css` (formato de shadcn/u
 | `--muted-foreground` | #52525B | #A1A1AA |
 | `--primary` | #0A0A0A | #FAFAFA |
 | `--primary-foreground` | #FFFFFF | #0A0A0A |
+| `--destructive` | #DC2626 | #F87171 |
+| `--destructive-foreground` | #FFFFFF | #0A0A0A |
 
-Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es una insignia rellena y "Pendiente" una insignia con borde, siempre con texto. Los errores usan texto + ícono + borde grueso, no rojo. Si más adelante hace falta un color semántico, se agrega como token nuevo y se documenta acá.
+Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es una insignia rellena y "Pendiente" una insignia con borde, siempre con texto. Los errores usan texto + ícono + borde, no solo color.
+
+**Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es la única excepción al monocromo y se mantiene documentada acá.
 
 ## Tipografía
 

@@ -6,6 +6,8 @@ const envSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_ANON_KEY: z.string().min(1),
   CORS_ORIGIN: z.url(),
+  FRONTEND_URL: z.url(),
+  INVITACION_ENVIA_EMAIL: z.enum(['true', 'false']).default('false'),
 });
 
 export function parseEnv(raw: unknown): Env {

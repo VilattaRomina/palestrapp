@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ThemeProvider } from './components/theme/ThemeProvider';
+import { Toaster } from './components/ui/sonner';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { applyTheme, getStoredTheme } from './lib/theme';
 import './index.css';
@@ -31,6 +32,7 @@ createRoot(rootElement).render(
         <AuthProvider>
           <App />
         </AuthProvider>
+        <Toaster />
       </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,

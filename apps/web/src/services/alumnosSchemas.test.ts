@@ -4,23 +4,27 @@ import { actualizarAlumnoSchema, crearAlumnoSchema } from './alumnosSchemas';
 const base = {
   nombre: 'Sofía Martínez',
   email: 'sofia@example.com',
-  password: 'secreta123',
   plan: 'Plan de 8 clases por mes',
   clasesPorPeriodo: 8,
   fechaAlta: '2026-11-25',
 };
 
 describe('crearAlumnoSchema', () => {
-  it('acepta un alta válida', () => {
+  it('acepta un alta válida sin contraseña', () => {
     expect(crearAlumnoSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('no incluye contraseña en el resultado (el alta es por invitación)', () => {
+    const resultado = crearAlumnoSchema.safeParse({ ...base, password: 'secreta123' });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data).not.toHaveProperty('password');
+    }
   });
 
   it('rechaza email inválido', () => {
     expect(crearAlumnoSchema.safeParse({ ...base, email: 'no-es-email' }).success).toBe(false);
-  });
-
-  it('rechaza contraseña corta', () => {
-    expect(crearAlumnoSchema.safeParse({ ...base, password: 'corta' }).success).toBe(false);
   });
 
   it('rechaza clases sin valor (NaN)', () => {

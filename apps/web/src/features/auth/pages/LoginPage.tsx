@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { loginSchema, type LoginInput } from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
 import { PantallaCargando, PantallaError } from '../components/EstadoSesion';
@@ -63,40 +64,23 @@ export function LoginPage() {
   return (
     <AuthShell>
       <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)}>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="tu@email.com"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'email-error' : undefined}
-            {...register('email')}
-          />
-          {errors.email ? (
-            <p id="email-error" className="text-caption text-foreground">
-              {errors.email.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="email" label="Email" error={errors.email?.message}>
+          {(a11y) => (
+            <Input
+              type="email"
+              autoComplete="email"
+              placeholder="tu@email.com"
+              {...a11y}
+              {...register('email')}
+            />
+          )}
+        </Campo>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Contraseña</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? 'password-error' : undefined}
-            {...register('password')}
-          />
-          {errors.password ? (
-            <p id="password-error" className="text-caption text-foreground">
-              {errors.password.message}
-            </p>
-          ) : null}
-        </div>
+        <Campo id="password" label="Contraseña" error={errors.password?.message}>
+          {(a11y) => (
+            <PasswordInput autoComplete="current-password" {...a11y} {...register('password')} />
+          )}
+        </Campo>
 
         {mensaje ? (
           <p role="status" className="text-body text-muted-foreground">
@@ -114,7 +98,12 @@ export function LoginPage() {
           </div>
         ) : null}
 
-        <Button type="submit" className="h-control w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="h-control w-full"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
           {isSubmitting ? 'Ingresando…' : 'Ingresar'}
         </Button>
       </form>
@@ -130,14 +119,14 @@ export function LoginPage() {
         ) : null}
 
         <Link
-          to="/recuperar"
+          to="/olvide-contrasena"
           className="text-center text-caption text-muted-foreground underline"
         >
           ¿Olvidaste tu contraseña?
         </Link>
 
         <p className="text-center text-caption text-muted-foreground">
-          Tu profe te da el acceso a la app.
+          Tu profe te invita a la app con un link para crear tu contraseña.
         </p>
       </div>
     </AuthShell>

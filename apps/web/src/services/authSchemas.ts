@@ -1,6 +1,12 @@
 import { z } from 'zod';
+import { LONGITUD_MINIMA_PASSWORD } from '@/lib/passwords';
 
-const passwordSchema = z.string().min(8, 'Mínimo 8 caracteres').max(200);
+const mensajePassword = `Mínimo ${LONGITUD_MINIMA_PASSWORD} caracteres`;
+
+const passwordNuevaSchema = z
+  .string()
+  .min(LONGITUD_MINIMA_PASSWORD, mensajePassword)
+  .max(200);
 
 export const loginSchema = z.object({
   email: z.email('Ingresá un email válido'),
@@ -13,7 +19,7 @@ export const crearProfeSchema = z
   .object({
     nombre: z.string().trim().min(1, 'Ingresá tu nombre').max(120),
     email: z.email('Ingresá un email válido'),
-    password: passwordSchema,
+    password: passwordNuevaSchema,
     confirmacion: z.string().min(1, 'Repetí tu contraseña'),
   })
   .refine((valores) => valores.password === valores.confirmacion, {
@@ -23,15 +29,15 @@ export const crearProfeSchema = z
 
 export type CrearProfeInput = z.infer<typeof crearProfeSchema>;
 
-export const recuperarSchema = z.object({
+export const olvideContrasenaSchema = z.object({
   email: z.email('Ingresá un email válido'),
 });
 
-export type RecuperarInput = z.infer<typeof recuperarSchema>;
+export type OlvideContrasenaInput = z.infer<typeof olvideContrasenaSchema>;
 
 export const restablecerSchema = z
   .object({
-    password: passwordSchema,
+    password: passwordNuevaSchema,
     confirmacion: z.string().min(1, 'Repetí tu contraseña'),
   })
   .refine((valores) => valores.password === valores.confirmacion, {

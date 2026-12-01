@@ -16,17 +16,18 @@ import {
   getAlumno,
   getAlumnoEstadoPorUsuario,
   getAlumnos,
+  opcionesDesdeEnv,
 } from '../services/alumnos';
-import type { ApiBindings } from '../types';
+import type { ApiBindings, Env } from '../types';
 
-export function alumnosRoutes(admin: AdminClient) {
+export function alumnosRoutes(admin: AdminClient, env: Env) {
   const app = new Hono<ApiBindings>();
 
   app.post('/', requireRole('profe'), async (c) => {
     const input = await parseJson(c, crearAlumnoSchema);
-    const alumno = await crearAlumno(admin, input);
+    const resultado = await crearAlumno(admin, input, opcionesDesdeEnv(env));
 
-    return c.json(alumno, 201);
+    return c.json(resultado, 201);
   });
 
   app.get('/', requireRole('profe'), async (c) => {

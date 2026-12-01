@@ -5,10 +5,11 @@ import { ProfeLayout } from '@/components/layout/ProfeLayout';
 import { InicioPage } from '@/features/alumno/pages/InicioPage';
 import { PerfilPage } from '@/features/alumno/pages/PerfilPage';
 import { RutinaPage } from '@/features/alumno/pages/RutinaPage';
+import { CrearContrasenaPage } from '@/features/auth/pages/CrearContrasenaPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
-import { RecuperarPage } from '@/features/auth/pages/RecuperarPage';
+import { OlvideContrasenaPage } from '@/features/auth/pages/OlvideContrasenaPage';
 import { RegistroProfePage } from '@/features/auth/pages/RegistroProfePage';
-import { RestablecerPage } from '@/features/auth/pages/RestablecerPage';
+import { RestablecerContrasenaPage } from '@/features/auth/pages/RestablecerContrasenaPage';
 import { SinAccesoPage } from '@/features/auth/pages/SinAccesoPage';
 import { RequireAutenticado } from '@/features/auth/components/RequireAutenticado';
 import { RequireRol } from '@/features/auth/components/RequireRol';
@@ -56,12 +57,16 @@ const router = createBrowserRouter([
     element: <RegistroProfePage />,
   },
   {
-    path: '/recuperar',
-    element: <RecuperarPage />,
+    path: '/olvide-contrasena',
+    element: <OlvideContrasenaPage />,
   },
   {
-    path: '/restablecer',
-    element: <RestablecerPage />,
+    path: '/restablecer-contrasena',
+    element: <RestablecerContrasenaPage />,
+  },
+  {
+    path: '/crear-contrasena',
+    element: <CrearContrasenaPage />,
   },
   {
     path: '/sin-acceso',

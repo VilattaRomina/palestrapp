@@ -1,6 +1,7 @@
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -65,6 +66,7 @@ export function DetalleAlumnoPage() {
       setConfirmandoBaja(false);
       await navigate('/alumnos');
     } catch (error) {
+      setConfirmandoBaja(false);
       setErrorAccion(mensajeError(error));
     }
   }
@@ -83,6 +85,7 @@ export function DetalleAlumnoPage() {
       });
       setBorrandoAsistencia(null);
     } catch (error) {
+      setBorrandoAsistencia(null);
       setErrorAccion(mensajeError(error));
     }
   }
@@ -239,6 +242,26 @@ export function DetalleAlumnoPage() {
         ) : null}
       </section>
 
+      <ConfirmacionDialog
+        open={Boolean(borrandoAsistencia)}
+        onOpenChange={(abierto) => {
+          if (!abierto) {
+            setBorrandoAsistencia(null);
+          }
+        }}
+        titulo="Eliminar asistencia"
+        descripcion={
+          borrandoAsistencia
+            ? `Se eliminará la asistencia del ${formatoFechaAsistencia(borrandoAsistencia.fecha)}.`
+            : ''
+        }
+        textoConfirmar="Eliminar"
+        pendiente={eliminarAsistencia.isPending}
+        confirmar={() => {
+          void confirmarEliminarAsistencia();
+        }}
+      />
+
       <section className="flex flex-col gap-3">
         <h2 className="text-subtitle">Asistencia reciente</h2>
 
@@ -258,77 +281,45 @@ export function DetalleAlumnoPage() {
           <ul className="flex flex-wrap gap-2">
             {(asistenciasQuery.data ?? []).map((asistencia) => (
               <li key={asistencia.id}>
-                {borrandoAsistencia?.id === asistencia.id ? (
-                  <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-chip border-2 border-foreground px-3 py-2 text-label">
-                    ¿Eliminar {formatoFechaAsistencia(asistencia.fecha)}?
-                    <Button
-                      disabled={eliminarAsistencia.isPending}
-                      onClick={() => {
-                        void confirmarEliminarAsistencia();
-                      }}
-                    >
-                      {eliminarAsistencia.isPending ? '…' : 'Sí'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setBorrandoAsistencia(null)}
-                    >
-                      No
-                    </Button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="min-h-touch rounded-chip border border-border bg-surface px-3 text-label text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    onClick={() => setBorrandoAsistencia(asistencia)}
-                    aria-label={`Eliminar asistencia del ${formatoFechaAsistencia(asistencia.fecha)}`}
-                  >
-                    {formatoFechaAsistencia(asistencia.fecha)}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="min-h-touch rounded-chip border border-border bg-surface px-3 text-label text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  onClick={() => setBorrandoAsistencia(asistencia)}
+                  aria-label={`Eliminar asistencia del ${formatoFechaAsistencia(asistencia.fecha)}`}
+                >
+                  {formatoFechaAsistencia(asistencia.fecha)}
+                </button>
               </li>
             ))}
           </ul>
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-3">
-        {confirmandoBaja ? (
-          <div className="flex flex-col gap-3 rounded-card border-2 border-foreground p-4">
-            <div>
-              <p className="text-subtitle">Dar de baja a {alumno.nombre}</p>
-              <p className="mt-1 text-body text-muted-foreground">
-                Deja de aparecer en el listado. Sus pagos, asistencias y rutinas se conservan.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                disabled={darDeBaja.isPending}
-                onClick={() => {
-                  void confirmarBaja();
-                }}
-              >
-                {darDeBaja.isPending ? 'Dando de baja…' : 'Dar de baja'}
-              </Button>
-              <Button variant="outline" onClick={() => setConfirmandoBaja(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setFormulario('datos');
-              setConfirmandoBaja(false);
-            }}
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-            Editar datos
-          </Button>
-        )}
+      <ConfirmacionDialog
+        open={confirmandoBaja}
+        onOpenChange={setConfirmandoBaja}
+        titulo={`Dar de baja a ${alumno.nombre}`}
+        descripcion="Deja de aparecer en el listado. Sus pagos, asistencias y rutinas se conservan."
+        textoConfirmar="Dar de baja"
+        pendiente={darDeBaja.isPending}
+        confirmar={() => {
+          void confirmarBaja();
+        }}
+      />
 
-        {formulario !== 'datos' && !confirmandoBaja ? (
+      <section className="flex flex-col gap-3">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setFormulario('datos');
+            setConfirmandoBaja(false);
+          }}
+        >
+          <Pencil className="size-4" aria-hidden="true" />
+          Editar datos
+        </Button>
+
+        {formulario !== 'datos' ? (
           <Button variant="outline" onClick={() => setConfirmandoBaja(true)}>
             Dar de baja
           </Button>

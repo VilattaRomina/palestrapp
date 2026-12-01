@@ -124,7 +124,7 @@ export async function crearProfe(input: CrearProfeInput): Promise<Usuario> {
 
 export async function resetPassword(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/restablecer`,
+    redirectTo: `${window.location.origin}/restablecer-contrasena`,
   });
 
   if (!error) {

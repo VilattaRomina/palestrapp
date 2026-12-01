@@ -6,6 +6,10 @@ export interface Env {
   SUPABASE_SERVICE_ROLE_KEY: string;
   SUPABASE_ANON_KEY: string;
   CORS_ORIGIN: string;
+  /** Origin del frontend, para armar el redirectTo de los links de invitación. */
+  FRONTEND_URL: string;
+  /** 'true' | 'false': envía la invitación por email vía Supabase (requiere SMTP propio). */
+  INVITACION_ENVIA_EMAIL: 'true' | 'false';
 }
 
 export interface AuthContext {
@@ -40,6 +44,12 @@ export interface AlumnoDto {
   activo: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CrearAlumnoResponse {
+  alumno: AlumnoDto;
+  /** Link de invitación para que el alumno defina su contraseña. */
+  linkInvitacion: string;
 }
 
 export interface AsistenciaDto {

@@ -13,6 +13,8 @@
   --muted-foreground: #52525B;
   --primary: #0A0A0A;
   --primary-foreground: #FFFFFF;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
   color-scheme: light;
 }
 
@@ -24,6 +26,8 @@
   --muted-foreground: #A1A1AA;
   --primary: #FAFAFA;
   --primary-foreground: #0A0A0A;
+  --destructive: #F87171;
+  --destructive-foreground: #0A0A0A;
   color-scheme: dark;
 }
 
@@ -35,6 +39,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --text-display: 26px;
   --text-display--line-height: 1.2;

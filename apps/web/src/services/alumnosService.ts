@@ -3,10 +3,15 @@ import { ApiRequestError } from './api/errors';
 import {
   alumnoEstadoSchema,
   alumnosEstadoSchema,
-  alumnoSchema,
+  crearAlumnoResponseSchema,
 } from './api/schemas';
 import { actualizarAlumnoSchema, crearAlumnoSchema } from './alumnosSchemas';
-import type { ActualizarAlumnoInput, Alumno, AlumnoEstado, CrearAlumnoInput } from './types';
+import type {
+  ActualizarAlumnoInput,
+  AlumnoEstado,
+  AlumnoInvitacion,
+  CrearAlumnoInput,
+} from './types';
 
 function esNoEncontrado(error: unknown): boolean {
   return error instanceof ApiRequestError && error.status === 404;
@@ -44,9 +49,9 @@ export async function getAlumnoEstadoPorUsuario(
   }
 }
 
-export function crearAlumno(input: CrearAlumnoInput): Promise<Alumno> {
+export function crearAlumno(input: CrearAlumnoInput): Promise<AlumnoInvitacion> {
   const parsed = crearAlumnoSchema.parse(input);
-  return apiRequest('/alumnos', alumnoSchema, { method: 'POST', body: parsed });
+  return apiRequest('/alumnos', crearAlumnoResponseSchema, { method: 'POST', body: parsed });
 }
 
 export function actualizarAlumno(
