@@ -4,7 +4,7 @@ import {
   boulderSchema,
   bouldersConMarcadoresSchema,
 } from './api/schemas';
-import { guardarBoulderSchema } from './muroSchemas';
+import { guardarBoulderSchema, visibilidadBoulderSchema } from './muroSchemas';
 import type { Boulder, BoulderConMarcadores, GuardarBoulderInput } from './types';
 
 type BoulderResponse = z.infer<typeof boulderSchema>;
@@ -15,8 +15,8 @@ function toBoulder(dto: BoulderResponse): Boulder {
     muroFotoId: dto.muroFotoId,
     nombre: dto.nombre,
     grado: dto.grado,
-    ...(dto.colorToma === undefined ? {} : { colorToma: dto.colorToma }),
     activo: dto.activo,
+    visible: dto.visible,
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   };
@@ -41,7 +41,6 @@ export async function guardarBoulder(input: GuardarBoulderInput): Promise<Boulde
     muroFotoId: parsed.muroFotoId,
     nombre: parsed.nombre,
     grado: parsed.grado,
-    ...(parsed.colorToma === undefined ? {} : { colorToma: parsed.colorToma }),
     marcadores: parsed.marcadores,
   };
 
@@ -51,6 +50,16 @@ export async function guardarBoulder(input: GuardarBoulderInput): Promise<Boulde
         body,
       })
     : await apiRequest('/boulders', boulderSchema, { method: 'POST', body });
+
+  return toBoulder(boulder);
+}
+
+export async function setBoulderVisible(id: string, visible: boolean): Promise<Boulder> {
+  const body = visibilidadBoulderSchema.parse({ visible });
+  const boulder = await apiRequest(`/boulders/${id}/visibilidad`, boulderSchema, {
+    method: 'PATCH',
+    body,
+  });
 
   return toBoulder(boulder);
 }

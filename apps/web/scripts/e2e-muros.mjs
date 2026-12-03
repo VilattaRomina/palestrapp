@@ -179,7 +179,6 @@ async function main() {
       p_muro_foto_id: foto.id,
       p_nombre: 'Boulder E2E',
       p_grado: '6b+',
-      p_color_toma: 'blanco',
       p_marcadores: [
         { tipo: 'salida', x: 0.25, y: 0.7, rx: 0.05, ry: 0.07 },
         { tipo: 'mano', x: 0.42, y: 0.5, rx: 0.04, ry: 0.06 },
@@ -285,7 +284,6 @@ async function main() {
     p_muro_foto_id: foto.id,
     p_nombre: 'Boulder no permitido',
     p_grado: '6a',
-    p_color_toma: null,
     p_marcadores: [],
   });
 

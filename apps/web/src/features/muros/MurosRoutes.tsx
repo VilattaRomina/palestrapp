@@ -8,9 +8,9 @@ import { MurosAlumnoPage } from '@/features/alumno/pages/MurosAlumnoPage';
 import { MuroDetallePage } from './pages/MuroDetallePage';
 import { MurosListPage } from './pages/MurosListPage';
 
-const FotoBouldersPage = lazy(async () => {
-  const modulo = await import('./pages/FotoBouldersPage');
-  return { default: modulo.FotoBouldersPage };
+const BoulderListPage = lazy(async () => {
+  const modulo = await import('./pages/BoulderListPage');
+  return { default: modulo.BoulderListPage };
 });
 
 const FotoBouldersAlumnoPage = lazy(async () => {
@@ -56,7 +56,7 @@ export function FotoBouldersRoute() {
 
   return (
     <Suspense fallback={<PaginaCargando />}>
-      {esProfe ? <FotoBouldersPage /> : <FotoBouldersAlumnoPage />}
+      {esProfe ? <BoulderListPage /> : <FotoBouldersAlumnoPage />}
     </Suspense>
   );
 }

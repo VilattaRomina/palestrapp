@@ -185,8 +185,8 @@ export interface BoulderDto {
   muroFotoId: string;
   nombre: string;
   grado: Grado;
-  colorToma?: string;
   activo: boolean;
+  visible: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -6,7 +6,7 @@ import { useImagen } from '../hooks/useImagen';
 import { useColoresMarcador } from '../lib/konvaTheme';
 import { MarcadorShape } from './MarcadorShape';
 
-const ALTO_MAXIMO = 460;
+const ALTO_MAXIMO_POR_DEFECTO = 460;
 
 export interface MarcadorVisible {
   tipo: TipoMarcador;
@@ -19,16 +19,21 @@ export interface MarcadorVisible {
 interface BoulderCanvasProps {
   imagenUrl: string;
   marcadores: readonly MarcadorVisible[];
+  altoMaximo?: number;
 }
 
-export function BoulderCanvas({ imagenUrl, marcadores }: BoulderCanvasProps) {
+export function BoulderCanvas({
+  imagenUrl,
+  marcadores,
+  altoMaximo = ALTO_MAXIMO_POR_DEFECTO,
+}: BoulderCanvasProps) {
   const imagen = useImagen(imagenUrl);
   const { ref, ancho } = useAnchoElemento<HTMLDivElement>();
   const colores = useColoresMarcador();
 
   const dimensiones =
     imagen && ancho > 0
-      ? escalarParaContenedor(imagen.naturalWidth, imagen.naturalHeight, ancho, ALTO_MAXIMO)
+      ? escalarParaContenedor(imagen.naturalWidth, imagen.naturalHeight, ancho, altoMaximo)
       : null;
 
   return (

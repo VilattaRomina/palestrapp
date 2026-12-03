@@ -97,7 +97,6 @@ export async function guardarBoulder(
     p_muro_foto_id: input.muroFotoId,
     p_nombre: input.nombre,
     p_grado: input.grado,
-    p_color_toma: input.colorToma && input.colorToma.length > 0 ? input.colorToma : null,
     p_marcadores: marcadores,
   });
 
@@ -107,6 +106,29 @@ export async function guardarBoulder(
 
   if (!data) {
     throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo guardar el boulder');
+  }
+
+  return toBoulderDto(data);
+}
+
+export async function setBoulderVisible(
+  client: UserClient,
+  id: string,
+  visible: boolean,
+): Promise<BoulderDto> {
+  const { data, error } = await client
+    .from('boulder')
+    .update({ visible })
+    .eq('id', id)
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo cambiar la visibilidad del boulder');
+  }
+
+  if (!data) {
+    throw new ApiError(404, 'BOULDER_NO_ENCONTRADO', 'No se encontró el boulder');
   }
 
   return toBoulderDto(data);

@@ -157,8 +157,8 @@ export const boulderSchema = z.object({
   muroFotoId: z.uuid(),
   nombre: z.string(),
   grado: z.enum(GRADOS),
-  colorToma: z.string().optional(),
   activo: z.boolean(),
+  visible: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });

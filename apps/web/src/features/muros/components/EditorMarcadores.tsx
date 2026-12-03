@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Image as KonvaImage, Layer, Stage, Transformer } from 'react-konva';
 import type { Group as KonvaGroup } from 'konva/lib/Group';
+import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Transformer as KonvaTransformer } from 'konva/lib/shapes/Transformer';
 import { escalarParaContenedor } from '@/lib/images';
 import type { MarcadorInput } from '@/services/types';
@@ -18,6 +19,7 @@ interface EditorMarcadoresProps {
   seleccionado: number | null;
   onSeleccionar: (indice: number | null) => void;
   onCambiar: (indice: number, marcador: MarcadorInput) => void;
+  onAgregar: (x: number, y: number) => void;
 }
 
 export function EditorMarcadores({
@@ -26,6 +28,7 @@ export function EditorMarcadores({
   seleccionado,
   onSeleccionar,
   onCambiar,
+  onAgregar,
 }: EditorMarcadoresProps) {
   const imagen = useImagen(imagenUrl);
   const { ref, ancho } = useAnchoElemento<HTMLDivElement>();
@@ -91,6 +94,23 @@ export function EditorMarcadores({
     );
   }
 
+  function agregarEnElPunto(event: KonvaEventObject<Event>) {
+    if (event.target !== event.target.getStage()) {
+      return;
+    }
+
+    const posicion = event.target.getStage()?.getPointerPosition();
+
+    if (!posicion || !dimensiones) {
+      return;
+    }
+
+    onAgregar(
+      normalizar(posicion.x, dimensiones.width),
+      normalizar(posicion.y, dimensiones.height),
+    );
+  }
+
   function transformar(indice: number, x: number, y: number, rx: number, ry: number) {
     const actual = marcadores[indice];
 
@@ -117,16 +137,8 @@ export function EditorMarcadores({
           <Stage
             width={dimensiones.width}
             height={dimensiones.height}
-            onMouseDown={(event) => {
-              if (event.target === event.target.getStage()) {
-                onSeleccionar(null);
-              }
-            }}
-            onTouchStart={(event) => {
-              if (event.target === event.target.getStage()) {
-                onSeleccionar(null);
-              }
-            }}
+            onClick={agregarEnElPunto}
+            onTap={agregarEnElPunto}
           >
             <Layer>
               <KonvaImage
@@ -147,7 +159,9 @@ export function EditorMarcadores({
                   draggable
                   seleccionado={seleccionado === indice}
                   registrarNodo={registrar(indice)}
-                  onSeleccionar={() => onSeleccionar(indice)}
+                  onSeleccionar={() =>
+                    onSeleccionar(seleccionado === indice ? null : indice)
+                  }
                   onArrastrar={(x, y) => arrastrar(indice, x, y)}
                   onTransformar={(x, y, rx, ry) => transformar(indice, x, y, rx, ry)}
                 />
@@ -158,9 +172,9 @@ export function EditorMarcadores({
                 flipEnabled={false}
                 keepRatio={false}
                 anchorSize={12}
-                borderStroke={colores.trazo}
-                anchorStroke={colores.trazo}
-                anchorFill={colores.halo}
+                borderStroke={colores.contorno}
+                anchorStroke={colores.contorno}
+                anchorFill={colores.fondo}
                 boundBoxFunc={(viejo, nuevo) =>
                   nuevo.width < 16 || nuevo.height < 16 ? viejo : nuevo
                 }

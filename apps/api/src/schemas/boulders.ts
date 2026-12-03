@@ -17,11 +17,16 @@ export const guardarBoulderSchema = z.object({
   muroFotoId: z.uuid(),
   nombre: z.string().trim().min(1).max(80),
   grado: gradoSchema,
-  colorToma: z.string().trim().max(40).optional(),
   marcadores: z.array(marcadorInputSchema).max(50),
 });
 
 export type GuardarBoulderRequest = z.infer<typeof guardarBoulderSchema>;
+
+export const visibilidadBoulderSchema = z.object({
+  visible: z.boolean(),
+});
+
+export type VisibilidadBoulderRequest = z.infer<typeof visibilidadBoulderSchema>;
 
 export const bouldersQuerySchema = z.object({
   muroFotoId: z.uuid(),

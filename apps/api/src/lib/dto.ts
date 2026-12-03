@@ -193,8 +193,8 @@ export function toBoulderDto(row: BoulderRow): BoulderDto {
     muroFotoId: row.muro_foto_id,
     nombre: row.nombre,
     grado: row.grado,
-    ...(row.color_toma === null ? {} : { colorToma: row.color_toma }),
     activo: row.activo,
+    visible: row.visible,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -197,6 +197,34 @@ describe('rutas de la API', () => {
     expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
   });
 
+  it('impide que un alumno cambie la visibilidad de un boulder', async () => {
+    const respuesta = await crearApp('alumno').request(
+      '/boulders/3f2504e0-4f89-41d3-9a0c-0305e82c3301/visibilidad',
+      {
+        method: 'PATCH',
+        headers: { ...headers('token'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visible: false }),
+      },
+    );
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al cambiar la visibilidad', async () => {
+    const respuesta = await crearApp('profe').request(
+      '/boulders/3f2504e0-4f89-41d3-9a0c-0305e82c3301/visibilidad',
+      {
+        method: 'PATCH',
+        headers: { ...headers('token'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visible: 'no' }),
+      },
+    );
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
   it('valida el cuerpo al guardar un boulder', async () => {
     const respuesta = await crearApp('profe').request('/boulders', {
       method: 'POST',

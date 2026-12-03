@@ -15,6 +15,11 @@
   --primary-foreground: #FFFFFF;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
+  --marcador-salida: #2563EB;
+  --marcador-mano: #EA580C;
+  --marcador-pie: #16A34A;
+  --marcador-final: #7C3AED;
+  --marcador-contorno: #0A0A0A;
   color-scheme: light;
 }
 
@@ -41,6 +46,11 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-marcador-salida: var(--marcador-salida);
+  --color-marcador-mano: var(--marcador-mano);
+  --color-marcador-pie: var(--marcador-pie);
+  --color-marcador-final: var(--marcador-final);
+  --color-marcador-contorno: var(--marcador-contorno);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --text-display: 26px;
   --text-display--line-height: 1.2;

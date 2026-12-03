@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { guardarBoulderSchema, marcadorInputSchema, muroSchema } from './muroSchemas';
+import {
+  guardarBoulderSchema,
+  marcadorInputSchema,
+  muroSchema,
+  visibilidadBoulderSchema,
+} from './muroSchemas';
 
 const muroFotoId = '00000000-0000-4000-8000-000000000000';
 
@@ -45,7 +50,6 @@ describe('guardarBoulderSchema', () => {
       muroFotoId,
       nombre: 'El del diedro',
       grado: '6b+',
-      colorToma: 'negra',
       marcadores: [{ tipo: 'salida', x: 0.5, y: 0.9, rx: 0.05, ry: 0.04 }],
     };
 
@@ -61,6 +65,11 @@ describe('guardarBoulderSchema', () => {
         marcadores: [],
       }),
     ).toThrow();
+  });
+
+  it('valida el cuerpo de visibilidad', () => {
+    expect(visibilidadBoulderSchema.parse({ visible: false })).toEqual({ visible: false });
+    expect(() => visibilidadBoulderSchema.parse({ visible: 'no' })).toThrow();
   });
 
   it('permite un boulder sin marcadores', () => {

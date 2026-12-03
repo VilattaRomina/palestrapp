@@ -56,7 +56,7 @@ Implementado en `supabase/migrations/202611230001_core_usuario_alumno_pago_asist
 - Catálogo base de ejercicios: implementado en `supabase/migrations/202612010001_ejercicio_catalogo_base.sql`. `ejercicio` suma `es_base`, `categoria` (`calentamiento` | `escalada` | `fuerza` | `core` | `movilidad`) y `medida` (`repeticiones` | `tiempo`), con ~40 ejercicios base sembrados en español. Los ejercicios base no se editan ni se borran, pero el profe los archiva o los duplica (la copia es editable y no base). Un trigger de base de datos garantiza esa protección. RLS: profe CRUD sobre ejercicios no base (insert con `es_base = false`); alumno y profe leen todo el catálogo.
 - Escritura de alumnos, pagos y asistencia: implementado en `supabase/migrations/202611230003_alumno_estado_rls_escritura.sql`. RLS de escritura para el profe en `alumno` (insert/update; la baja es lógica con `activo = false`), `pago` (insert/update/delete) y `asistencia` (update/delete). **No hay política de insert en `asistencia`** para el cliente: el registro pasa por la API (`registrar_asistencia` con service role) para no saltarse las validaciones de negocio. La vista `alumno_estado` (`security_invoker = true`) expone por alumno los datos del usuario, `clases_restantes()`, `periodo_vigente`, `estado_periodo_vigente` y `al_dia`; es la fuente del listado y del detalle.
 - `muro`: id, nombre, descripción, activo. `muro_foto`: id, muro_id, path y thumb_path en Storage, orden.
-- `boulder`: id, muro_foto_id, nombre, grado, color de toma opcional (texto libre), activo.
+- `boulder`: id, muro_foto_id, nombre, grado, activo, visible. `activo` es el borrado lógico; `visible` controla si el alumno lo ve (el profe siempre lo ve y lo lista).
 - `boulder_marcador`: id, boulder_id, tipo (`salida` | `mano` | `pie` | `final`), x, y, rx, ry (normalizados 0–1 respecto de la imagen).
 
 Implementado en `supabase/migrations/202611230004_muro_boulder.sql`: `muro`, `muro_foto`, `boulder` y `boulder_marcador`, con RLS por rol (profe CRUD, alumno solo lectura de lo activo), bucket público `muros` con escritura restringida al profe y la función transaccional `guardar_boulder`.
@@ -64,6 +64,8 @@ Implementado en `supabase/migrations/202611230004_muro_boulder.sql`: `muro`, `mu
 `supabase/migrations/202611230005_revocar_execute_anon.sql` revoca `EXECUTE` de `anon` en las funciones de negocio (Supabase lo otorga por defecto) y deja `registrar_asistencia` exclusiva de `service_role`.
 
 `supabase/migrations/202611230006_seguridad_rls_scope.sql` endurece el acceso: `clases_restantes()` pasa a `security invoker` para que no exponga el estado de terceros vía RPC, las políticas de lectura del alumno exigen que su registro esté activo, se eliminan las políticas de `DELETE` físico de muros y boulders, se agrega un único `(alumno_id, fecha)` en `asistencia` y se revocan los privilegios por defecto de `EXECUTE` para funciones futuras.
+
+`supabase/migrations/202612030001_boulder_visible_sin_color_toma.sql` quita `color_toma`, agrega `visible` (default `true`) y ajusta las políticas de lectura del alumno (`boulder` y `boulder_marcador`) para exigir `activo` y `visible` sobre un muro activo. La función `guardar_boulder` deja de recibir `p_color_toma`.
 
 Todas las tablas llevan `created_at`, `updated_at`. Borrado lógico (`activo`) para alumnos, muros, boulders, rutinas y ejercicios; borrado físico para marcadores y fotos (con limpieza de los objetos del bucket `muros`).
 
@@ -88,9 +90,10 @@ CRUD de rutinas y ejercicios; asignar una rutina a un alumno; duplicar una rutin
 Aceptación: el alumno ve la rutina vigente apenas el profe la guarda.
 
 ### 7.5 Muros y boulders (profe)
-Crear muro con una o más fotos. Sobre cada foto, crear boulders: elegir grado y colocar marcadores de los cuatro tipos.
-Editor (react-konva): marcadores elípticos semitransparentes, diferenciados por forma y trazo (no por color), arrastrar, redimensionar con handles, eliminar. Sin líneas conectoras. Coordenadas normalizadas 0–1. Las fotos se comprimen y redimensionan en el cliente antes de subirlas a Storage (WebP ~1600 px + miniatura).
-Aceptación: un boulder guardado se vuelve a abrir idéntico en cualquier tamaño de pantalla, y se puede editar o eliminar.
+Crear muro con una o más fotos. Sobre cada foto, un listado de boulders con filtros por grado y por estado (todos / visibles / ocultos); cada tarjeta muestra la miniatura de la foto con solo los marcadores de ese boulder, el nombre, el grado y si está visible u oculto. El listado permite crear un boulder o eliminar la foto completa (con confirmación). Desde la tarjeta se abre el detalle con la foto, sus marcadores, la leyenda de tipos y las acciones editar, ocultar/mostrar y eliminar (con confirmación).
+Crear o editar un boulder: elegir nombre y grado, y colocar marcadores de los cuatro tipos tocando la foto. Los marcadores se diferencian por color fijo por tipo, forma y etiqueta (ver DESIGN.md), con trazo grueso y contorno oscuro para leerse sobre cualquier foto. Editor (react-konva): arrastrar, redimensionar con handles, eliminar, sin líneas conectoras. Coordenadas normalizadas 0–1. Las fotos se comprimen y redimensionan en el cliente antes de subirlas a Storage (WebP ~1600 px + miniatura).
+Ocultar un boulder lo saca de la vista del alumno sin borrarlo; eliminarlo es una baja lógica (`activo = false`) que lo saca de todos los listados. El alumno solo ve boulders activos y visibles.
+Aceptación: un boulder guardado se vuelve a abrir idéntico en cualquier tamaño de pantalla; el profe puede editarlo, ocultarlo/mostrarlo o eliminarlo, y el alumno deja de verlo al ocultarlo.
 
 ### 7.6 Grados
 Escala francesa. Orden canónico (no alfabético): `4, 4+, 5, 5+, 6a, 6a+, 6b, 6b+, 6c, 6c+, 7a, 7a+, 7b, 7b+, 7c, 7c+, 8a`. Se implementa una función `compareGrados` y se usa en todo ordenamiento y filtro; se prueba con tests. Implementado en `packages/shared/src/grados.ts` con `GRADOS`, `compareGrados` y `esGradoValido`.

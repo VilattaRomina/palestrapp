@@ -29,11 +29,11 @@ export function limitarMarcador(marcador: MarcadorInput): MarcadorInput {
   };
 }
 
-export function crearMarcador(tipo: TipoMarcador): MarcadorInput {
+export function crearMarcador(tipo: TipoMarcador, x = 0.5, y = 0.5): MarcadorInput {
   return limitarMarcador({
     tipo,
-    x: 0.5,
-    y: 0.5,
+    x,
+    y,
     rx: RADIO_X_DEFECTO,
     ry: RADIO_Y_DEFECTO,
   });

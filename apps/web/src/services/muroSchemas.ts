@@ -26,6 +26,9 @@ export const guardarBoulderSchema = z.object({
   muroFotoId: z.uuid(),
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(80),
   grado: gradoSchema,
-  colorToma: z.string().trim().max(40).optional(),
   marcadores: z.array(marcadorInputSchema).max(50, 'Máximo 50 marcadores por boulder'),
+});
+
+export const visibilidadBoulderSchema = z.object({
+  visible: z.boolean(),
 });

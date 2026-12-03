@@ -1,7 +1,12 @@
 import type { BoulderMarcadorRow, BoulderRow } from '@pale/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { UserClient } from '../lib/supabase';
-import { eliminarBoulder, getBoulders, guardarBoulder } from './boulders';
+import {
+  eliminarBoulder,
+  getBoulders,
+  guardarBoulder,
+  setBoulderVisible,
+} from './boulders';
 
 const boulderId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const fotoId = 'b5f84d0c-1f6b-4b8c-9b74-6a2c2e4f9a11';
@@ -12,8 +17,8 @@ const boulder: BoulderRow = {
   muro_foto_id: fotoId,
   nombre: 'Travesía',
   grado: '6a',
-  color_toma: null,
   activo: true,
+  visible: true,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -82,7 +87,6 @@ describe('guardarBoulder', () => {
       p_muro_foto_id: fotoId,
       p_nombre: 'Travesía',
       p_grado: '6a',
-      p_color_toma: null,
       p_marcadores: [{ tipo: 'mano', x: 0.5, y: 0.5, rx: 0.1, ry: 0.1 }],
     });
     expect(resultado.id).toBe(boulderId);
@@ -111,6 +115,42 @@ describe('guardarBoulder', () => {
     const client = { rpc } as unknown as UserClient;
 
     await expect(guardarBoulder(client, input)).rejects.toMatchObject({ status, code });
+  });
+});
+
+describe('setBoulderVisible', () => {
+  it('actualiza la visibilidad y devuelve el boulder', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: { ...boulder, visible: false },
+      error: null,
+    });
+    const update = vi.fn(() => ({
+      eq: () => ({ select: () => ({ maybeSingle }) }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await setBoulderVisible(client, boulderId, false);
+
+    expect(update).toHaveBeenCalledWith({ visible: false });
+    expect(resultado.visible).toBe(false);
+  });
+
+  it('devuelve BOULDER_NO_ENCONTRADO si la fila no existe', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(setBoulderVisible(client, boulderId, true)).rejects.toMatchObject({
+      status: 404,
+      code: 'BOULDER_NO_ENCONTRADO',
+    });
   });
 });
 

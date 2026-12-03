@@ -28,6 +28,27 @@ export function useGuardarBoulder() {
   });
 }
 
+export function useCambiarVisibilidadBoulder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      visible,
+    }: {
+      id: string;
+      visible: boolean;
+      muroFotoId: string;
+    }) => bouldersService.setBoulderVisible(id, visible),
+    onSuccess: (_boulder, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: bouldersQueryKey(variables.muroFotoId),
+      });
+      void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
+    },
+  });
+}
+
 export function useEliminarBoulder() {
   const queryClient = useQueryClient();
 

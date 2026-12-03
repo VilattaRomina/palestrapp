@@ -1,17 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '@/components/theme/useTheme';
+import type { TipoMarcador } from '@/services/types';
 
 export interface ColoresMarcador {
-  trazo: string;
-  halo: string;
+  tipos: Record<TipoMarcador, string>;
+  contorno: string;
+  fondo: string;
+}
+
+function leerToken(estilos: CSSStyleDeclaration, token: string, fallback: string): string {
+  return estilos.getPropertyValue(token).trim() || fallback;
 }
 
 function leerColores(): ColoresMarcador {
   const estilos = getComputedStyle(document.documentElement);
 
   return {
-    trazo: estilos.getPropertyValue('--foreground').trim() || '#0A0A0A',
-    halo: estilos.getPropertyValue('--background').trim() || '#FFFFFF',
+    tipos: {
+      salida: leerToken(estilos, '--marcador-salida', '#2563EB'),
+      mano: leerToken(estilos, '--marcador-mano', '#EA580C'),
+      pie: leerToken(estilos, '--marcador-pie', '#16A34A'),
+      final: leerToken(estilos, '--marcador-final', '#7C3AED'),
+    },
+    contorno: leerToken(estilos, '--marcador-contorno', '#0A0A0A'),
+    fondo: leerToken(estilos, '--background', '#FFFFFF'),
   };
 }
 

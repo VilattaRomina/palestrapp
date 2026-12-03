@@ -3,8 +3,17 @@ import { getUserClient } from '../lib/supabase';
 import { parseJson, parseParam, parseQuery } from '../lib/validation';
 import { requireRole } from '../middleware/requireRole';
 import { idParamSchema } from '../schemas/comun';
-import { bouldersQuerySchema, guardarBoulderSchema } from '../schemas/boulders';
-import { eliminarBoulder, getBoulders, guardarBoulder } from '../services/boulders';
+import {
+  bouldersQuerySchema,
+  guardarBoulderSchema,
+  visibilidadBoulderSchema,
+} from '../schemas/boulders';
+import {
+  eliminarBoulder,
+  getBoulders,
+  guardarBoulder,
+  setBoulderVisible,
+} from '../services/boulders';
 import type { ApiBindings } from '../types';
 
 export function bouldersRoutes() {
@@ -28,6 +37,14 @@ export function bouldersRoutes() {
     const id = parseParam(c, 'id', idParamSchema);
     const input = await parseJson(c, guardarBoulderSchema);
     const boulder = await guardarBoulder(getUserClient(c), input, id);
+
+    return c.json(boulder);
+  });
+
+  app.patch('/:id/visibilidad', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const { visible } = await parseJson(c, visibilidadBoulderSchema);
+    const boulder = await setBoulderVisible(getUserClient(c), id, visible);
 
     return c.json(boulder);
   });

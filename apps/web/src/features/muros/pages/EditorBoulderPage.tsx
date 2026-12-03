@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Grado } from '@pale/shared';
@@ -12,6 +12,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { EditorMarcadores } from '../components/EditorMarcadores';
 import { GradoSelect } from '../components/GradoSelect';
+import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
 import { SelectorTipoMarcador } from '../components/SelectorTipoMarcador';
 import { useBoulders, useGuardarBoulder } from '../hooks/useBoulders';
@@ -39,14 +40,15 @@ export function EditorBoulderPage() {
 
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState<Grado>('6a');
-  const [colorToma, setColorToma] = useState('');
   const [marcadores, setMarcadores] = useState<MarcadorInput[]>([]);
   const [seleccionado, setSeleccionado] = useState<number | null>(null);
   const [tipoActivo, setTipoActivo] = useState<TipoMarcador>('salida');
   const [error, setError] = useState<string | null>(null);
   const cargadoRef = useRef<string | null>(null);
 
-  const volver = `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}`;
+  const volver = esNueva
+    ? `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}`
+    : `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}/boulder/${boulderId}`;
 
   useEffect(() => {
     if (!esNueva) {
@@ -56,7 +58,6 @@ export function EditorBoulderPage() {
     cargadoRef.current = null;
     setNombre('');
     setGrado('6a');
-    setColorToma('');
     setMarcadores([]);
     setSeleccionado(null);
     setError(null);
@@ -69,7 +70,6 @@ export function EditorBoulderPage() {
 
     setNombre(boulder.nombre);
     setGrado(boulder.grado);
-    setColorToma(boulder.colorToma ?? '');
     setMarcadores(
       boulder.marcadores.map((marcador) => ({
         tipo: marcador.tipo,
@@ -83,9 +83,9 @@ export function EditorBoulderPage() {
     cargadoRef.current = boulder.id;
   }, [boulder, esNueva]);
 
-  function agregarMarcador() {
+  function agregarMarcador(x: number, y: number) {
     const indice = marcadores.length;
-    setMarcadores((actuales) => [...actuales, crearMarcador(tipoActivo)]);
+    setMarcadores((actuales) => [...actuales, crearMarcador(tipoActivo, x, y)]);
     setSeleccionado(indice);
   }
 
@@ -113,7 +113,6 @@ export function EditorBoulderPage() {
       muroFotoId: fotoIdSeguro,
       nombre,
       grado,
-      ...(colorToma.trim().length > 0 ? { colorToma: colorToma.trim() } : {}),
       marcadores,
     });
 
@@ -222,31 +221,19 @@ export function EditorBoulderPage() {
           <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="boulder-color">Color de toma</Label>
-          <Input
-            id="boulder-color"
-            value={colorToma}
-            onChange={(event) => setColorToma(event.target.value)}
-            placeholder="Opcional"
-          />
-        </div>
-
         <section className="flex flex-col gap-3">
           <div>
             <h2 className="text-subtitle">Marcadores</h2>
             <p className="mt-1 text-caption text-muted-foreground">
-              Elegí un tipo, agregá marcadores y arrastralos o redimensionalos sobre la foto.
+              Elegí un tipo y tocá la foto para agregar un marcador. Arrastralos,
+              redimensionalos o borralos.
             </p>
           </div>
 
           <SelectorTipoMarcador valor={tipoActivo} onCambiar={setTipoActivo} />
+          <LeyendaMarcadores />
 
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={agregarMarcador}>
-              <Plus className="size-4" aria-hidden="true" />
-              Agregar
-            </Button>
             <Button
               type="button"
               variant="outline"
@@ -264,6 +251,7 @@ export function EditorBoulderPage() {
             seleccionado={seleccionado}
             onSeleccionar={setSeleccionado}
             onCambiar={cambiarMarcador}
+            onAgregar={agregarMarcador}
           />
         </section>
 

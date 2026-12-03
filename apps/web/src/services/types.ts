@@ -229,8 +229,8 @@ export interface Boulder {
   muroFotoId: string;
   nombre: string;
   grado: Grado;
-  colorToma?: string;
   activo: boolean;
+  visible: boolean;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -244,7 +244,6 @@ export interface GuardarBoulderInput {
   muroFotoId: string;
   nombre: string;
   grado: Grado;
-  colorToma?: string | undefined;
   marcadores: MarcadorInput[];
 }
 

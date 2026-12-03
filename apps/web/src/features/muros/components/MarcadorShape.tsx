@@ -4,8 +4,8 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { TipoMarcador } from '@/services/types';
 import type { ColoresMarcador } from '../lib/konvaTheme';
 
-const GROSOR = 2.5;
-const GROSOR_HALO = 6;
+const GROSOR = 3;
+const GROSOR_CONTORNO = 7;
 
 interface MarcadorShapeProps {
   tipo: TipoMarcador;
@@ -22,19 +22,19 @@ interface MarcadorShapeProps {
   onTransformar?: ((x: number, y: number, rx: number, ry: number) => void) | undefined;
 }
 
-interface HaloProps {
+interface ContornoProps {
   rx: number;
   ry: number;
   color: string;
 }
 
-function Halo({ rx, ry, color }: HaloProps) {
+function Contorno({ rx, ry, color }: ContornoProps) {
   return (
     <Ellipse
       radiusX={rx}
       radiusY={ry}
       stroke={color}
-      strokeWidth={GROSOR_HALO}
+      strokeWidth={GROSOR_CONTORNO}
       strokeScaleEnabled={false}
       listening={false}
     />
@@ -52,32 +52,43 @@ function FormaMarcador({
   ry: number;
   colores: ColoresMarcador;
 }) {
+  const color = colores.tipos[tipo];
   const comun = {
     radiusX: rx,
     radiusY: ry,
-    stroke: colores.trazo,
+    stroke: color,
     strokeWidth: GROSOR,
     strokeScaleEnabled: false,
   };
 
   return (
     <>
-      <Halo rx={rx} ry={ry} color={colores.halo} />
+      <Contorno rx={rx} ry={ry} color={colores.contorno} />
       {tipo === 'salida' ? (
         <>
           <Ellipse {...comun} />
+          <Contorno rx={rx * 0.55} ry={ry * 0.55} color={colores.contorno} />
           <Ellipse {...comun} radiusX={rx * 0.55} radiusY={ry * 0.55} />
         </>
       ) : null}
-      {tipo === 'mano' ? <Ellipse {...comun} fill={colores.trazo} opacity={0.35} /> : null}
+      {tipo === 'mano' ? <Ellipse {...comun} fill={color} opacity={0.85} /> : null}
       {tipo === 'pie' ? <Ellipse {...comun} dash={[8, 6]} /> : null}
       {tipo === 'final' ? (
         <>
           <Ellipse {...comun} />
           <Arrow
             points={[0, -ry - 6, 0, -ry - 24]}
-            stroke={colores.trazo}
-            fill={colores.trazo}
+            stroke={colores.contorno}
+            fill={colores.contorno}
+            strokeWidth={GROSOR_CONTORNO}
+            pointerLength={10}
+            pointerWidth={11}
+            strokeScaleEnabled={false}
+          />
+          <Arrow
+            points={[0, -ry - 6, 0, -ry - 24]}
+            stroke={color}
+            fill={color}
             strokeWidth={GROSOR}
             pointerLength={8}
             pointerWidth={9}
@@ -140,7 +151,7 @@ export function MarcadorShape({
         <Ellipse
           radiusX={rx + 7}
           radiusY={ry + 7}
-          stroke={colores.trazo}
+          stroke={colores.contorno}
           strokeWidth={1.5}
           dash={[4, 4]}
           opacity={0.7}

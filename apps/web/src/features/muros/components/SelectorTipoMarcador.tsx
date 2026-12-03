@@ -2,6 +2,13 @@ import { Button } from '@/components/ui/button';
 import type { TipoMarcador } from '@/services/types';
 import { TIPOS_MARCADOR } from '../lib/marcadores';
 
+const COLOR_POR_TIPO: Record<TipoMarcador, string> = {
+  salida: 'bg-marcador-salida',
+  mano: 'bg-marcador-mano',
+  pie: 'bg-marcador-pie',
+  final: 'bg-marcador-final',
+};
+
 interface SelectorTipoMarcadorProps {
   valor: TipoMarcador;
   onCambiar: (tipo: TipoMarcador) => void;
@@ -18,6 +25,10 @@ export function SelectorTipoMarcador({ valor, onCambiar }: SelectorTipoMarcadorP
           aria-pressed={valor === tipo}
           onClick={() => onCambiar(tipo)}
         >
+          <span
+            className={`size-3 rounded-full ring-1 ring-marcador-contorno ${COLOR_POR_TIPO[tipo]}`}
+            aria-hidden="true"
+          />
           {etiqueta}
         </Button>
       ))}

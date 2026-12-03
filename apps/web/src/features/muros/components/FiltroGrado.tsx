@@ -13,7 +13,7 @@ interface BotonFiltroProps {
   children: string;
 }
 
-function BotonFiltro({ activo, onClick, children }: BotonFiltroProps) {
+export function BotonFiltro({ activo, onClick, children }: BotonFiltroProps) {
   return (
     <button
       type="button"

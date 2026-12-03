@@ -11,8 +11,8 @@ import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { PageHeader } from '@/features/muros/components/PageHeader';
 import { useBoulders } from '@/features/muros/hooks/useBoulders';
 import { useFotos, useMuro } from '@/features/muros/hooks/useMuros';
-import { FiltroGrado } from '../components/FiltroGrado';
-import { filtrarBoulders, gradosDisponibles } from '../lib/boulders';
+import { filtrarBoulders, gradosDisponibles } from '@/features/muros/lib/boulders';
+import { FiltroGrado } from '@/features/muros/components/FiltroGrado';
 import { mensajeError } from '../lib/errores';
 
 export function FotoBouldersAlumnoPage() {
@@ -106,11 +106,6 @@ export function FotoBouldersAlumnoPage() {
         <div className="flex items-center gap-2">
           <Badge variant="filled">{seleccionado.grado}</Badge>
           <span className="text-body font-medium">{seleccionado.nombre}</span>
-          {seleccionado.colorToma ? (
-            <span className="text-caption text-muted-foreground">
-              {seleccionado.colorToma}
-            </span>
-          ) : null}
         </div>
       ) : null}
 
@@ -145,15 +140,8 @@ export function FotoBouldersAlumnoPage() {
                     activo ? 'bg-surface' : 'hover:bg-surface',
                   )}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-medium">
-                      {boulder.nombre}
-                    </span>
-                    {boulder.colorToma ? (
-                      <span className="block truncate text-caption text-muted-foreground">
-                        {boulder.colorToma}
-                      </span>
-                    ) : null}
+                  <span className="block min-w-0 flex-1 truncate text-body font-medium">
+                    {boulder.nombre}
                   </span>
                   <Badge variant={activo ? 'filled' : 'outline'}>{boulder.grado}</Badge>
                 </button>

@@ -274,8 +274,8 @@ export type BoulderRow = {
   muro_foto_id: string;
   nombre: string;
   grado: string;
-  color_toma: string | null;
   activo: boolean;
+  visible: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -285,8 +285,8 @@ type BoulderInsert = {
   muro_foto_id: string;
   nombre: string;
   grado: string;
-  color_toma?: string | null;
   activo?: boolean;
+  visible?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -295,8 +295,8 @@ type BoulderUpdate = {
   muro_foto_id?: string;
   nombre?: string;
   grado?: string;
-  color_toma?: string | null;
   activo?: boolean;
+  visible?: boolean;
   updated_at?: string;
 };
 
@@ -463,7 +463,6 @@ export interface Database {
           p_muro_foto_id: string;
           p_nombre: string;
           p_grado: string;
-          p_color_toma: string | null;
           p_marcadores: Json;
         };
         Returns: BoulderRow;

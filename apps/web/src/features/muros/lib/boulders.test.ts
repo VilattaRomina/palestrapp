@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrarBoulders, gradosDisponibles } from './boulders';
+import { filtrarBoulders, filtrarPorEstado, gradosDisponibles } from './boulders';
 
 const boulders = [
   { nombre: 'Techo', grado: '6b' as const },
@@ -32,6 +32,28 @@ describe('filtrarBoulders', () => {
     expect(filtrarBoulders(boulders, '6b').map((boulder) => boulder.nombre)).toEqual([
       'Regleta',
       'Techo',
+    ]);
+  });
+});
+
+describe('filtrarPorEstado', () => {
+  const conVisibilidad = [
+    { nombre: 'Visible', visible: true },
+    { nombre: 'Oculto', visible: false },
+    { nombre: 'Otro visible', visible: true },
+  ];
+
+  it('devuelve todo con estado todos', () => {
+    expect(filtrarPorEstado(conVisibilidad, 'todos')).toHaveLength(3);
+  });
+
+  it('filtra visibles y ocultos', () => {
+    expect(filtrarPorEstado(conVisibilidad, 'visible').map((boulder) => boulder.nombre)).toEqual([
+      'Visible',
+      'Otro visible',
+    ]);
+    expect(filtrarPorEstado(conVisibilidad, 'oculto').map((boulder) => boulder.nombre)).toEqual([
+      'Oculto',
     ]);
   });
 });

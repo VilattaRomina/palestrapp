@@ -33,6 +33,11 @@ const EditorBoulderPage = lazy(async () => {
   return { default: modulo.EditorBoulderPage };
 });
 
+const BoulderDetallePage = lazy(async () => {
+  const modulo = await import('@/features/muros/pages/BoulderDetallePage');
+  return { default: modulo.BoulderDetallePage };
+});
+
 function PaginaSuspendida({ children }: { children: ReactNode }) {
   return (
     <Suspense
@@ -176,6 +181,14 @@ const router = createBrowserRouter([
       },
       {
         path: 'muros/:muroId/fotos/:fotoId/boulder/:boulderId',
+        element: (
+          <PaginaSuspendida>
+            <BoulderDetallePage />
+          </PaginaSuspendida>
+        ),
+      },
+      {
+        path: 'muros/:muroId/fotos/:fotoId/boulder/:boulderId/editar',
         element: (
           <PaginaSuspendida>
             <EditorBoulderPage />

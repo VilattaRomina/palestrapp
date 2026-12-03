@@ -24,7 +24,17 @@ Se definen una sola vez como variables CSS en `globals.css` (formato de shadcn/u
 
 Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es una insignia rellena y "Pendiente" una insignia con borde, siempre con texto. Los errores usan texto + ícono + borde, no solo color.
 
-**Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es la única excepción al monocromo y se mantiene documentada acá.
+**Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es una de las dos únicas excepciones al monocromo y se mantiene documentada acá.
+
+**Excepción funcional (marcadores):** sobre las fotos de muros, los marcadores usan un color fijo por tipo para distinguirse de un vistazo. Es la otra excepción al monocromo y aplica **solo a los marcadores dibujados sobre la foto**, nunca a la interfaz. Los colores son iguales en tema claro y oscuro porque van sobre la imagen, siempre con trazo grueso y contorno oscuro para leerse sobre cualquier foto.
+
+| Token | Valor | Marcador |
+|---|---|---|
+| `--marcador-salida` | #2563EB | salida (azul) |
+| `--marcador-mano` | #EA580C | mano (naranja) |
+| `--marcador-pie` | #16A34A | pie (verde) |
+| `--marcador-final` | #7C3AED | final (violeta) |
+| `--marcador-contorno` | #0A0A0A | contorno de todos los marcadores |
 
 ## Tipografía
 
@@ -40,7 +50,7 @@ Navegación inferior de cuatro ítems con ícono de trazo y etiqueta; el activo 
 
 ## Marcadores del editor de boulders
 
-Sin color, se diferencian por forma y trazo, siempre con etiqueta en la barra de herramientas: salida = elipse con doble anillo; mano = elipse rellena semitransparente; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 2,5 px y contorno oscuro para que se lean sobre cualquier foto.
+Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse rellena; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 3 px y contorno oscuro de 7 px para que se lean sobre cualquier foto. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.
 
 ## Logo
 
