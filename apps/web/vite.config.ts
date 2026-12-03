@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  server: {
+    port: 5175,
+    strictPort: true,
+  },
   plugins: [
     react(),
     tailwindcss(),
