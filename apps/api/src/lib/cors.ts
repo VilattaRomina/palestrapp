@@ -3,19 +3,51 @@ import { cors } from 'hono/cors';
 import type { ApiBindings } from '../types';
 import { ApiError } from './errors';
 
-export function apiCors(allowedOrigin: string): MiddlewareHandler<ApiBindings>[] {
+/**
+ * Matchea un Origin contra una entrada permitida. La entrada puede ser una
+ * URL exacta o un patrón `https://*.dominio`, que matchea cualquier
+ * subdominio (el dominio apex no lo cubre el wildcard).
+ */
+export function coincideOrigen(origin: string, permitido: string): boolean {
+  const patron = permitido.match(/^(https?):\/\/\*\.(.+)$/);
+
+  if (!patron) {
+    return origin === permitido;
+  }
+
+  const [, protocolo, dominio] = patron;
+
+  if (!protocolo || !dominio) {
+    return false;
+  }
+
+  try {
+    const url = new URL(origin);
+
+    return (
+      url.protocol === `${protocolo}:` &&
+      url.hostname.endsWith(`.${dominio}`) &&
+      url.hostname.length > dominio.length + 1
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function apiCors(allowedOrigins: string[]): MiddlewareHandler<ApiBindings>[] {
   return [
     async (c, next) => {
       const origin = c.req.header('Origin');
 
-      if (origin && origin !== allowedOrigin) {
+      if (origin && !allowedOrigins.some((permitido) => coincideOrigen(origin, permitido))) {
         throw new ApiError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no permitido');
       }
 
       await next();
     },
     cors({
-      origin: (origin) => (origin === allowedOrigin ? origin : null),
+      origin: (origin) =>
+        allowedOrigins.some((permitido) => coincideOrigen(origin, permitido)) ? origin : null,
       allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Authorization', 'Content-Type'],
       maxAge: 600,

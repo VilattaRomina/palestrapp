@@ -135,6 +135,6 @@ Fase 3: pulido de UI, despliegue, feedback de la comunidad.
 1. **Resuelta:** un solo profe en v1. El índice `usuario_un_solo_profe` lo garantiza en la base y el alta inicial es el bootstrap de `/registro-profe`; si algún día hace falta un segundo profe, se saca el índice y se agrega el alta desde la sesión del profe.
 2. Si hace falta notificar al alumno (vencimiento de pago, rutina nueva) y por qué canal; push en iOS exige que la PWA esté instalada.
 3. **Resuelta:** el plan es por cantidad de clases. `clases_restantes = clases_por_periodo - asistencias del período pagado`. Las clases no usadas no se acumulan.
-4. **Resuelta:** se usa Cloudflare Workers (plan gratuito) con service role key de Supabase como secreto del Worker, JWKS asimétrico para validar el JWT y `CORS_ORIGIN` para restringir el origen del frontend.
+4. **Resuelta:** se usa Cloudflare Workers (plan gratuito) con service role key de Supabase como secreto del Worker, JWKS asimétrico para validar el JWT y `CORS_ORIGIN` para restringir los orígenes del frontend: una lista separada por comas con URLs exactas o patrones de subdominio (`https://*.pages.dev`), de forma que las previews de Cloudflare Pages funcionen sin actualizar el secreto en cada deploy.
 5. Si un alumno puede registrar sus propios encadenes (hoy: no).
 6. **Resuelta:** las asistencias solo se registran en el mes calendario vigente y requieren un pago `pagado` de ese período.

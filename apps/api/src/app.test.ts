@@ -13,7 +13,7 @@ const env: Env = {
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'service-role',
   SUPABASE_ANON_KEY: 'anon-key',
-  CORS_ORIGIN: origen,
+  CORS_ORIGIN: [origen],
   FRONTEND_URL: 'https://app.example.com',
   INVITACION_ENVIA_EMAIL: 'false',
 };

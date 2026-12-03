@@ -31,7 +31,7 @@ Requiere Node >= 22.12 y pnpm 11.
 
 - `pnpm install`: instala el workspace.
 - `pnpm dev`: levanta `apps/web`.
-- `pnpm dev:api`: levanta `apps/api` con Wrangler. Requiere `apps/api/.dev.vars` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CORS_ORIGIN`.
+- `pnpm dev:api`: levanta `apps/api` con Wrangler. Requiere `apps/api/.dev.vars` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGIN` (lista de orígenes separada por comas, acepta patrones `https://*.dominio`) y `FRONTEND_URL`.
 - `pnpm --filter @pale/api deploy`: despliega el Worker. La service role key se configura como secreto (`wrangler secret put SUPABASE_SERVICE_ROLE_KEY`), nunca en el repo ni en el frontend.
 - `pnpm build`: typecheck de web y api + build de producción con PWA.
 - `pnpm preview`: sirve el build.
