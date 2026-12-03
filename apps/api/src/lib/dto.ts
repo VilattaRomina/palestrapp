@@ -101,6 +101,9 @@ export function toEjercicioDto(row: EjercicioRow): EjercicioDto {
     id: row.id,
     nombre: row.nombre,
     activo: row.activo,
+    esBase: row.es_base,
+    categoria: row.categoria,
+    medida: row.medida,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

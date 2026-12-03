@@ -1,4 +1,11 @@
-import type { EstadoPago, Grado, Rol, TipoMarcador } from '@pale/shared';
+import type {
+  CategoriaEjercicio,
+  EstadoPago,
+  Grado,
+  MedidaEjercicio,
+  Rol,
+  TipoMarcador,
+} from '@pale/shared';
 import type { UserClient } from './lib/supabase';
 
 export interface Env {
@@ -93,6 +100,9 @@ export interface EjercicioDto {
   id: string;
   nombre: string;
   activo: boolean;
+  esBase: boolean;
+  categoria: CategoriaEjercicio;
+  medida: MedidaEjercicio;
   createdAt: string;
   updatedAt: string;
 }

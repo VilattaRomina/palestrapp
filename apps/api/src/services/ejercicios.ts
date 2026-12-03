@@ -27,7 +27,11 @@ export async function crearEjercicio(
 ): Promise<EjercicioDto> {
   const { data, error } = await client
     .from('ejercicio')
-    .insert({ nombre: input.nombre })
+    .insert({
+      nombre: input.nombre,
+      categoria: input.categoria,
+      medida: input.medida,
+    })
     .select('*')
     .single();
 
@@ -45,7 +49,11 @@ export async function actualizarEjercicio(
 ): Promise<EjercicioDto> {
   const { data, error } = await client
     .from('ejercicio')
-    .update({ nombre: input.nombre })
+    .update({
+      nombre: input.nombre,
+      ...(input.categoria === undefined ? {} : { categoria: input.categoria }),
+      ...(input.medida === undefined ? {} : { medida: input.medida }),
+    })
     .eq('id', id)
     .select('*')
     .maybeSingle();
@@ -56,6 +64,41 @@ export async function actualizarEjercicio(
 
   if (!data) {
     throw new ApiError(404, 'EJERCICIO_NO_ENCONTRADO', 'No se encontró el ejercicio');
+  }
+
+  return toEjercicioDto(data);
+}
+
+export async function duplicarEjercicio(
+  client: UserClient,
+  id: string,
+): Promise<EjercicioDto> {
+  const { data: origen, error: errorOrigen } = await client
+    .from('ejercicio')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (errorOrigen) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo duplicar el ejercicio');
+  }
+
+  if (!origen) {
+    throw new ApiError(404, 'EJERCICIO_NO_ENCONTRADO', 'No se encontró el ejercicio');
+  }
+
+  const { data, error } = await client
+    .from('ejercicio')
+    .insert({
+      nombre: `${origen.nombre} (copia)`,
+      categoria: origen.categoria,
+      medida: origen.medida,
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo duplicar el ejercicio');
   }
 
   return toEjercicioDto(data);

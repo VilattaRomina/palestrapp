@@ -11,6 +11,7 @@ import {
   actualizarEjercicio,
   archivarEjercicio,
   crearEjercicio,
+  duplicarEjercicio,
   getEjercicios,
 } from '../services/ejercicios';
 import type { ApiBindings } from '../types';
@@ -27,6 +28,13 @@ export function ejerciciosRoutes() {
   app.post('/', requireRole('profe'), async (c) => {
     const input = await parseJson(c, crearEjercicioSchema);
     const ejercicio = await crearEjercicio(getUserClient(c), input);
+
+    return c.json(ejercicio, 201);
+  });
+
+  app.post('/:id/duplicar', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const ejercicio = await duplicarEjercicio(getUserClient(c), id);
 
     return c.json(ejercicio, 201);
   });

@@ -1,7 +1,13 @@
+import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
+
+const categoriaSchema = z.enum(CATEGORIAS_EJERCICIO);
+const medidaSchema = z.enum(MEDIDAS_EJERCICIO);
 
 export const crearEjercicioSchema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
+  categoria: categoriaSchema.optional(),
+  medida: medidaSchema.optional(),
 });
 
 export const actualizarEjercicioSchema = crearEjercicioSchema;

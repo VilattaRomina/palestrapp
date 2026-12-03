@@ -1,4 +1,10 @@
-import type { Grado, Rol, TipoMarcador } from '@pale/shared';
+import type {
+  CategoriaEjercicio,
+  Grado,
+  MedidaEjercicio,
+  Rol,
+  TipoMarcador,
+} from '@pale/shared';
 
 type IsoDate = string;
 
@@ -109,16 +115,23 @@ export interface Ejercicio {
   id: string;
   nombre: string;
   activo: boolean;
+  esBase: boolean;
+  categoria: CategoriaEjercicio;
+  medida: MedidaEjercicio;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
 
 export interface CrearEjercicioInput {
   nombre: string;
+  categoria?: CategoriaEjercicio | undefined;
+  medida?: MedidaEjercicio | undefined;
 }
 
 export interface ActualizarEjercicioInput {
   nombre: string;
+  categoria?: CategoriaEjercicio | undefined;
+  medida?: MedidaEjercicio | undefined;
 }
 
 export interface RutinaEjercicio {

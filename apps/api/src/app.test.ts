@@ -116,6 +116,16 @@ describe('rutas de la API', () => {
     expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
   });
 
+  it('impide que un alumno duplique ejercicios', async () => {
+    const respuesta = await crearApp('alumno').request('/ejercicios/id/duplicar', {
+      method: 'POST',
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
   it('valida el cuerpo al guardar una rutina', async () => {
     const respuesta = await crearApp('profe').request('/rutinas', {
       method: 'POST',

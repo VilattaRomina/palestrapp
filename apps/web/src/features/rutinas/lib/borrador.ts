@@ -46,6 +46,26 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorItem {
   };
 }
 
+export function firmaRutina(
+  nombre: string,
+  alumnoId: string,
+  items: BorradorItem[],
+): string {
+  return JSON.stringify([
+    nombre,
+    alumnoId,
+    items.map((item) => [
+      item.ejercicioId,
+      item.series,
+      item.metrica,
+      item.repeticiones ?? null,
+      item.duracionSegundos ?? null,
+      item.descansoSegundos ?? null,
+      item.notas ?? '',
+    ]),
+  ]);
+}
+
 export function aInput(item: BorradorItem): RutinaEjercicioInput {
   const base = {
     ejercicioId: item.ejercicioId,

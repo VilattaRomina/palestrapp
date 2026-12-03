@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aInput, desdeRutinaEjercicio, type BorradorItem } from './borrador';
+import { aInput, desdeRutinaEjercicio, firmaRutina, type BorradorItem } from './borrador';
 
 const base: BorradorItem = {
   id: 'temporal',
@@ -58,5 +58,25 @@ describe('borrador de rutina', () => {
       descansoSegundos: 60,
       notas: 'Bajar controlado',
     });
+  });
+});
+
+describe('firmaRutina', () => {
+  it('no cambia cuando el borrador se edita y se vuelve al estado original', () => {
+    const original = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 10 }]);
+
+    const editado = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 12 }]);
+    const vuelto = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 10 }]);
+
+    expect(editado).not.toBe(original);
+    expect(vuelto).toBe(original);
+  });
+
+  it('detecta cambios en el orden de los ejercicios', () => {
+    const otro = { ...base, ejercicioId: '00000000-0000-4000-8000-000000000002' };
+
+    expect(firmaRutina('Plan', 'alumno-1', [base, otro])).not.toBe(
+      firmaRutina('Plan', 'alumno-1', [otro, base]),
+    );
   });
 });

@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Archive, Pencil, Plus } from 'lucide-react';
+import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
+import { Archive, Copy, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { crearEjercicioSchema } from '@/services/rutinasSchemas';
 import type { CrearEjercicioInput, Ejercicio } from '@/services/types';
 import { EmptyState } from '../components/EmptyState';
@@ -16,8 +18,10 @@ import {
   useActualizarEjercicio,
   useArchivarEjercicio,
   useCrearEjercicio,
+  useDuplicarEjercicio,
   useEjercicios,
 } from '../hooks/useEjercicios';
+import { etiquetaCategoria, etiquetaMedida } from '../lib/categorias';
 import { mensajeError } from '../lib/errores';
 
 export function BibliotecaEjerciciosPage() {
@@ -25,6 +29,7 @@ export function BibliotecaEjerciciosPage() {
   const crearEjercicio = useCrearEjercicio();
   const actualizarEjercicio = useActualizarEjercicio();
   const archivarEjercicio = useArchivarEjercicio();
+  const duplicarEjercicio = useDuplicarEjercicio();
   const [formularioVisible, setFormularioVisible] = useState(false);
   const [editando, setEditando] = useState<Ejercicio | null>(null);
   const [archivando, setArchivando] = useState<Ejercicio | null>(null);
@@ -36,7 +41,7 @@ export function BibliotecaEjerciciosPage() {
     formState: { errors },
   } = useForm<CrearEjercicioInput>({
     resolver: zodResolver(crearEjercicioSchema),
-    defaultValues: { nombre: '' },
+    defaultValues: { nombre: '', categoria: 'escalada', medida: 'repeticiones' },
   });
 
   const activos = ejerciciosQuery.data?.filter((ejercicio) => ejercicio.activo) ?? [];
@@ -45,14 +50,18 @@ export function BibliotecaEjerciciosPage() {
   function abrirNuevo() {
     setEditando(null);
     setErrorAccion(null);
-    reset({ nombre: '' });
+    reset({ nombre: '', categoria: 'escalada', medida: 'repeticiones' });
     setFormularioVisible(true);
   }
 
   function abrirEditar(ejercicio: Ejercicio) {
     setEditando(ejercicio);
     setErrorAccion(null);
-    reset({ nombre: ejercicio.nombre });
+    reset({
+      nombre: ejercicio.nombre,
+      categoria: ejercicio.categoria,
+      medida: ejercicio.medida,
+    });
     setFormularioVisible(true);
   }
 
@@ -60,7 +69,7 @@ export function BibliotecaEjerciciosPage() {
     setFormularioVisible(false);
     setEditando(null);
     setErrorAccion(null);
-    reset({ nombre: '' });
+    reset({ nombre: '', categoria: 'escalada', medida: 'repeticiones' });
   }
 
   const onSubmit = handleSubmit(async (input) => {
@@ -154,6 +163,28 @@ export function BibliotecaEjerciciosPage() {
               <p className="text-caption text-muted-foreground">{errors.nombre.message}</p>
             ) : null}
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="categoria-ejercicio">Categoría</Label>
+              <Select id="categoria-ejercicio" {...register('categoria')}>
+                {CATEGORIAS_EJERCICIO.map((categoria) => (
+                  <option key={categoria} value={categoria}>
+                    {etiquetaCategoria(categoria)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="medida-ejercicio">Medida</Label>
+              <Select id="medida-ejercicio" {...register('medida')}>
+                {MEDIDAS_EJERCICIO.map((medida) => (
+                  <option key={medida} value={medida}>
+                    {etiquetaMedida(medida)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
@@ -190,15 +221,35 @@ export function BibliotecaEjerciciosPage() {
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
               {activos.map((ejercicio) => (
                 <li key={ejercicio.id} className="flex items-center gap-2 p-3">
-                  <span className="min-w-0 flex-1 text-body font-medium">{ejercicio.nombre}</span>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Editar ${ejercicio.nombre}`}
-                    onClick={() => abrirEditar(ejercicio)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="text-body font-medium">{ejercicio.nombre}</span>
+                    <div className="flex flex-wrap gap-1">
+                      {ejercicio.esBase ? <Badge variant="outline">Base</Badge> : null}
+                      <Badge variant="muted">{etiquetaCategoria(ejercicio.categoria)}</Badge>
+                    </div>
+                  </div>
+                  {ejercicio.esBase ? (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Duplicar ${ejercicio.nombre}`}
+                      disabled={duplicarEjercicio.isPending}
+                      onClick={() => {
+                        duplicarEjercicio.mutate(ejercicio.id);
+                      }}
+                    >
+                      <Copy className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Editar ${ejercicio.nombre}`}
+                      onClick={() => abrirEditar(ejercicio)}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="icon"

@@ -1,4 +1,4 @@
-import { GRADOS } from '@pale/shared';
+import { CATEGORIAS_EJERCICIO, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 export const usuarioSchema = z.object({
@@ -66,6 +66,9 @@ export const ejercicioSchema = z.object({
   id: z.uuid(),
   nombre: z.string(),
   activo: z.boolean(),
+  esBase: z.boolean(),
+  categoria: z.enum(CATEGORIAS_EJERCICIO),
+  medida: z.enum(MEDIDAS_EJERCICIO),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });

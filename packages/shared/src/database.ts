@@ -1,3 +1,5 @@
+import type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
+
 export type Json =
   | string
   | number
@@ -120,6 +122,9 @@ export type EjercicioRow = {
   id: string;
   nombre: string;
   activo: boolean;
+  es_base: boolean;
+  categoria: CategoriaEjercicio;
+  medida: MedidaEjercicio;
   created_at: string;
   updated_at: string;
 };
@@ -128,6 +133,9 @@ type EjercicioInsert = {
   id?: string;
   nombre: string;
   activo?: boolean;
+  es_base?: boolean;
+  categoria?: CategoriaEjercicio;
+  medida?: MedidaEjercicio;
   created_at?: string;
   updated_at?: string;
 };
@@ -135,6 +143,9 @@ type EjercicioInsert = {
 type EjercicioUpdate = {
   nombre?: string;
   activo?: boolean;
+  es_base?: boolean;
+  categoria?: CategoriaEjercicio;
+  medida?: MedidaEjercicio;
   updated_at?: string;
 };
 

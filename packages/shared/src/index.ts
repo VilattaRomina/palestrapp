@@ -10,6 +10,8 @@ export {
 export type { EstadoPeriodo, PagoPeriodo } from './estado';
 export { GRADOS, compareGrados, esGradoValido } from './grados';
 export type { Grado } from './grados';
+export { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from './ejercicios';
+export type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
 export type {
   AlumnoEstadoRow,
   AlumnoRow,

@@ -5,6 +5,7 @@ import {
   actualizarEjercicio,
   archivarEjercicio,
   crearEjercicio,
+  duplicarEjercicio,
   getEjercicios,
 } from './ejercicios';
 
@@ -14,6 +15,9 @@ const ejercicio: EjercicioRow = {
   id,
   nombre: 'Dominadas',
   activo: true,
+  es_base: false,
+  categoria: 'fuerza',
+  medida: 'repeticiones',
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -32,17 +36,30 @@ describe('getEjercicios', () => {
 });
 
 describe('crearEjercicio', () => {
-  it('inserta el nombre y devuelve el DTO', async () => {
+  it('inserta el nombre, la categoría y la medida y devuelve el DTO', async () => {
     const insert = vi.fn(() => ({
       select: () => ({ single: vi.fn().mockResolvedValue({ data: ejercicio, error: null }) }),
     }));
     const from = vi.fn(() => ({ insert }));
     const client = { from } as unknown as UserClient;
 
-    const resultado = await crearEjercicio(client, { nombre: 'Dominadas' });
+    const resultado = await crearEjercicio(client, {
+      nombre: 'Dominadas',
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+    });
 
-    expect(insert).toHaveBeenCalledWith({ nombre: 'Dominadas' });
-    expect(resultado.id).toBe(id);
+    expect(insert).toHaveBeenCalledWith({
+      nombre: 'Dominadas',
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+    });
+    expect(resultado).toMatchObject({
+      id,
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+      esBase: false,
+    });
   });
 });
 
@@ -59,6 +76,48 @@ describe('actualizarEjercicio', () => {
     const client = { from } as unknown as UserClient;
 
     await expect(actualizarEjercicio(client, id, { nombre: 'Dominadas' })).rejects.toMatchObject({
+      status: 404,
+      code: 'EJERCICIO_NO_ENCONTRADO',
+    });
+  });
+});
+
+describe('duplicarEjercicio', () => {
+  it('crea una copia no base con el mismo nombre, categoría y medida', async () => {
+    const copia = { ...ejercicio, id: 'copia', nombre: 'Dominadas (copia)' };
+    const eqOrigen = vi.fn(() => ({
+      maybeSingle: vi.fn().mockResolvedValue({ data: ejercicio, error: null }),
+    }));
+    const insert = vi.fn(() => ({
+      select: () => ({ single: vi.fn().mockResolvedValue({ data: copia, error: null }) }),
+    }));
+    const from = vi.fn((tabla: string) => {
+      if (tabla !== 'ejercicio') {
+        throw new Error(`Tabla inesperada: ${tabla}`);
+      }
+
+      return { select: () => ({ eq: eqOrigen }), insert };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await duplicarEjercicio(client, id);
+
+    expect(insert).toHaveBeenCalledWith({
+      nombre: 'Dominadas (copia)',
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+    });
+    expect(resultado.nombre).toBe('Dominadas (copia)');
+  });
+
+  it('devuelve EJERCICIO_NO_ENCONTRADO si el origen no existe', async () => {
+    const eqOrigen = vi.fn(() => ({
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    }));
+    const from = vi.fn(() => ({ select: () => ({ eq: eqOrigen }) }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(duplicarEjercicio(client, id)).rejects.toMatchObject({
       status: 404,
       code: 'EJERCICIO_NO_ENCONTRADO',
     });

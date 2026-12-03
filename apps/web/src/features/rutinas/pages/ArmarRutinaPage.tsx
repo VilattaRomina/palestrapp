@@ -1,10 +1,12 @@
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { toastError, toastExito } from '@/lib/toast';
 import { guardarRutinaSchema } from '@/services/rutinasSchemas';
 import type { GuardarRutinaInput } from '@/services/types';
 import { EmptyState } from '../components/EmptyState';
@@ -19,7 +21,14 @@ import {
   useGuardarRutina,
   useRutinaDetalle,
 } from '../hooks/useRutinas';
-import { aInput, crearBorrador, desdeRutinaEjercicio, type BorradorItem } from '../lib/borrador';
+import {
+  aInput,
+  crearBorrador,
+  desdeRutinaEjercicio,
+  firmaRutina,
+  type BorradorItem,
+} from '../lib/borrador';
+import { agruparPorCategoria, coincideBusqueda } from '../lib/categorias';
 import { mensajeError } from '../lib/errores';
 import { moverAbajo, moverArriba } from '../lib/orden';
 
@@ -39,10 +48,12 @@ export function ArmarRutinaPage() {
   const [items, setItems] = useState<BorradorItem[]>([]);
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
   const [ejercicioSeleccionado, setEjercicioSeleccionado] = useState('');
+  const [busqueda, setBusqueda] = useState('');
   const [nuevoEjercicio, setNuevoEjercicio] = useState('');
   const [mostrarNuevo, setMostrarNuevo] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [lineaBase, setLineaBase] = useState(firmaRutina('', '', []));
+  const [destino, setDestino] = useState<string | null>(null);
   const cargadoId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -56,7 +67,9 @@ export function ArmarRutinaPage() {
     setItems([]);
     setExpandidoId(null);
     setError(null);
-    setMensaje(null);
+    setBusqueda('');
+    setLineaBase(firmaRutina('', '', []));
+    setDestino(null);
   }, [rutinaId]);
 
   useEffect(() => {
@@ -70,6 +83,13 @@ export function ArmarRutinaPage() {
     setAlumnoId(detalleQuery.data.rutina.alumnoId);
     setItems(borradores);
     setExpandidoId(borradores[0]?.id ?? null);
+    setLineaBase(
+      firmaRutina(
+        detalleQuery.data.rutina.nombre,
+        detalleQuery.data.rutina.alumnoId,
+        borradores,
+      ),
+    );
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
 
@@ -78,17 +98,36 @@ export function ArmarRutinaPage() {
       return;
     }
 
-    setAlumnoId(alumnosQuery.data[0]?.id ?? '');
-  }, [alumnosQuery.data, alumnoId, esNueva]);
+    const primero = alumnosQuery.data[0]?.id ?? '';
+    setAlumnoId(primero);
+
+    if (items.length === 0 && nombre.trim() === '') {
+      setLineaBase(firmaRutina('', primero, []));
+    }
+  }, [alumnosQuery.data, alumnoId, esNueva, items.length, nombre]);
+
+  useEffect(() => {
+    if (destino === null) {
+      return;
+    }
+
+    setDestino(null);
+    void navigate(destino);
+  }, [destino, navigate]);
 
   const alumnoActual = alumnosQuery.data?.find((alumno) => alumno.id === alumnoId);
   const titulo = esNueva ? 'Nueva rutina' : `Rutina de ${alumnoActual?.nombre ?? 'alumno'}`;
   const subtitulo = `${items.length} ${items.length === 1 ? 'ejercicio' : 'ejercicios'}`;
-  const ejerciciosDisponibles =
-    ejerciciosQuery.data?.filter(
-      (ejercicio) =>
-        ejercicio.activo && !items.some((item) => item.ejercicioId === ejercicio.id),
-    ) ?? [];
+  const ejerciciosActivos = ejerciciosQuery.data?.filter((ejercicio) => ejercicio.activo) ?? [];
+  const ejerciciosDisponibles = ejerciciosActivos.filter(
+    (ejercicio) => !items.some((item) => item.ejercicioId === ejercicio.id),
+  );
+  const ejerciciosFiltrados = ejerciciosDisponibles.filter((ejercicio) =>
+    coincideBusqueda(ejercicio.nombre, busqueda),
+  );
+  const grupos = agruparPorCategoria(ejerciciosFiltrados);
+  const firmaActual = firmaRutina(nombre, alumnoId, items);
+  const sucio = firmaActual !== lineaBase;
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
   const alumnoEnLista = alumnosQuery.data?.some((alumno) => alumno.id === alumnoId) ?? false;
@@ -174,7 +213,7 @@ export function ArmarRutinaPage() {
     setItems((prev) => [...prev, item]);
     setExpandidoId(item.id);
     setEjercicioSeleccionado('');
-    setMensaje(null);
+    setBusqueda('');
   }
 
   async function crearYAgregar() {
@@ -194,7 +233,6 @@ export function ArmarRutinaPage() {
       setExpandidoId(item.id);
       setNuevoEjercicio('');
       setMostrarNuevo(false);
-      setMensaje(null);
     } catch (errorCreacion) {
       setError(mensajeError(errorCreacion));
     }
@@ -238,7 +276,6 @@ export function ArmarRutinaPage() {
 
   async function guardar() {
     setError(null);
-    setMensaje(null);
 
     const payload = validarPayload();
 
@@ -247,21 +284,17 @@ export function ArmarRutinaPage() {
     }
 
     try {
-      const rutina = await guardarRutina.mutateAsync(payload);
-
-      if (!rutinaId) {
-        await navigate(`/rutinas/${rutina.id}`, { replace: true });
-      }
-
-      setMensaje('Rutina guardada');
+      await guardarRutina.mutateAsync(payload);
+      toastExito('Rutina guardada');
+      setLineaBase(firmaActual);
+      setDestino('/rutinas');
     } catch (errorGuardado) {
-      setError(mensajeError(errorGuardado));
+      toastError(errorGuardado, 'No se pudo guardar la rutina');
     }
   }
 
   async function duplicar() {
     setError(null);
-    setMensaje(null);
 
     const payload = validarPayload();
 
@@ -273,9 +306,11 @@ export function ArmarRutinaPage() {
       const guardada = await guardarRutina.mutateAsync(payload);
       const copia = await duplicarRutina.mutateAsync(guardada.id);
 
-      await navigate(`/rutinas/${copia.id}`);
+      toastExito('Rutina duplicada');
+      setLineaBase(firmaActual);
+      setDestino(`/rutinas/${copia.id}`);
     } catch (errorDuplicado) {
-      setError(mensajeError(errorDuplicado));
+      toastError(errorDuplicado, 'No se pudo duplicar la rutina');
     }
   }
 
@@ -289,11 +324,6 @@ export function ArmarRutinaPage() {
       />
 
       {error ? <ErrorBanner message={error} /> : null}
-      {mensaje ? (
-        <p role="status" className="rounded-card border border-border bg-surface p-3 text-body">
-          {mensaje}
-        </p>
-      ) : null}
 
       {rutinaId && detalleQuery.isPending ? (
         <p className="text-body text-muted-foreground">Cargando rutina…</p>
@@ -392,20 +422,43 @@ export function ArmarRutinaPage() {
 
           <section className="flex flex-col gap-3 rounded-card border border-dashed border-border p-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="ejercicio-biblioteca">Agregar de la biblioteca</Label>
+              <Label htmlFor="busqueda-ejercicio">Agregar de la biblioteca</Label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="busqueda-ejercicio"
+                  type="search"
+                  placeholder="Buscar ejercicio"
+                  aria-label="Buscar ejercicio"
+                  className="pl-10"
+                  value={busqueda}
+                  onChange={(event) => {
+                    setBusqueda(event.currentTarget.value);
+                    setEjercicioSeleccionado('');
+                  }}
+                />
+              </div>
               <Select
                 id="ejercicio-biblioteca"
+                aria-label="Ejercicio para agregar"
                 value={ejercicioSeleccionado}
-                disabled={ejerciciosQuery.isPending || ejerciciosDisponibles.length === 0}
+                disabled={ejerciciosQuery.isPending || grupos.length === 0}
                 onChange={(event) => setEjercicioSeleccionado(event.currentTarget.value)}
               >
                 <option value="">
                   {ejerciciosQuery.isPending ? 'Cargando ejercicios…' : 'Elegir ejercicio'}
                 </option>
-                {ejerciciosDisponibles.map((ejercicio) => (
-                  <option key={ejercicio.id} value={ejercicio.id}>
-                    {ejercicio.nombre}
-                  </option>
+                {grupos.map((grupo) => (
+                  <optgroup key={grupo.categoria} label={grupo.etiqueta}>
+                    {grupo.ejercicios.map((ejercicio) => (
+                      <option key={ejercicio.id} value={ejercicio.id}>
+                        {ejercicio.nombre}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </Select>
             </div>
@@ -424,9 +477,25 @@ export function ArmarRutinaPage() {
               <ErrorBanner message={mensajeError(ejerciciosQuery.error)} />
             ) : null}
 
-            {!ejerciciosQuery.isPending && ejerciciosDisponibles.length === 0 ? (
+            {!ejerciciosQuery.isPending && ejerciciosActivos.length === 0 ? (
+              <p className="text-caption text-muted-foreground">
+                No hay ejercicios activos. Podés crear uno nuevo.
+              </p>
+            ) : null}
+
+            {!ejerciciosQuery.isPending &&
+            ejerciciosActivos.length > 0 &&
+            ejerciciosDisponibles.length === 0 ? (
               <p className="text-caption text-muted-foreground">
                 No hay más ejercicios activos para agregar. Podés crear uno nuevo.
+              </p>
+            ) : null}
+
+            {!ejerciciosQuery.isPending &&
+            ejerciciosDisponibles.length > 0 &&
+            ejerciciosFiltrados.length === 0 ? (
+              <p className="text-caption text-muted-foreground">
+                Sin resultados para «{busqueda.trim()}».
               </p>
             ) : null}
 
@@ -495,6 +564,8 @@ export function ArmarRutinaPage() {
           </div>
         </>
       )}
+
+      <AvisoCambiosSinGuardar sucio={sucio} />
     </PageContainer>
   );
 }

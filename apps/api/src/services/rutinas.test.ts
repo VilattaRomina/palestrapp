@@ -49,6 +49,9 @@ const ejercicio: EjercicioRow = {
   id: ejercicioId,
   nombre: 'Dominadas',
   activo: true,
+  es_base: false,
+  categoria: 'fuerza',
+  medida: 'repeticiones',
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };

@@ -26,3 +26,7 @@ export function actualizarEjercicio(
 export function archivarEjercicio(id: string): Promise<Ejercicio> {
   return apiRequest(`/ejercicios/${id}/archivar`, ejercicioSchema, { method: 'PATCH' });
 }
+
+export function duplicarEjercicio(id: string): Promise<Ejercicio> {
+  return apiRequest(`/ejercicios/${id}/duplicar`, ejercicioSchema, { method: 'POST' });
+}
