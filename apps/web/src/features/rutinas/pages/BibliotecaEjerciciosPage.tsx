@@ -1,15 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
-import { Archive, Copy, Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Archive, BookOpen, Copy, Pencil, Plus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
+import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { subirMediaEjercicio } from '@/services/ejerciciosService';
 import { crearEjercicioSchema } from '@/services/rutinasSchemas';
-import type { CrearEjercicioInput, Ejercicio } from '@/services/types';
+import type {
+  ActualizarEjercicioInput,
+  CrearEjercicioInput,
+  Ejercicio,
+} from '@/services/types';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { PageContainer } from '../components/PageContainer';
@@ -34,6 +41,12 @@ export function BibliotecaEjerciciosPage() {
   const [editando, setEditando] = useState<Ejercicio | null>(null);
   const [archivando, setArchivando] = useState<Ejercicio | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [archivoMedia, setArchivoMedia] = useState<File | null>(null);
+  const [imagenActual, setImagenActual] = useState<string | null>(null);
+  const [quitarMedia, setQuitarMedia] = useState(false);
+  const [subiendoMedia, setSubiendoMedia] = useState(false);
+  const [previewArchivo, setPreviewArchivo] = useState<string | null>(null);
+  const [mediaInputKey, setMediaInputKey] = useState(0);
   const {
     register,
     handleSubmit,
@@ -44,12 +57,36 @@ export function BibliotecaEjerciciosPage() {
     defaultValues: { nombre: '', categoria: 'escalada', medida: 'repeticiones' },
   });
 
+  useEffect(() => {
+    if (!archivoMedia) {
+      setPreviewArchivo(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(archivoMedia);
+    setPreviewArchivo(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [archivoMedia]);
+
+  const mediaPreview = previewArchivo ?? (quitarMedia ? null : imagenActual);
+
   const activos = ejerciciosQuery.data?.filter((ejercicio) => ejercicio.activo) ?? [];
   const archivados = ejerciciosQuery.data?.filter((ejercicio) => !ejercicio.activo) ?? [];
+
+  function resetMedia() {
+    setArchivoMedia(null);
+    setImagenActual(null);
+    setQuitarMedia(false);
+    setMediaInputKey((actual) => actual + 1);
+  }
 
   function abrirNuevo() {
     setEditando(null);
     setErrorAccion(null);
+    resetMedia();
     reset({ nombre: '', categoria: 'escalada', medida: 'repeticiones' });
     setFormularioVisible(true);
   }
@@ -57,6 +94,8 @@ export function BibliotecaEjerciciosPage() {
   function abrirEditar(ejercicio: Ejercicio) {
     setEditando(ejercicio);
     setErrorAccion(null);
+    resetMedia();
+    setImagenActual(ejercicio.imagenUrl ?? null);
     reset({
       nombre: ejercicio.nombre,
       categoria: ejercicio.categoria,
@@ -69,6 +108,7 @@ export function BibliotecaEjerciciosPage() {
     setFormularioVisible(false);
     setEditando(null);
     setErrorAccion(null);
+    resetMedia();
     reset({ nombre: '', categoria: 'escalada', medida: 'repeticiones' });
   }
 
@@ -76,15 +116,34 @@ export function BibliotecaEjerciciosPage() {
     setErrorAccion(null);
 
     try {
+      let imagenUrl: string | null | undefined;
+
+      if (archivoMedia) {
+        setSubiendoMedia(true);
+        imagenUrl = await subirMediaEjercicio(archivoMedia);
+      } else if (quitarMedia) {
+        imagenUrl = null;
+      }
+
       if (editando) {
-        await actualizarEjercicio.mutateAsync({ id: editando.id, input });
+        const payload: ActualizarEjercicioInput = {
+          ...input,
+          ...(imagenUrl === undefined ? {} : { imagenUrl }),
+        };
+        await actualizarEjercicio.mutateAsync({ id: editando.id, input: payload });
       } else {
-        await crearEjercicio.mutateAsync(input);
+        const payload: CrearEjercicioInput = {
+          ...input,
+          ...(imagenUrl === undefined || imagenUrl === null ? {} : { imagenUrl }),
+        };
+        await crearEjercicio.mutateAsync(payload);
       }
 
       cancelarFormulario();
     } catch (error) {
       setErrorAccion(mensajeError(error));
+    } finally {
+      setSubiendoMedia(false);
     }
   });
 
@@ -103,7 +162,8 @@ export function BibliotecaEjerciciosPage() {
     }
   }
 
-  const guardando = crearEjercicio.isPending || actualizarEjercicio.isPending;
+  const guardando =
+    crearEjercicio.isPending || actualizarEjercicio.isPending || subiendoMedia;
 
   return (
     <PageContainer>
@@ -111,9 +171,16 @@ export function BibliotecaEjerciciosPage() {
         title="Ejercicios"
         subtitle={`${activos.length} activos`}
         actions={
-          <Button size="icon" onClick={abrirNuevo} aria-label="Nuevo ejercicio">
-            <Plus className="size-5" aria-hidden="true" />
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline" size="icon" aria-label="Referencia visual">
+              <Link to="/ejercicios/referencia">
+                <BookOpen className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button size="icon" onClick={abrirNuevo} aria-label="Nuevo ejercicio">
+              <Plus className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
         }
       />
 
@@ -185,6 +252,50 @@ export function BibliotecaEjerciciosPage() {
               </Select>
             </div>
           </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="media-ejercicio">Imagen o video (opcional)</Label>
+            <Input
+              key={mediaInputKey}
+              id="media-ejercicio"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+              onChange={(event) => {
+                const archivo = event.currentTarget.files?.[0] ?? null;
+                setArchivoMedia(archivo);
+                setQuitarMedia(false);
+              }}
+            />
+            <p className="text-caption text-muted-foreground">
+              Un MP4 o WebM corto en loop es lo más liviano. Las imágenes JPG, PNG y WebP se
+              optimizan solas; GIF hasta 8 MB y video hasta 15 MB.
+            </p>
+            {mediaPreview ? (
+              <div className="relative w-fit">
+                <EjercicioMedia
+                  src={mediaPreview}
+                  alt="Vista previa del ejercicio"
+                  esVideo={
+                    archivoMedia ? archivoMedia.type.startsWith('video/') : undefined
+                  }
+                  className="size-28 rounded-card border border-border object-cover"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Quitar imagen o video"
+                  className="absolute -top-2 -right-2 size-8"
+                  onClick={() => {
+                    setArchivoMedia(null);
+                    setQuitarMedia(true);
+                    setMediaInputKey((actual) => actual + 1);
+                  }}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            ) : null}
+          </div>
           <div className="flex gap-2">
             <Button type="submit" disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
@@ -221,6 +332,13 @@ export function BibliotecaEjerciciosPage() {
             <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
               {activos.map((ejercicio) => (
                 <li key={ejercicio.id} className="flex items-center gap-2 p-3">
+                  {ejercicio.imagenUrl ? (
+                    <EjercicioMedia
+                      src={ejercicio.imagenUrl}
+                      alt=""
+                      className="size-14 shrink-0 rounded-card border border-border object-cover"
+                    />
+                  ) : null}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="text-body font-medium">{ejercicio.nombre}</span>
                     <div className="flex flex-wrap gap-1">

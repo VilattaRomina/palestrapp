@@ -104,6 +104,7 @@ export function toEjercicioDto(row: EjercicioRow): EjercicioDto {
     esBase: row.es_base,
     categoria: row.categoria,
     medida: row.medida,
+    ...(row.imagen_url === null ? {} : { imagenUrl: row.imagen_url }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -122,7 +123,7 @@ export function toRutinaDto(row: RutinaRow): RutinaDto {
 
 export function toRutinaEjercicioDto(
   row: RutinaEjercicioRow,
-  ejercicio?: { nombre: string; activo: boolean },
+  ejercicio?: { nombre: string; activo: boolean; imagenUrl?: string | null },
 ): RutinaEjercicioDto {
   return {
     id: row.id,
@@ -130,6 +131,9 @@ export function toRutinaEjercicioDto(
     ejercicioId: row.ejercicio_id,
     ejercicioNombre: ejercicio?.nombre ?? 'Ejercicio',
     ejercicioActivo: ejercicio?.activo ?? false,
+    ...(ejercicio?.imagenUrl === null || ejercicio?.imagenUrl === undefined
+      ? {}
+      : { ejercicioImagenUrl: ejercicio.imagenUrl }),
     orden: row.orden,
     series: row.series,
     ...(row.repeticiones === null ? {} : { repeticiones: row.repeticiones }),

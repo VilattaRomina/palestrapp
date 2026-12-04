@@ -71,4 +71,17 @@ describe('crearEjercicioSchema', () => {
       false,
     );
   });
+
+  it('acepta una imagen de referencia con URL válida y rechaza una inválida', () => {
+    expect(
+      crearEjercicioSchema.safeParse({
+        nombre: 'Pullups',
+        imagenUrl:
+          'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/Pullups/0.jpg',
+      }).success,
+    ).toBe(true);
+    expect(
+      crearEjercicioSchema.safeParse({ nombre: 'Pullups', imagenUrl: 'no-es-url' }).success,
+    ).toBe(false);
+  });
 });

@@ -38,6 +38,11 @@ const BoulderDetallePage = lazy(async () => {
   return { default: modulo.BoulderDetallePage };
 });
 
+const ReferenciaEjerciciosPage = lazy(async () => {
+  const modulo = await import('@/features/rutinas/pages/ReferenciaEjerciciosPage');
+  return { default: modulo.ReferenciaEjerciciosPage };
+});
+
 function PaginaSuspendida({ children }: { children: ReactNode }) {
   return (
     <Suspense
@@ -141,6 +146,14 @@ const router = createBrowserRouter([
       {
         path: 'ejercicios',
         element: <BibliotecaEjerciciosPage />,
+      },
+      {
+        path: 'ejercicios/referencia',
+        element: (
+          <PaginaSuspendida>
+            <ReferenciaEjerciciosPage />
+          </PaginaSuspendida>
+        ),
       },
       {
         path: 'mas',

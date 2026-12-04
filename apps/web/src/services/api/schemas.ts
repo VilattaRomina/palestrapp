@@ -69,6 +69,7 @@ export const ejercicioSchema = z.object({
   esBase: z.boolean(),
   categoria: z.enum(CATEGORIAS_EJERCICIO),
   medida: z.enum(MEDIDAS_EJERCICIO),
+  imagenUrl: z.url().optional(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
@@ -88,6 +89,7 @@ export const rutinaEjercicioSchema = z.object({
   ejercicioId: z.uuid(),
   ejercicioNombre: z.string(),
   ejercicioActivo: z.boolean(),
+  ejercicioImagenUrl: z.url().optional(),
   orden: z.number().int(),
   series: z.number().int(),
   repeticiones: z.number().int().optional(),

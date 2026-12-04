@@ -8,9 +8,12 @@ export const crearEjercicioSchema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
   categoria: categoriaSchema.optional(),
   medida: medidaSchema.optional(),
+  imagenUrl: z.url().optional(),
 });
 
-export const actualizarEjercicioSchema = crearEjercicioSchema;
+export const actualizarEjercicioSchema = crearEjercicioSchema.extend({
+  imagenUrl: z.url().nullable().optional(),
+});
 
 export const rutinaEjercicioInputSchema = z
   .object({

@@ -103,6 +103,7 @@ export interface EjercicioDto {
   esBase: boolean;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
+  imagenUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -122,6 +123,7 @@ export interface RutinaEjercicioDto {
   ejercicioId: string;
   ejercicioNombre: string;
   ejercicioActivo: boolean;
+  ejercicioImagenUrl?: string;
   orden: number;
   series: number;
   repeticiones?: number;

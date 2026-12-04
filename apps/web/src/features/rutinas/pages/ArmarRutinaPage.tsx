@@ -2,6 +2,7 @@ import { Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,6 +127,9 @@ export function ArmarRutinaPage() {
     coincideBusqueda(ejercicio.nombre, busqueda),
   );
   const grupos = agruparPorCategoria(ejerciciosFiltrados);
+  const ejercicioElegido = ejerciciosDisponibles.find(
+    (ejercicio) => ejercicio.id === ejercicioSeleccionado,
+  );
   const firmaActual = firmaRutina(nombre, alumnoId, items);
   const sucio = firmaActual !== lineaBase;
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
@@ -462,6 +466,14 @@ export function ArmarRutinaPage() {
                 ))}
               </Select>
             </div>
+
+            {ejercicioElegido?.imagenUrl ? (
+              <EjercicioMedia
+                src={ejercicioElegido.imagenUrl}
+                alt={`Referencia visual de ${ejercicioElegido.nombre}`}
+                className="aspect-[4/3] w-full rounded-card border border-border object-cover"
+              />
+            ) : null}
 
             <Button
               type="button"

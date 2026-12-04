@@ -7,6 +7,7 @@ export interface BorradorItem {
   ejercicioId: string;
   ejercicioNombre: string;
   ejercicioActivo: boolean;
+  ejercicioImagenUrl?: string;
   series: number;
   metrica: Metrica;
   repeticiones?: number;
@@ -21,6 +22,7 @@ export function crearBorrador(ejercicio: Ejercicio): BorradorItem {
     ejercicioId: ejercicio.id,
     ejercicioNombre: ejercicio.nombre,
     ejercicioActivo: ejercicio.activo,
+    ...(ejercicio.imagenUrl === undefined ? {} : { ejercicioImagenUrl: ejercicio.imagenUrl }),
     series: 3,
     metrica: 'repeticiones',
     repeticiones: 10,
@@ -33,6 +35,9 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorItem {
     ejercicioId: item.ejercicioId,
     ejercicioNombre: item.ejercicioNombre,
     ejercicioActivo: item.ejercicioActivo,
+    ...(item.ejercicioImagenUrl === undefined
+      ? {}
+      : { ejercicioImagenUrl: item.ejercicioImagenUrl }),
     series: item.series,
     metrica: item.duracionSegundos !== undefined ? 'duracion' : 'repeticiones',
     ...(item.repeticiones === undefined ? {} : { repeticiones: item.repeticiones }),

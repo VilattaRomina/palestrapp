@@ -21,7 +21,7 @@ export function RutinaPage() {
 
   return (
     <Page>
-      <h1 className="text-display">Tu rutina</h1>
+      <h1 className="text-display">{rutinaQuery.data?.rutina.nombre ?? 'Tu rutina'}</h1>
 
       {error ? <ErrorBanner message={mensajeError(error)} /> : null}
 

@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,6 +76,14 @@ export function RutinaEjercicioCard({
             <ChevronDown className="size-4" aria-hidden="true" />
           </Button>
         </div>
+
+        {item.ejercicioImagenUrl ? (
+          <EjercicioMedia
+            src={item.ejercicioImagenUrl}
+            alt=""
+            className="size-20 shrink-0 rounded-card border border-border object-cover"
+          />
+        ) : null}
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-subtitle">{item.ejercicioNombre}</p>

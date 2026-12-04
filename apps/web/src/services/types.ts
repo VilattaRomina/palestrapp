@@ -118,6 +118,7 @@ export interface Ejercicio {
   esBase: boolean;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
+  imagenUrl?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -126,12 +127,14 @@ export interface CrearEjercicioInput {
   nombre: string;
   categoria?: CategoriaEjercicio | undefined;
   medida?: MedidaEjercicio | undefined;
+  imagenUrl?: string | undefined;
 }
 
 export interface ActualizarEjercicioInput {
   nombre: string;
   categoria?: CategoriaEjercicio | undefined;
   medida?: MedidaEjercicio | undefined;
+  imagenUrl?: string | null | undefined;
 }
 
 export interface RutinaEjercicio {
@@ -140,6 +143,7 @@ export interface RutinaEjercicio {
   ejercicioId: string;
   ejercicioNombre: string;
   ejercicioActivo: boolean;
+  ejercicioImagenUrl?: string | undefined;
   orden: number;
   series: number;
   repeticiones?: number | undefined;

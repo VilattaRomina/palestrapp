@@ -148,7 +148,7 @@ export async function getRutinaEjercicios(
 
   const { data: ejercicios, error: ejerciciosError } = await client
     .from('ejercicio')
-    .select('id, nombre, activo')
+    .select('id, nombre, activo, imagen_url')
     .in('id', items.map((item) => item.ejercicio_id));
 
   if (ejerciciosError || !ejercicios) {
@@ -158,7 +158,11 @@ export async function getRutinaEjercicios(
   const ejerciciosPorId = new Map(
     ejercicios.map((ejercicio) => [
       ejercicio.id,
-      { nombre: ejercicio.nombre, activo: ejercicio.activo },
+      {
+        nombre: ejercicio.nombre,
+        activo: ejercicio.activo,
+        imagenUrl: ejercicio.imagen_url,
+      },
     ]),
   );
 

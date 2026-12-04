@@ -18,6 +18,7 @@ const ejercicio: EjercicioRow = {
   es_base: false,
   categoria: 'fuerza',
   medida: 'repeticiones',
+  imagen_url: null,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -61,6 +62,33 @@ describe('crearEjercicio', () => {
       esBase: false,
     });
   });
+
+  it('guarda la imagen de referencia cuando se indica', async () => {
+    const conImagen = {
+      ...ejercicio,
+      imagen_url: 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/Pullups/0.jpg',
+    };
+    const insert = vi.fn(() => ({
+      select: () => ({ single: vi.fn().mockResolvedValue({ data: conImagen, error: null }) }),
+    }));
+    const from = vi.fn(() => ({ insert }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await crearEjercicio(client, {
+      nombre: 'Dominadas',
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+      imagenUrl: conImagen.imagen_url,
+    });
+
+    expect(insert).toHaveBeenCalledWith({
+      nombre: 'Dominadas',
+      categoria: 'fuerza',
+      medida: 'repeticiones',
+      imagen_url: conImagen.imagen_url,
+    });
+    expect(resultado.imagenUrl).toBe(conImagen.imagen_url);
+  });
 });
 
 describe('actualizarEjercicio', () => {
@@ -79,6 +107,49 @@ describe('actualizarEjercicio', () => {
       status: 404,
       code: 'EJERCICIO_NO_ENCONTRADO',
     });
+  });
+
+  it('actualiza la media del ejercicio cuando se indica', async () => {
+    const conMedia = {
+      ...ejercicio,
+      imagen_url: 'https://cdn.test/ejercicios/abc.mp4',
+    };
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: conMedia, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await actualizarEjercicio(client, id, {
+      nombre: 'Dominadas',
+      imagenUrl: 'https://cdn.test/ejercicios/abc.mp4',
+    });
+
+    expect(update).toHaveBeenCalledWith({
+      nombre: 'Dominadas',
+      imagen_url: 'https://cdn.test/ejercicios/abc.mp4',
+    });
+    expect(resultado.imagenUrl).toBe('https://cdn.test/ejercicios/abc.mp4');
+  });
+
+  it('quita la media del ejercicio enviando null', async () => {
+    const update = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: ejercicio, error: null }),
+        }),
+      }),
+    }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    await actualizarEjercicio(client, id, { nombre: 'Dominadas', imagenUrl: null });
+
+    expect(update).toHaveBeenCalledWith({ nombre: 'Dominadas', imagen_url: null });
   });
 });
 

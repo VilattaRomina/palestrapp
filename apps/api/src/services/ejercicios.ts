@@ -31,6 +31,7 @@ export async function crearEjercicio(
       nombre: input.nombre,
       categoria: input.categoria,
       medida: input.medida,
+      ...(input.imagenUrl === undefined ? {} : { imagen_url: input.imagenUrl }),
     })
     .select('*')
     .single();
@@ -53,6 +54,7 @@ export async function actualizarEjercicio(
       nombre: input.nombre,
       ...(input.categoria === undefined ? {} : { categoria: input.categoria }),
       ...(input.medida === undefined ? {} : { medida: input.medida }),
+      ...(input.imagenUrl === undefined ? {} : { imagen_url: input.imagenUrl }),
     })
     .eq('id', id)
     .select('*')
@@ -93,6 +95,7 @@ export async function duplicarEjercicio(
       nombre: `${origen.nombre} (copia)`,
       categoria: origen.categoria,
       medida: origen.medida,
+      ...(origen.imagen_url === null ? {} : { imagen_url: origen.imagen_url }),
     })
     .select('*')
     .single();
