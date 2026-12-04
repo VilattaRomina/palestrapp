@@ -45,6 +45,7 @@ export function useGuardarMuro() {
     onSuccess: (muro) => {
       void queryClient.invalidateQueries({ queryKey: murosQueryKey });
       void queryClient.invalidateQueries({ queryKey: muroQueryKey(muro.id) });
+      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
     },
   });
 }
@@ -56,6 +57,7 @@ export function useDarDeBajaMuro() {
     mutationFn: (id: string) => murosService.darDeBajaMuro(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: murosQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
     },
   });
 }
@@ -69,6 +71,7 @@ export function useEliminarFoto() {
       void queryClient.invalidateQueries({ queryKey: fotosQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: muroQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
     },
   });
 }
@@ -83,6 +86,7 @@ export function useSubirFoto() {
       void queryClient.invalidateQueries({ queryKey: fotosQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: muroQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
     },
   });
 }

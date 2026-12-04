@@ -18,7 +18,7 @@ const BUCKET = 'muros';
 type MuroResponse = z.infer<typeof muroResponseSchema>;
 type MuroFotoResponse = z.infer<typeof muroFotoSchema>;
 
-function urlPublica(path: string): string {
+export function urlPublicaMuro(path: string): string {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
@@ -44,8 +44,8 @@ function toMuroFoto(dto: MuroFotoResponse): MuroFoto {
     path: dto.path,
     thumbPath: dto.thumbPath,
     orden: dto.orden,
-    url: urlPublica(dto.path),
-    thumbUrl: urlPublica(dto.thumbPath),
+    url: urlPublicaMuro(dto.path),
+    thumbUrl: urlPublicaMuro(dto.thumbPath),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   };
@@ -62,7 +62,7 @@ export async function getMurosResumen(): Promise<MuroResumen[]> {
 
   return muros.map((muro) => ({
     ...toMuro(muro),
-    ...(muro.thumbPath === undefined ? {} : { thumbUrl: urlPublica(muro.thumbPath) }),
+    ...(muro.thumbPath === undefined ? {} : { thumbUrl: urlPublicaMuro(muro.thumbPath) }),
     totalBoulders: muro.totalBoulders,
   }));
 }

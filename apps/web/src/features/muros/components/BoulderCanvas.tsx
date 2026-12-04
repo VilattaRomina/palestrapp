@@ -1,7 +1,9 @@
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
 import { escalarParaContenedor } from '@/lib/images';
+import { cn } from '@/lib/utils';
 import type { TipoMarcador } from '@/services/types';
 import { useAnchoElemento } from '../hooks/useAnchoElemento';
+import { useEnPantalla } from '../hooks/useEnPantalla';
 import { useImagen } from '../hooks/useImagen';
 import { useColoresMarcador } from '../lib/konvaTheme';
 import { MarcadorShape } from './MarcadorShape';
@@ -20,15 +22,18 @@ interface BoulderCanvasProps {
   imagenUrl: string;
   marcadores: readonly MarcadorVisible[];
   altoMaximo?: number;
+  diferido?: boolean;
 }
 
 export function BoulderCanvas({
   imagenUrl,
   marcadores,
   altoMaximo = ALTO_MAXIMO_POR_DEFECTO,
+  diferido = false,
 }: BoulderCanvasProps) {
-  const imagen = useImagen(imagenUrl);
   const { ref, ancho } = useAnchoElemento<HTMLDivElement>();
+  const enPantalla = useEnPantalla(ref, diferido);
+  const imagen = useImagen(enPantalla ? imagenUrl : undefined);
   const colores = useColoresMarcador();
 
   const dimensiones =
@@ -63,8 +68,14 @@ export function BoulderCanvas({
           </Stage>
         </div>
       ) : (
-        <div className="flex min-h-48 items-center justify-center rounded-card border border-border bg-surface text-body text-muted-foreground">
-          Cargando imagen…
+        <div
+          className={cn(
+            'flex items-center justify-center rounded-card border border-border bg-surface text-body text-muted-foreground',
+            !diferido && 'min-h-48',
+          )}
+          style={diferido ? { height: altoMaximo } : undefined}
+        >
+          {!diferido || enPantalla ? 'Cargando imagen…' : null}
         </div>
       )}
     </div>

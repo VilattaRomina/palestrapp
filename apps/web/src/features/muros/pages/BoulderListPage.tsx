@@ -4,10 +4,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Grado } from '@pale/shared';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Page } from '@/components/Page';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { BoulderCanvas } from '../components/BoulderCanvas';
+import { hoyIso } from '@/lib/fecha';
+import { pluralizar } from '@/lib/plural';
+import { BoulderCard } from '../components/BoulderCard';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { FiltroEstado } from '../components/FiltroEstado';
@@ -16,6 +16,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useBoulders } from '../hooks/useBoulders';
 import { useEliminarFoto, useFotos, useMuro } from '../hooks/useMuros';
 import {
+  estadoBoulder,
   filtrarPorEstado,
   filtrarPorGrado,
   gradosDisponibles,
@@ -40,15 +41,16 @@ export function BoulderListPage() {
   const foto = fotosQuery.data?.find((item) => item.id === fotoIdSeguro);
   const boulders = useMemo(() => bouldersQuery.data ?? [], [bouldersQuery.data]);
   const grados = useMemo(() => gradosDisponibles(boulders), [boulders]);
-  const visibles = boulders.filter((boulder) => boulder.visible).length;
+  const hoy = hoyIso();
+  const visibles = boulders.filter((boulder) => estadoBoulder(boulder, hoy) === 'visible').length;
 
   const ordenados = useMemo(
     () => [...boulders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [boulders],
   );
   const filtrados = useMemo(
-    () => filtrarPorEstado(filtrarPorGrado(ordenados, grado), estado),
-    [ordenados, grado, estado],
+    () => filtrarPorEstado(filtrarPorGrado(ordenados, grado), estado, hoy),
+    [ordenados, grado, estado, hoy],
   );
 
   useEffect(() => {
@@ -123,7 +125,11 @@ export function BoulderListPage() {
     <Page>
       <PageHeader
         title={muroQuery.data?.nombre ?? 'Boulders'}
-        subtitle={`Foto ${foto.orden + 1} · ${boulders.length} boulders · ${visibles} visibles`}
+        subtitle={`Foto ${foto.orden + 1} · ${pluralizar(
+          boulders.length,
+          'boulder',
+          'boulders',
+        )} · ${pluralizar(visibles, 'visible', 'visibles')}`}
         backTo={`/muros/${muroIdSeguro}`}
         actions={
           <Button
@@ -171,30 +177,14 @@ export function BoulderListPage() {
         <ul className="flex flex-col gap-3">
           {filtrados.map((boulder) => (
             <li key={boulder.id}>
-              <Link
-                to={`/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}/boulder/${boulder.id}`}
-                className={cn(
-                  'flex items-center gap-3 rounded-card border border-border p-2 pr-3 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
-                  !boulder.visible && 'opacity-70',
-                )}
-              >
-                <div className="w-24 shrink-0">
-                  <BoulderCanvas
-                    imagenUrl={foto.thumbUrl}
-                    marcadores={boulder.marcadores}
-                    altoMaximo={96}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{boulder.nombre}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-2">
-                    <Badge variant="filled">{boulder.grado}</Badge>
-                    <Badge variant={boulder.visible ? 'outline' : 'muted'}>
-                      {boulder.visible ? 'Visible' : 'Oculto'}
-                    </Badge>
-                  </span>
-                </div>
-              </Link>
+              <BoulderCard
+                boulder={boulder}
+                muroId={muroIdSeguro}
+                fotoId={fotoIdSeguro}
+                thumbUrl={foto.thumbUrl}
+                fotoOrden={foto.orden}
+                hoy={hoy}
+              />
             </li>
           ))}
         </ul>

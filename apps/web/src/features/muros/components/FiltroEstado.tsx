@@ -5,6 +5,7 @@ const ESTADOS: { valor: EstadoBoulder; etiqueta: string }[] = [
   { valor: 'todos', etiqueta: 'Todos' },
   { valor: 'visible', etiqueta: 'Visibles' },
   { valor: 'oculto', etiqueta: 'Ocultos' },
+  { valor: 'vencido', etiqueta: 'Vencidos' },
 ];
 
 interface FiltroEstadoProps {

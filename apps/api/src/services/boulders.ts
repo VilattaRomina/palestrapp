@@ -1,9 +1,14 @@
 import type { Json } from '@pale/shared';
-import { toBoulderDto, toMarcadorDto } from '../lib/dto';
+import {
+  toBoulderDto,
+  toBoulderListadoDto,
+  toMarcadorDto,
+  type BoulderListadoJoinRow,
+} from '../lib/dto';
 import { ApiError } from '../lib/errors';
 import type { UserClient } from '../lib/supabase';
 import type { GuardarBoulderRequest } from '../schemas/boulders';
-import type { BoulderConMarcadoresDto, BoulderDto } from '../types';
+import type { BoulderConMarcadoresDto, BoulderDto, BoulderListadoDto } from '../types';
 
 const mensajesError: Record<string, string> = {
   FORBIDDEN: 'No tenés permiso para modificar boulders',
@@ -79,6 +84,26 @@ export async function getBoulders(
   }));
 }
 
+export async function getBouldersListado(client: UserClient): Promise<BoulderListadoDto[]> {
+  const { data, error } = await client
+    .from('boulder')
+    .select(
+      'id, muro_foto_id, nombre, grado, activo, visible, fecha_vencimiento, created_at, updated_at, muro_foto!inner(id, muro_id, orden, thumb_path, muro!inner(id, nombre, activo)), boulder_marcador(id, boulder_id, tipo, x, y, rx, ry, created_at, updated_at)',
+    )
+    .eq('activo', true)
+    .eq('muro_foto.muro.activo', true)
+    .order('created_at', { ascending: false })
+    .returns<BoulderListadoJoinRow[]>();
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los boulders');
+  }
+
+  return data
+    .map((row) => toBoulderListadoDto(row))
+    .filter((boulder): boulder is BoulderListadoDto => boulder !== null);
+}
+
 export async function guardarBoulder(
   client: UserClient,
   input: GuardarBoulderRequest,
@@ -98,6 +123,7 @@ export async function guardarBoulder(
     p_nombre: input.nombre,
     p_grado: input.grado,
     p_marcadores: marcadores,
+    p_fecha_vencimiento: input.fechaVencimiento ?? null,
   });
 
   if (error) {

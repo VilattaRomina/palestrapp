@@ -5,6 +5,7 @@ import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { formatoFecha, hoyIso } from '@/lib/fecha';
 import { BoulderCanvas } from '../components/BoulderCanvas';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -16,6 +17,7 @@ import {
   useEliminarBoulder,
 } from '../hooks/useBoulders';
 import { useFotos } from '../hooks/useMuros';
+import { estadoBoulder } from '../lib/boulders';
 import { mensajeError } from '../lib/errores';
 
 export function BoulderDetallePage() {
@@ -38,6 +40,7 @@ export function BoulderDetallePage() {
   const volver = `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}`;
   const foto = fotosQuery.data?.find((item) => item.id === fotoIdSeguro);
   const boulder = bouldersQuery.data?.find((item) => item.id === boulderIdSeguro);
+  const hoy = hoyIso();
 
   async function alternarVisibilidad() {
     if (!boulder) {
@@ -116,6 +119,8 @@ export function BoulderDetallePage() {
     );
   }
 
+  const estado = estadoBoulder(boulder, hoy);
+
   return (
     <Page>
       <PageHeader
@@ -128,9 +133,17 @@ export function BoulderDetallePage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="filled">{boulder.grado}</Badge>
-        <Badge variant={boulder.visible ? 'outline' : 'muted'}>
-          {boulder.visible ? 'Visible' : 'Oculto'}
+        <Badge
+          variant={estado === 'visible' ? 'outline' : estado === 'oculto' ? 'muted' : 'filled'}
+        >
+          {estado === 'visible' ? 'Visible' : estado === 'oculto' ? 'Oculto' : 'Vencido'}
         </Badge>
+        {boulder.fechaVencimiento ? (
+          <span className="text-caption text-muted-foreground">
+            {estado === 'vencido' ? 'Venció el' : 'Vence el'}{' '}
+            {formatoFecha(boulder.fechaVencimiento)}
+          </span>
+        ) : null}
       </div>
 
       <BoulderCanvas imagenUrl={foto.url} marcadores={boulder.marcadores} />

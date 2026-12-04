@@ -11,6 +11,7 @@ import {
 import {
   eliminarBoulder,
   getBoulders,
+  getBouldersListado,
   guardarBoulder,
   setBoulderVisible,
 } from '../services/boulders';
@@ -18,6 +19,12 @@ import type { ApiBindings } from '../types';
 
 export function bouldersRoutes() {
   const app = new Hono<ApiBindings>();
+
+  app.get('/listado', requireRole('profe'), async (c) => {
+    const boulders = await getBouldersListado(getUserClient(c));
+
+    return c.json(boulders);
+  });
 
   app.get('/', requireRole('profe', 'alumno'), async (c) => {
     const { muroFotoId } = parseQuery(c, bouldersQuerySchema);

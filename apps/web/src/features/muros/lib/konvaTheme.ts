@@ -6,10 +6,17 @@ export interface ColoresMarcador {
   tipos: Record<TipoMarcador, string>;
   contorno: string;
   fondo: string;
+  manoFillOpacity: number;
 }
 
 function leerToken(estilos: CSSStyleDeclaration, token: string, fallback: string): string {
   return estilos.getPropertyValue(token).trim() || fallback;
+}
+
+function leerNumero(estilos: CSSStyleDeclaration, token: string, fallback: number): number {
+  const valor = Number.parseFloat(estilos.getPropertyValue(token));
+
+  return Number.isFinite(valor) ? valor : fallback;
 }
 
 function leerColores(): ColoresMarcador {
@@ -24,6 +31,7 @@ function leerColores(): ColoresMarcador {
     },
     contorno: leerToken(estilos, '--marcador-contorno', '#0A0A0A'),
     fondo: leerToken(estilos, '--background', '#FFFFFF'),
+    manoFillOpacity: leerNumero(estilos, '--marcador-mano-fill-opacity', 0.35),
   };
 }
 

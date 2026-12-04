@@ -71,7 +71,19 @@ function FormaMarcador({
           <Ellipse {...comun} radiusX={rx * 0.55} radiusY={ry * 0.55} />
         </>
       ) : null}
-      {tipo === 'mano' ? <Ellipse {...comun} fill={color} opacity={0.85} /> : null}
+      {tipo === 'mano' ? (
+        <>
+          <Ellipse
+            radiusX={rx}
+            radiusY={ry}
+            fill={color}
+            opacity={colores.manoFillOpacity}
+            strokeEnabled={false}
+            listening={false}
+          />
+          <Ellipse {...comun} fillEnabled={false} />
+        </>
+      ) : null}
       {tipo === 'pie' ? <Ellipse {...comun} dash={[8, 6]} /> : null}
       {tipo === 'final' ? (
         <>

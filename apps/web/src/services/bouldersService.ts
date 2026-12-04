@@ -3,11 +3,19 @@ import { apiRequest, apiRequestVoid } from './api/client';
 import {
   boulderSchema,
   bouldersConMarcadoresSchema,
+  bouldersListadoSchema,
 } from './api/schemas';
 import { guardarBoulderSchema, visibilidadBoulderSchema } from './muroSchemas';
-import type { Boulder, BoulderConMarcadores, GuardarBoulderInput } from './types';
+import { urlPublicaMuro } from './murosService';
+import type {
+  Boulder,
+  BoulderConMarcadores,
+  BoulderListado,
+  GuardarBoulderInput,
+} from './types';
 
 type BoulderResponse = z.infer<typeof boulderSchema>;
+type BoulderListadoResponse = z.infer<typeof bouldersListadoSchema>[number];
 
 function toBoulder(dto: BoulderResponse): Boulder {
   return {
@@ -17,8 +25,20 @@ function toBoulder(dto: BoulderResponse): Boulder {
     grado: dto.grado,
     activo: dto.activo,
     visible: dto.visible,
+    ...(dto.fechaVencimiento === undefined ? {} : { fechaVencimiento: dto.fechaVencimiento }),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+  };
+}
+
+function toBoulderListado(dto: BoulderListadoResponse): BoulderListado {
+  return {
+    ...toBoulder(dto),
+    marcadores: dto.marcadores,
+    muroId: dto.muroId,
+    muroNombre: dto.muroNombre,
+    fotoOrden: dto.fotoOrden,
+    thumbUrl: urlPublicaMuro(dto.thumbPath),
   };
 }
 
@@ -35,12 +55,19 @@ export async function getBoulders(muroFotoId: string): Promise<BoulderConMarcado
   }));
 }
 
+export async function getBouldersListado(): Promise<BoulderListado[]> {
+  const boulders = await apiRequest('/boulders/listado', bouldersListadoSchema);
+
+  return boulders.map(toBoulderListado);
+}
+
 export async function guardarBoulder(input: GuardarBoulderInput): Promise<Boulder> {
   const parsed = guardarBoulderSchema.parse(input);
   const body = {
     muroFotoId: parsed.muroFotoId,
     nombre: parsed.nombre,
     grado: parsed.grado,
+    fechaVencimiento: parsed.fechaVencimiento ?? null,
     marcadores: parsed.marcadores,
   };
 

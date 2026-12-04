@@ -4,12 +4,14 @@ import type { UserClient } from '../lib/supabase';
 import {
   eliminarBoulder,
   getBoulders,
+  getBouldersListado,
   guardarBoulder,
   setBoulderVisible,
 } from './boulders';
 
 const boulderId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const fotoId = 'b5f84d0c-1f6b-4b8c-9b74-6a2c2e4f9a11';
+const muroId = 'd2b0f3a5-6c7e-4b9f-8a1c-3e4d5f6a7b81';
 const marcadorId = 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70';
 
 const boulder: BoulderRow = {
@@ -19,6 +21,7 @@ const boulder: BoulderRow = {
   grado: '6a',
   activo: true,
   visible: true,
+  fecha_vencimiento: null,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -68,6 +71,61 @@ describe('getBoulders', () => {
   });
 });
 
+describe('getBouldersListado', () => {
+  it('devuelve boulders con muro, foto y marcadores en una sola consulta', async () => {
+    const row = {
+      ...boulder,
+      muro_foto: {
+        id: fotoId,
+        muro_id: muroId,
+        orden: 2,
+        thumb_path: 'muros/foto-thumb.jpg',
+        muro: { id: muroId, nombre: 'Muro principal' },
+      },
+      boulder_marcador: [marcador],
+    };
+    const returns = vi.fn().mockResolvedValue({ data: [row], error: null });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            order: () => ({ returns }),
+          }),
+        }),
+      }),
+    }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getBouldersListado(client);
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({
+      id: boulderId,
+      muroId,
+      muroNombre: 'Muro principal',
+      fotoOrden: 2,
+      thumbPath: 'muros/foto-thumb.jpg',
+    });
+    expect(resultado[0]?.marcadores).toHaveLength(1);
+  });
+
+  it('descarta filas sin foto o muro', async () => {
+    const row = { ...boulder, muro_foto: null, boulder_marcador: [] };
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            order: () => ({ returns: vi.fn().mockResolvedValue({ data: [row], error: null }) }),
+          }),
+        }),
+      }),
+    }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(getBouldersListado(client)).resolves.toEqual([]);
+  });
+});
+
 describe('guardarBoulder', () => {
   const input = {
     muroFotoId: fotoId,
@@ -88,8 +146,21 @@ describe('guardarBoulder', () => {
       p_nombre: 'Travesía',
       p_grado: '6a',
       p_marcadores: [{ tipo: 'mano', x: 0.5, y: 0.5, rx: 0.1, ry: 0.1 }],
+      p_fecha_vencimiento: null,
     });
     expect(resultado.id).toBe(boulderId);
+  });
+
+  it('pasa la fecha de vencimiento cuando existe', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: boulder, error: null });
+    const client = { rpc } as unknown as UserClient;
+
+    await guardarBoulder(client, { ...input, fechaVencimiento: '2026-12-31' });
+
+    expect(rpc).toHaveBeenCalledWith(
+      'guardar_boulder',
+      expect.objectContaining({ p_fecha_vencimiento: '2026-12-31' }),
+    );
   });
 
   it('pasa el id cuando actualiza', async () => {

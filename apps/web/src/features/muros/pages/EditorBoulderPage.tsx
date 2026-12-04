@@ -40,6 +40,7 @@ export function EditorBoulderPage() {
 
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState<Grado>('6a');
+  const [fechaVencimiento, setFechaVencimiento] = useState('');
   const [marcadores, setMarcadores] = useState<MarcadorInput[]>([]);
   const [seleccionado, setSeleccionado] = useState<number | null>(null);
   const [tipoActivo, setTipoActivo] = useState<TipoMarcador>('salida');
@@ -58,6 +59,7 @@ export function EditorBoulderPage() {
     cargadoRef.current = null;
     setNombre('');
     setGrado('6a');
+    setFechaVencimiento('');
     setMarcadores([]);
     setSeleccionado(null);
     setError(null);
@@ -70,6 +72,7 @@ export function EditorBoulderPage() {
 
     setNombre(boulder.nombre);
     setGrado(boulder.grado);
+    setFechaVencimiento(boulder.fechaVencimiento ?? '');
     setMarcadores(
       boulder.marcadores.map((marcador) => ({
         tipo: marcador.tipo,
@@ -113,6 +116,7 @@ export function EditorBoulderPage() {
       muroFotoId: fotoIdSeguro,
       nombre,
       grado,
+      fechaVencimiento: fechaVencimiento === '' ? null : fechaVencimiento,
       marcadores,
     });
 
@@ -219,6 +223,16 @@ export function EditorBoulderPage() {
         <div className="flex flex-col gap-2">
           <Label htmlFor="boulder-grado">Grado</Label>
           <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="boulder-vencimiento">Vencimiento (opcional)</Label>
+          <Input
+            id="boulder-vencimiento"
+            type="date"
+            value={fechaVencimiento}
+            onChange={(event) => setFechaVencimiento(event.target.value)}
+          />
         </div>
 
         <section className="flex flex-col gap-3">

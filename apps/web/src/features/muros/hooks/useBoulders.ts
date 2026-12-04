@@ -5,12 +5,21 @@ import { murosResumenQueryKey } from './useMuros';
 
 export const bouldersQueryKey = (muroFotoId: string) =>
   ['boulders', muroFotoId] as const;
+export const bouldersListadoQueryKey = ['boulders', 'listado'] as const;
 
 export function useBoulders(muroFotoId: string | undefined) {
   return useQuery({
     queryKey: bouldersQueryKey(muroFotoId ?? 'nuevo'),
     queryFn: () => bouldersService.getBoulders(muroFotoId ?? ''),
     enabled: Boolean(muroFotoId),
+  });
+}
+
+export function useBouldersListado(enabled = true) {
+  return useQuery({
+    queryKey: bouldersListadoQueryKey,
+    queryFn: bouldersService.getBouldersListado,
+    enabled,
   });
 }
 
@@ -23,6 +32,7 @@ export function useGuardarBoulder() {
       void queryClient.invalidateQueries({
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
+      void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },
   });
@@ -44,6 +54,7 @@ export function useCambiarVisibilidadBoulder() {
       void queryClient.invalidateQueries({
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
+      void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },
   });
@@ -59,6 +70,7 @@ export function useEliminarBoulder() {
       void queryClient.invalidateQueries({
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
+      void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },
   });

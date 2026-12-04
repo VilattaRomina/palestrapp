@@ -235,6 +235,7 @@ export interface Boulder {
   grado: Grado;
   activo: boolean;
   visible: boolean;
+  fechaVencimiento?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -243,11 +244,19 @@ export interface BoulderConMarcadores extends Boulder {
   marcadores: Marcador[];
 }
 
+export interface BoulderListado extends BoulderConMarcadores {
+  muroId: string;
+  muroNombre: string;
+  fotoOrden: number;
+  thumbUrl: string;
+}
+
 export interface GuardarBoulderInput {
   id?: string | undefined;
   muroFotoId: string;
   nombre: string;
   grado: Grado;
+  fechaVencimiento?: string | null | undefined;
   marcadores: MarcadorInput[];
 }
 

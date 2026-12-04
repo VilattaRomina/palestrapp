@@ -189,10 +189,18 @@ export interface BoulderDto {
   grado: Grado;
   activo: boolean;
   visible: boolean;
+  fechaVencimiento?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface BoulderConMarcadoresDto extends BoulderDto {
   marcadores: MarcadorDto[];
+}
+
+export interface BoulderListadoDto extends BoulderConMarcadoresDto {
+  muroId: string;
+  muroNombre: string;
+  fotoOrden: number;
+  thumbPath: string;
 }

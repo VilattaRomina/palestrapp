@@ -161,6 +161,7 @@ export const boulderSchema = z.object({
   grado: z.enum(GRADOS),
   activo: z.boolean(),
   visible: z.boolean(),
+  fechaVencimiento: z.iso.date().optional(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
@@ -169,7 +170,15 @@ export const boulderConMarcadoresSchema = boulderSchema.extend({
   marcadores: z.array(marcadorSchema),
 });
 
+export const boulderListadoSchema = boulderConMarcadoresSchema.extend({
+  muroId: z.uuid(),
+  muroNombre: z.string(),
+  fotoOrden: z.number().int(),
+  thumbPath: z.string(),
+});
+
 export const murosSchema = z.array(muroSchema);
 export const murosResumenSchema = z.array(muroResumenSchema);
 export const muroFotosSchema = z.array(muroFotoSchema);
 export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);
+export const bouldersListadoSchema = z.array(boulderListadoSchema);

@@ -279,6 +279,7 @@ export type BoulderRow = {
   grado: string;
   activo: boolean;
   visible: boolean;
+  fecha_vencimiento: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -290,6 +291,7 @@ type BoulderInsert = {
   grado: string;
   activo?: boolean;
   visible?: boolean;
+  fecha_vencimiento?: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -300,6 +302,7 @@ type BoulderUpdate = {
   grado?: string;
   activo?: boolean;
   visible?: boolean;
+  fecha_vencimiento?: string | null;
   updated_at?: string;
 };
 
@@ -467,6 +470,7 @@ export interface Database {
           p_nombre: string;
           p_grado: string;
           p_marcadores: Json;
+          p_fecha_vencimiento: string | null;
         };
         Returns: BoulderRow;
       };

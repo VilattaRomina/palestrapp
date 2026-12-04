@@ -35,6 +35,7 @@ Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es u
 | `--marcador-pie` | #16A34A | pie (verde) |
 | `--marcador-final` | #7C3AED | final (violeta) |
 | `--marcador-contorno` | #0A0A0A | contorno de todos los marcadores |
+| `--marcador-mano-fill-opacity` | 0.35 | opacidad del relleno de mano (el borde queda opaco) |
 
 ## Tipografía
 
@@ -50,7 +51,7 @@ Navegación inferior de cuatro ítems con ícono de trazo y etiqueta; el activo 
 
 ## Marcadores del editor de boulders
 
-Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse rellena; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 3 px y contorno oscuro de 7 px para que se lean sobre cualquier foto. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.
+Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse con relleno semitransparente (`--marcador-mano-fill-opacity`) y borde opaco; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 3 px y contorno oscuro de 7 px para que se lean sobre cualquier foto. La opacidad de la mano se aplica igual en el editor, las miniaturas, el detalle y la leyenda, para que la presa se siga viendo debajo. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.
 
 ## Logo
 

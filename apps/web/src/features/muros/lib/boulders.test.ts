@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { filtrarBoulders, filtrarPorEstado, gradosDisponibles } from './boulders';
+import {
+  estadoBoulder,
+  filtrarBoulders,
+  filtrarBouldersListado,
+  filtrarPorEstado,
+  gradosDisponibles,
+  murosDisponibles,
+} from './boulders';
+
+const HOY = '2026-12-04';
 
 const boulders = [
   { nombre: 'Techo', grado: '6b' as const },
@@ -15,6 +24,21 @@ describe('gradosDisponibles', () => {
 
   it('devuelve una lista vacía si no hay boulders', () => {
     expect(gradosDisponibles([])).toEqual([]);
+  });
+});
+
+describe('murosDisponibles', () => {
+  it('devuelve muros únicos ordenados por nombre', () => {
+    expect(
+      murosDisponibles([
+        { muroId: 'b', muroNombre: 'Zeta' },
+        { muroId: 'a', muroNombre: 'Alfa' },
+        { muroId: 'b', muroNombre: 'Zeta' },
+      ]),
+    ).toEqual([
+      { id: 'a', nombre: 'Alfa' },
+      { id: 'b', nombre: 'Zeta' },
+    ]);
   });
 });
 
@@ -36,24 +60,92 @@ describe('filtrarBoulders', () => {
   });
 });
 
+describe('estadoBoulder', () => {
+  it('marca vencido cuando la fecha es anterior a hoy', () => {
+    expect(estadoBoulder({ visible: true, fechaVencimiento: '2026-12-03' }, HOY)).toBe('vencido');
+  });
+
+  it('no marca vencido cuando la fecha es hoy', () => {
+    expect(estadoBoulder({ visible: true, fechaVencimiento: HOY }, HOY)).toBe('visible');
+  });
+
+  it('da prioridad a vencido sobre oculto', () => {
+    expect(estadoBoulder({ visible: false, fechaVencimiento: '2026-12-03' }, HOY)).toBe('vencido');
+  });
+
+  it('distingue visible de oculto cuando no hay vencimiento', () => {
+    expect(estadoBoulder({ visible: true }, HOY)).toBe('visible');
+    expect(estadoBoulder({ visible: false }, HOY)).toBe('oculto');
+  });
+});
+
 describe('filtrarPorEstado', () => {
   const conVisibilidad = [
     { nombre: 'Visible', visible: true },
     { nombre: 'Oculto', visible: false },
-    { nombre: 'Otro visible', visible: true },
+    { nombre: 'Vencido', visible: true, fechaVencimiento: '2026-12-01' },
   ];
 
   it('devuelve todo con estado todos', () => {
-    expect(filtrarPorEstado(conVisibilidad, 'todos')).toHaveLength(3);
+    expect(filtrarPorEstado(conVisibilidad, 'todos', HOY)).toHaveLength(3);
   });
 
-  it('filtra visibles y ocultos', () => {
-    expect(filtrarPorEstado(conVisibilidad, 'visible').map((boulder) => boulder.nombre)).toEqual([
-      'Visible',
-      'Otro visible',
-    ]);
-    expect(filtrarPorEstado(conVisibilidad, 'oculto').map((boulder) => boulder.nombre)).toEqual([
-      'Oculto',
-    ]);
+  it('filtra visibles, ocultos y vencidos', () => {
+    expect(
+      filtrarPorEstado(conVisibilidad, 'visible', HOY).map((boulder) => boulder.nombre),
+    ).toEqual(['Visible']);
+    expect(
+      filtrarPorEstado(conVisibilidad, 'oculto', HOY).map((boulder) => boulder.nombre),
+    ).toEqual(['Oculto']);
+    expect(
+      filtrarPorEstado(conVisibilidad, 'vencido', HOY).map((boulder) => boulder.nombre),
+    ).toEqual(['Vencido']);
+  });
+});
+
+describe('filtrarBouldersListado', () => {
+  const listado = [
+    {
+      nombre: 'A',
+      muroId: 'muro-1',
+      muroNombre: 'Muro 1',
+      grado: '6a' as const,
+      visible: true,
+    },
+    {
+      nombre: 'B',
+      muroId: 'muro-1',
+      muroNombre: 'Muro 1',
+      grado: '6b' as const,
+      visible: false,
+    },
+    {
+      nombre: 'C',
+      muroId: 'muro-2',
+      muroNombre: 'Muro 2',
+      grado: '6a' as const,
+      visible: true,
+      fechaVencimiento: '2026-12-01',
+    },
+  ];
+
+  it('combina muro, grado y estado', () => {
+    expect(
+      filtrarBouldersListado(
+        listado,
+        { muroId: 'muro-1', grado: '6b', estado: 'oculto' },
+        HOY,
+      ).map((boulder) => boulder.nombre),
+    ).toEqual(['B']);
+  });
+
+  it('permite todos en cualquier filtro', () => {
+    expect(
+      filtrarBouldersListado(
+        listado,
+        { muroId: 'todos', grado: 'todos', estado: 'vencido' },
+        HOY,
+      ).map((boulder) => boulder.nombre),
+    ).toEqual(['C']);
   });
 });

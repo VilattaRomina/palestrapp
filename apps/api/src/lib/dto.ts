@@ -20,6 +20,7 @@ import type {
   AlumnoOpcionDto,
   AsistenciaDto,
   BoulderDto,
+  BoulderListadoDto,
   EjercicioDto,
   MarcadorDto,
   MuroDto,
@@ -199,7 +200,36 @@ export function toBoulderDto(row: BoulderRow): BoulderDto {
     grado: row.grado,
     activo: row.activo,
     visible: row.visible,
+    ...(row.fecha_vencimiento === null ? {} : { fechaVencimiento: row.fecha_vencimiento }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export interface BoulderListadoJoinRow extends BoulderRow {
+  muro_foto: {
+    id: string;
+    muro_id: string;
+    orden: number;
+    thumb_path: string;
+    muro: { id: string; nombre: string } | null;
+  } | null;
+  boulder_marcador: BoulderMarcadorRow[];
+}
+
+export function toBoulderListadoDto(row: BoulderListadoJoinRow): BoulderListadoDto | null {
+  const foto = row.muro_foto;
+
+  if (!foto?.muro) {
+    return null;
+  }
+
+  return {
+    ...toBoulderDto(row),
+    muroId: foto.muro_id,
+    muroNombre: foto.muro.nombre,
+    fotoOrden: foto.orden,
+    thumbPath: foto.thumb_path,
+    marcadores: row.boulder_marcador.map(toMarcadorDto),
   };
 }

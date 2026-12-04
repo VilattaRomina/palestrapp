@@ -43,6 +43,9 @@ function Forma({ tipo, contorno }: FormaProps) {
           ry={9}
           fill={contorno ? 'none' : COLOR[tipo]}
           stroke={color}
+          style={
+            contorno ? undefined : { fillOpacity: 'var(--marcador-mano-fill-opacity)' }
+          }
         />
       ) : null}
       {tipo === 'pie' ? <ellipse cx={20} cy={20} rx={12} ry={9} strokeDasharray={dash} /> : null}
