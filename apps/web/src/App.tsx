@@ -21,6 +21,9 @@ import {
   MurosIndexRoute,
   MurosLayout,
 } from '@/features/muros/MurosRoutes';
+import { BouldersListPage } from '@/features/muros/pages/BouldersListPage';
+import { MuroDetallePage } from '@/features/muros/pages/MuroDetallePage';
+import { MurosGestionPage } from '@/features/muros/pages/MurosGestionPage';
 import { AlumnosListPage } from '@/features/alumnos/pages/AlumnosListPage';
 import { AltaAlumnoPage } from '@/features/alumnos/pages/AltaAlumnoPage';
 import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
@@ -156,6 +159,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: 'boulders',
+        element: <BouldersListPage />,
+      },
+      {
+        path: 'boulders/muros',
+        element: <MurosGestionPage />,
+      },
+      {
         path: 'mas',
         element: <MasPage />,
       },
@@ -185,7 +196,7 @@ const router = createBrowserRouter([
         element: <DetalleAlumnoPage />,
       },
       {
-        path: 'muros/:muroId/fotos/:fotoId/boulder/nuevo',
+        path: 'boulders/nuevo',
         element: (
           <PaginaSuspendida>
             <EditorBoulderPage />
@@ -193,7 +204,11 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: 'muros/:muroId/fotos/:fotoId/boulder/:boulderId',
+        path: 'boulders/muros/:muroId',
+        element: <MuroDetallePage />,
+      },
+      {
+        path: 'boulders/:boulderId',
         element: (
           <PaginaSuspendida>
             <BoulderDetallePage />
@@ -201,7 +216,7 @@ const router = createBrowserRouter([
         ),
       },
       {
-        path: 'muros/:muroId/fotos/:fotoId/boulder/:boulderId/editar',
+        path: 'boulders/:boulderId/editar',
         element: (
           <PaginaSuspendida>
             <EditorBoulderPage />

@@ -228,6 +228,10 @@ export interface MuroFoto {
   updatedAt: IsoDate;
 }
 
+export interface MuroFotoGaleria extends MuroFoto {
+  muroNombre: string;
+}
+
 export interface Boulder {
   id: string;
   muroFotoId: string;
@@ -248,6 +252,7 @@ export interface BoulderListado extends BoulderConMarcadores {
   muroId: string;
   muroNombre: string;
   fotoOrden: number;
+  url: string;
   thumbUrl: string;
 }
 

@@ -1,8 +1,18 @@
-import { toMuroDto, toMuroFotoDto } from '../lib/dto';
+import {
+  toMuroDto,
+  toMuroFotoDto,
+  toMuroFotoGaleriaDto,
+  type MuroFotoGaleriaJoinRow,
+} from '../lib/dto';
 import { ApiError } from '../lib/errors';
 import type { UserClient } from '../lib/supabase';
 import type { CrearFotoRequest, MuroInput } from '../schemas/muros';
-import type { MuroDto, MuroFotoDto, MuroResumenDto } from '../types';
+import type {
+  MuroDto,
+  MuroFotoDto,
+  MuroFotoGaleriaDto,
+  MuroResumenDto,
+} from '../types';
 
 const BUCKET = 'muros';
 
@@ -156,6 +166,28 @@ export async function darDeBajaMuro(client: UserClient, id: string): Promise<voi
   if (!data) {
     throw new ApiError(404, 'MURO_NO_ENCONTRADO', 'No se encontró el muro');
   }
+}
+
+export async function getFotosGaleria(
+  client: UserClient,
+): Promise<MuroFotoGaleriaDto[]> {
+  const { data, error } = await client
+    .from('muro_foto')
+    .select(
+      'id, muro_id, path, thumb_path, orden, created_at, updated_at, muro!inner(id, nombre, activo)',
+    )
+    .eq('muro.activo', true)
+    .order('muro_id', { ascending: true })
+    .order('orden', { ascending: true })
+    .returns<MuroFotoGaleriaJoinRow[]>();
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar las fotos de los muros');
+  }
+
+  return data
+    .map((row) => toMuroFotoGaleriaDto(row))
+    .filter((foto): foto is MuroFotoGaleriaDto => foto !== null);
 }
 
 export async function getFotos(client: UserClient, muroId: string): Promise<MuroFotoDto[]> {

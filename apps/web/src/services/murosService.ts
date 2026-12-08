@@ -4,19 +4,28 @@ import { apiRequest, apiRequestVoid } from './api/client';
 import { ApiRequestError } from './api/errors';
 import {
   muroFotoSchema,
+  muroFotosGaleriaSchema,
   muroFotosSchema,
   muroSchema as muroResponseSchema,
   murosResumenSchema,
   murosSchema,
 } from './api/schemas';
+import type { muroFotoGaleriaSchema } from './api/schemas';
 import { actualizarMuroSchema, crearMuroSchema } from './muroSchemas';
 import { supabase } from './supabase';
-import type { GuardarMuroInput, Muro, MuroFoto, MuroResumen } from './types';
+import type {
+  GuardarMuroInput,
+  Muro,
+  MuroFoto,
+  MuroFotoGaleria,
+  MuroResumen,
+} from './types';
 
 const BUCKET = 'muros';
 
 type MuroResponse = z.infer<typeof muroResponseSchema>;
 type MuroFotoResponse = z.infer<typeof muroFotoSchema>;
+type MuroFotoGaleriaResponse = z.infer<typeof muroFotoGaleriaSchema>;
 
 export function urlPublicaMuro(path: string): string {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -48,6 +57,13 @@ function toMuroFoto(dto: MuroFotoResponse): MuroFoto {
     thumbUrl: urlPublicaMuro(dto.thumbPath),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
+  };
+}
+
+function toMuroFotoGaleria(dto: MuroFotoGaleriaResponse): MuroFotoGaleria {
+  return {
+    ...toMuroFoto(dto),
+    muroNombre: dto.muroNombre,
   };
 }
 
@@ -106,6 +122,12 @@ export async function getFotos(muroId: string): Promise<MuroFoto[]> {
   const fotos = await apiRequest(`/muros/${muroId}/fotos`, muroFotosSchema);
 
   return fotos.map(toMuroFoto);
+}
+
+export async function getFotosGaleria(): Promise<MuroFotoGaleria[]> {
+  const fotos = await apiRequest('/muros/fotos', muroFotosGaleriaSchema);
+
+  return fotos.map(toMuroFotoGaleria);
 }
 
 export async function subirFoto(muroId: string, archivo: File): Promise<MuroFoto> {

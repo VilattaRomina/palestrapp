@@ -11,6 +11,7 @@ import {
   darDeBajaMuro,
   eliminarFoto,
   getFotos,
+  getFotosGaleria,
   getMuro,
   getMuros,
   getMurosResumen,
@@ -30,6 +31,12 @@ export function murosRoutes() {
     const muros = await getMurosResumen(getUserClient(c));
 
     return c.json(muros);
+  });
+
+  app.get('/fotos', requireRole('profe', 'alumno'), async (c) => {
+    const fotos = await getFotosGaleria(getUserClient(c));
+
+    return c.json(fotos);
   });
 
   app.delete('/fotos/:fotoId', requireRole('profe'), async (c) => {

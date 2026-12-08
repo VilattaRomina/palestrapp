@@ -6,38 +6,42 @@ import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toastError, toastExito } from '@/lib/toast';
 import { guardarBoulderSchema } from '@/services/muroSchemas';
-import type { MarcadorInput, TipoMarcador } from '@/services/types';
+import type { MarcadorInput, MuroFotoGaleria, TipoMarcador } from '@/services/types';
+import { DialogoCambioFoto } from '../components/DialogoCambioFoto';
+import { EditorMarcadores } from '../components/EditorMarcadores';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { EditorMarcadores } from '../components/EditorMarcadores';
 import { GradoSelect } from '../components/GradoSelect';
 import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
+import { SelectorFoto } from '../components/SelectorFoto';
 import { SelectorTipoMarcador } from '../components/SelectorTipoMarcador';
-import { useBoulders, useGuardarBoulder } from '../hooks/useBoulders';
-import { useFotos } from '../hooks/useMuros';
+import { useBoulder, useGuardarBoulder } from '../hooks/useBoulders';
+import { useFotosGaleria } from '../hooks/useMuros';
+import {
+  evaluarCambioFoto,
+  marcadoresTrasCambioFoto,
+  type DecisionCambioFoto,
+} from '../lib/cambioFoto';
 import { mensajeError } from '../lib/errores';
 import { crearMarcador } from '../lib/marcadores';
+import { fotoUnica } from '../lib/selectorFoto';
 
 export function EditorBoulderPage() {
-  const { muroId, fotoId, boulderId } = useParams<{
-    muroId: string;
-    fotoId: string;
-    boulderId: string;
-  }>();
+  const { boulderId } = useParams<{ boulderId: string }>();
   const navigate = useNavigate();
-  const muroIdSeguro = muroId ?? '';
-  const fotoIdSeguro = fotoId ?? '';
-  const esNueva = !boulderId || boulderId === 'nuevo';
-  const fotosQuery = useFotos(muroId);
-  const bouldersQuery = useBoulders(esNueva ? undefined : fotoId);
+  const esNueva = !boulderId;
+  const boulderIdSeguro = boulderId ?? '';
+  const boulderQuery = useBoulder(esNueva ? undefined : boulderId);
+  const fotosQuery = useFotosGaleria();
   const guardarBoulder = useGuardarBoulder();
-  const foto = fotosQuery.data?.find((item) => item.id === fotoIdSeguro);
-  const boulder = esNueva
-    ? undefined
-    : bouldersQuery.data?.find((item) => item.id === boulderId);
+  const boulder = esNueva ? undefined : boulderQuery.data;
 
+  const [fotoSeleccionada, setFotoSeleccionada] = useState<MuroFotoGaleria | null>(null);
+  const [mostrandoSelector, setMostrandoSelector] = useState(esNueva);
+  const [fotoPendiente, setFotoPendiente] = useState<MuroFotoGaleria | null>(null);
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState<Grado>('6a');
   const [fechaVencimiento, setFechaVencimiento] = useState('');
@@ -46,29 +50,41 @@ export function EditorBoulderPage() {
   const [tipoActivo, setTipoActivo] = useState<TipoMarcador>('salida');
   const [error, setError] = useState<string | null>(null);
   const cargadoRef = useRef<string | null>(null);
+  const preseleccionHechaRef = useRef(false);
 
-  const volver = esNueva
-    ? `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}`
-    : `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}/boulder/${boulderId}`;
+  const volver = esNueva ? '/boulders' : `/boulders/${boulderIdSeguro}`;
 
   useEffect(() => {
-    if (!esNueva) {
+    if (!esNueva || preseleccionHechaRef.current || !fotosQuery.data) {
       return;
     }
 
-    cargadoRef.current = null;
-    setNombre('');
-    setGrado('6a');
-    setFechaVencimiento('');
-    setMarcadores([]);
-    setSeleccionado(null);
-    setError(null);
-  }, [esNueva, fotoId]);
+    const unica = fotoUnica(fotosQuery.data);
+
+    if (unica) {
+      preseleccionHechaRef.current = true;
+      setFotoSeleccionada(unica);
+      setMostrandoSelector(false);
+    }
+  }, [esNueva, fotosQuery.data]);
 
   useEffect(() => {
     if (esNueva || !boulder || cargadoRef.current === boulder.id) {
       return;
     }
+
+    const fotoActual: MuroFotoGaleria = {
+      id: boulder.muroFotoId,
+      muroId: boulder.muroId,
+      muroNombre: boulder.muroNombre,
+      path: '',
+      thumbPath: '',
+      orden: boulder.fotoOrden,
+      url: boulder.url,
+      thumbUrl: boulder.thumbUrl,
+      createdAt: boulder.createdAt,
+      updatedAt: boulder.updatedAt,
+    };
 
     setNombre(boulder.nombre);
     setGrado(boulder.grado);
@@ -82,7 +98,10 @@ export function EditorBoulderPage() {
         ry: marcador.ry,
       })),
     );
+    setFotoSeleccionada(fotoActual);
+    setMostrandoSelector(false);
     setSeleccionado(null);
+    setError(null);
     cargadoRef.current = boulder.id;
   }, [boulder, esNueva]);
 
@@ -107,13 +126,60 @@ export function EditorBoulderPage() {
     );
   }
 
+  function alElegirFoto(foto: MuroFotoGaleria) {
+    const estadoCambio = evaluarCambioFoto({
+      fotoActualId: fotoSeleccionada?.id ?? '',
+      nuevaFotoId: foto.id,
+      totalMarcadores: marcadores.length,
+    });
+
+    if (estadoCambio === 'sin-cambios') {
+      setMostrandoSelector(false);
+      return;
+    }
+
+    if (estadoCambio === 'directo') {
+      setFotoSeleccionada(foto);
+      setMostrandoSelector(false);
+      return;
+    }
+
+    setFotoPendiente(foto);
+  }
+
+  function decidirCambioFoto(decision: DecisionCambioFoto) {
+    if (!fotoPendiente) {
+      return;
+    }
+
+    setMarcadores((actuales) => marcadoresTrasCambioFoto(actuales, decision));
+    setSeleccionado(null);
+    setFotoSeleccionada(fotoPendiente);
+    setFotoPendiente(null);
+    setMostrandoSelector(false);
+  }
+
+  function cancelarSelector() {
+    if (fotoSeleccionada) {
+      setMostrandoSelector(false);
+      return;
+    }
+
+    void navigate(volver);
+  }
+
   async function alGuardar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
+    if (!fotoSeleccionada) {
+      setError('Elegí una foto para el boulder.');
+      return;
+    }
+
     const resultado = guardarBoulderSchema.safeParse({
       ...(esNueva ? {} : { id: boulderId }),
-      muroFotoId: fotoIdSeguro,
+      muroFotoId: fotoSeleccionada.id,
       nombre,
       grado,
       fechaVencimiento: fechaVencimiento === '' ? null : fechaVencimiento,
@@ -127,57 +193,33 @@ export function EditorBoulderPage() {
 
     try {
       await guardarBoulder.mutateAsync(resultado.data);
+      toastExito(esNueva ? 'Boulder creado' : 'Boulder guardado');
       await navigate(volver);
     } catch (err) {
       setError(mensajeError(err));
+      toastError(err, 'No se pudo guardar el boulder');
     }
   }
 
-  if (fotosQuery.isPending || (!esNueva && bouldersQuery.isPending)) {
+  if (!esNueva && boulderQuery.isPending) {
     return (
       <Page>
-        <PageHeader title={esNueva ? 'Nuevo boulder' : 'Editar boulder'} backTo={volver} />
+        <PageHeader title="Editar boulder" backTo={volver} />
         <p className="text-body text-muted-foreground">Cargando boulder…</p>
       </Page>
     );
   }
 
-  if (fotosQuery.isError) {
-    return (
-      <Page>
-        <PageHeader title={esNueva ? 'Nuevo boulder' : 'Editar boulder'} backTo={volver} />
-        <ErrorBanner message={mensajeError(fotosQuery.error)} />
-      </Page>
-    );
-  }
-
-  if (!esNueva && bouldersQuery.isError) {
+  if (!esNueva && boulderQuery.isError) {
     return (
       <Page>
         <PageHeader title="Editar boulder" backTo={volver} />
-        <ErrorBanner message={mensajeError(bouldersQuery.error)} />
+        <ErrorBanner message={mensajeError(boulderQuery.error)} />
       </Page>
     );
   }
 
-  if (!foto) {
-    return (
-      <Page>
-        <PageHeader title={esNueva ? 'Nuevo boulder' : 'Editar boulder'} backTo={volver} />
-        <EmptyState
-          title="Foto no encontrada"
-          description="El enlace no es válido o la foto ya no existe."
-          action={
-            <Button asChild>
-              <Link to={`/muros/${muroIdSeguro}`}>Volver al muro</Link>
-            </Button>
-          }
-        />
-      </Page>
-    );
-  }
-
-  if (!esNueva && bouldersQuery.isSuccess && !boulder) {
+  if (!esNueva && boulderQuery.isSuccess && !boulder) {
     return (
       <Page>
         <PageHeader title="Editar boulder" backTo={volver} />
@@ -186,10 +228,19 @@ export function EditorBoulderPage() {
           description="Puede haberse eliminado o el enlace no es válido."
           action={
             <Button asChild>
-              <Link to={volver}>Volver a la foto</Link>
+              <Link to="/boulders">Volver a boulders</Link>
             </Button>
           }
         />
+      </Page>
+    );
+  }
+
+  if (!esNueva && boulder && cargadoRef.current !== boulder.id) {
+    return (
+      <Page>
+        <PageHeader title="Editar boulder" backTo={volver} />
+        <p className="text-body text-muted-foreground">Cargando boulder…</p>
       </Page>
     );
   }
@@ -198,92 +249,135 @@ export function EditorBoulderPage() {
     <Page>
       <PageHeader
         title={esNueva ? 'Nuevo boulder' : 'Editar boulder'}
-        subtitle={`Foto ${foto.orden + 1}`}
         backTo={volver}
       />
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          void alGuardar(event);
-        }}
-      >
-        {error ? <ErrorBanner message={error} /> : null}
+      {mostrandoSelector || !fotoSeleccionada ? (
+        <SelectorFoto
+          fotoSeleccionada={fotoSeleccionada}
+          onSeleccionar={alElegirFoto}
+          onCancelar={cancelarSelector}
+        />
+      ) : (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            void alGuardar(event);
+          }}
+        >
+          {error ? <ErrorBanner message={error} /> : null}
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="boulder-nombre">Nombre</Label>
-          <Input
-            id="boulder-nombre"
-            value={nombre}
-            onChange={(event) => setNombre(event.target.value)}
-            placeholder="El del diedro"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="boulder-grado">Grado</Label>
-          <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="boulder-vencimiento">Vencimiento (opcional)</Label>
-          <Input
-            id="boulder-vencimiento"
-            type="date"
-            value={fechaVencimiento}
-            onChange={(event) => setFechaVencimiento(event.target.value)}
-          />
-        </div>
-
-        <section className="flex flex-col gap-3">
-          <div>
-            <h2 className="text-subtitle">Marcadores</h2>
-            <p className="mt-1 text-caption text-muted-foreground">
-              Elegí un tipo y tocá la foto para agregar un marcador. Arrastralos,
-              redimensionalos o borralos.
-            </p>
-          </div>
-
-          <SelectorTipoMarcador valor={tipoActivo} onCambiar={setTipoActivo} />
-          <LeyendaMarcadores />
-
-          <div className="flex gap-2">
+          <div className="flex items-center gap-3 rounded-card border border-border p-2">
+            <img
+              src={fotoSeleccionada.thumbUrl}
+              alt={`Foto ${fotoSeleccionada.orden + 1} de ${fotoSeleccionada.muroNombre}`}
+              className="size-16 shrink-0 rounded-field object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body font-medium">{fotoSeleccionada.muroNombre}</p>
+              <p className="text-caption text-muted-foreground">
+                Foto {fotoSeleccionada.orden + 1}
+              </p>
+            </div>
             <Button
               type="button"
               variant="outline"
-              onClick={eliminarMarcador}
-              disabled={seleccionado === null}
+              size="sm"
+              onClick={() => setMostrandoSelector(true)}
             >
-              <Trash2 className="size-4" aria-hidden="true" />
-              Eliminar
+              Cambiar foto
             </Button>
           </div>
 
-          <EditorMarcadores
-            imagenUrl={foto.url}
-            marcadores={marcadores}
-            seleccionado={seleccionado}
-            onSeleccionar={setSeleccionado}
-            onCambiar={cambiarMarcador}
-            onAgregar={agregarMarcador}
-          />
-        </section>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="boulder-nombre">Nombre</Label>
+              <span className="text-caption text-muted-foreground">{nombre.length}/80</span>
+            </div>
+            <Input
+              id="boulder-nombre"
+              value={nombre}
+              maxLength={80}
+              onChange={(event) => setNombre(event.target.value)}
+              placeholder="El del diedro"
+            />
+          </div>
 
-        <div className="flex gap-2">
-          <Button type="submit" disabled={guardarBoulder.isPending}>
-            {guardarBoulder.isPending ? 'Guardando…' : 'Guardar boulder'}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void navigate(volver);
-            }}
-          >
-            Cancelar
-          </Button>
-        </div>
-      </form>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="boulder-grado">Grado</Label>
+            <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="boulder-vencimiento">Vencimiento (opcional)</Label>
+            <Input
+              id="boulder-vencimiento"
+              type="date"
+              value={fechaVencimiento}
+              onChange={(event) => setFechaVencimiento(event.target.value)}
+            />
+          </div>
+
+          <section className="flex flex-col gap-3">
+            <div>
+              <h2 className="text-subtitle">Marcadores</h2>
+              <p className="mt-1 text-caption text-muted-foreground">
+                Elegí un tipo y tocá la foto para agregar un marcador. Arrastralos,
+                redimensionalos o borralos.
+              </p>
+            </div>
+
+            <SelectorTipoMarcador valor={tipoActivo} onCambiar={setTipoActivo} />
+            <LeyendaMarcadores />
+
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={eliminarMarcador}
+                disabled={seleccionado === null}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Eliminar
+              </Button>
+            </div>
+
+            <EditorMarcadores
+              imagenUrl={fotoSeleccionada.url}
+              marcadores={marcadores}
+              seleccionado={seleccionado}
+              onSeleccionar={setSeleccionado}
+              onCambiar={cambiarMarcador}
+              onAgregar={agregarMarcador}
+            />
+          </section>
+
+          <div className="flex gap-2">
+            <Button type="submit" disabled={guardarBoulder.isPending}>
+              {guardarBoulder.isPending ? 'Guardando…' : 'Guardar boulder'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void navigate(volver);
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <DialogoCambioFoto
+        open={fotoPendiente !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto) {
+            setFotoPendiente(null);
+          }
+        }}
+        onDecidir={decidirCambioFoto}
+      />
     </Page>
   );
 }

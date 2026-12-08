@@ -1,17 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { AlumnoLayout } from '@/components/layout/AlumnoLayout';
 import { ProfeLayout } from '@/components/layout/ProfeLayout';
 import { useSesion } from '@/features/auth/useSesion';
 import { MuroAlumnoPage } from '@/features/alumno/pages/MuroAlumnoPage';
 import { MurosAlumnoPage } from '@/features/alumno/pages/MurosAlumnoPage';
-import { MuroDetallePage } from './pages/MuroDetallePage';
-import { MurosListPage } from './pages/MurosListPage';
-
-const BoulderListPage = lazy(async () => {
-  const modulo = await import('./pages/BoulderListPage');
-  return { default: modulo.BoulderListPage };
-});
 
 const FotoBouldersAlumnoPage = lazy(async () => {
   const modulo = await import('@/features/alumno/pages/FotoBouldersAlumnoPage');
@@ -41,22 +34,35 @@ export function MurosLayout() {
 export function MurosIndexRoute() {
   const { usuario } = useSesion();
 
-  return usuario?.rol === 'profe' ? <MurosListPage /> : <MurosAlumnoPage />;
+  if (usuario?.rol === 'profe') {
+    return <Navigate to="/boulders" replace />;
+  }
+
+  return <MurosAlumnoPage />;
 }
 
 export function MuroDetalleRoute() {
   const { usuario } = useSesion();
+  const { muroId } = useParams<{ muroId: string }>();
 
-  return usuario?.rol === 'profe' ? <MuroDetallePage /> : <MuroAlumnoPage />;
+  if (usuario?.rol === 'profe') {
+    return <Navigate to={`/boulders/muros/${muroId ?? ''}`} replace />;
+  }
+
+  return <MuroAlumnoPage />;
 }
 
 export function FotoBouldersRoute() {
   const { usuario } = useSesion();
-  const esProfe = usuario?.rol === 'profe';
+  const { muroId } = useParams<{ muroId: string }>();
+
+  if (usuario?.rol === 'profe') {
+    return <Navigate to={`/boulders/muros/${muroId ?? ''}`} replace />;
+  }
 
   return (
     <Suspense fallback={<PaginaCargando />}>
-      {esProfe ? <BoulderListPage /> : <FotoBouldersAlumnoPage />}
+      <FotoBouldersAlumnoPage />
     </Suspense>
   );
 }

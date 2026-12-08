@@ -128,8 +128,6 @@ export function BouldersGlobalList({ onNuevoBoulder }: BouldersGlobalListProps) 
               <li key={boulder.id}>
                 <BoulderCard
                   boulder={boulder}
-                  muroId={boulder.muroId}
-                  fotoId={boulder.muroFotoId}
                   thumbUrl={boulder.thumbUrl}
                   fotoOrden={boulder.fotoOrden}
                   muroNombre={boulder.muroNombre}

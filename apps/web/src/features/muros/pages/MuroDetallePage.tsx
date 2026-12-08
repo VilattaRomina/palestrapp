@@ -1,15 +1,24 @@
-import { Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { pluralizar } from '@/lib/plural';
+import { toastError, toastExito } from '@/lib/toast';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { FotoUploader } from '../components/FotoUploader';
 import { MuroForm } from '../components/MuroForm';
 import { PageHeader } from '../components/PageHeader';
-import { useDarDeBajaMuro, useFotos, useMuro } from '../hooks/useMuros';
+import { useBouldersListado } from '../hooks/useBoulders';
+import {
+  useDarDeBajaMuro,
+  useEliminarFoto,
+  useFotos,
+  useMuro,
+} from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
 
 export function MuroDetallePage() {
@@ -17,12 +26,35 @@ export function MuroDetallePage() {
   const navigate = useNavigate();
   const muroQuery = useMuro(muroId);
   const fotosQuery = useFotos(muroId);
+  const listadoQuery = useBouldersListado();
   const darDeBaja = useDarDeBajaMuro();
+  const eliminarFoto = useEliminarFoto();
   const [editando, setEditando] = useState(false);
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
+  const [fotoAEliminar, setFotoAEliminar] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   const muro = muroQuery.data;
+  const fotos = fotosQuery.data ?? [];
+  const boulders = useMemo(() => listadoQuery.data ?? [], [listadoQuery.data]);
+  const conteoListo = listadoQuery.isSuccess;
+
+  const conteoPorFoto = useMemo(() => {
+    const conteos = new Map<string, number>();
+
+    for (const boulder of boulders) {
+      conteos.set(boulder.muroFotoId, (conteos.get(boulder.muroFotoId) ?? 0) + 1);
+    }
+
+    return conteos;
+  }, [boulders]);
+
+  const totalBoulders = useMemo(
+    () => boulders.filter((boulder) => boulder.muroId === muroId).length,
+    [boulders, muroId],
+  );
+
+  const bouldersFotoEliminar = fotoAEliminar ? (conteoPorFoto.get(fotoAEliminar) ?? 0) : 0;
 
   async function confirmarBaja() {
     if (!muro) {
@@ -33,16 +65,35 @@ export function MuroDetallePage() {
 
     try {
       await darDeBaja.mutateAsync(muro.id);
-      await navigate('/muros');
+      toastExito('Muro dado de baja');
+      await navigate('/boulders/muros');
     } catch (error) {
       setErrorAccion(mensajeError(error));
+      toastError(error, 'No se pudo dar de baja el muro');
+    }
+  }
+
+  async function confirmarEliminarFoto() {
+    if (!muro || !fotoAEliminar) {
+      return;
+    }
+
+    setErrorAccion(null);
+
+    try {
+      await eliminarFoto.mutateAsync({ id: fotoAEliminar, muroId: muro.id });
+      setFotoAEliminar(null);
+      toastExito('Foto eliminada');
+    } catch (error) {
+      setErrorAccion(mensajeError(error));
+      toastError(error, 'No se pudo eliminar la foto');
     }
   }
 
   if (muroQuery.isPending) {
     return (
       <Page>
-        <PageHeader title="Muro" backTo="/muros" />
+        <PageHeader title="Muro" backTo="/boulders/muros" />
         <p className="text-body text-muted-foreground">Cargando muro…</p>
       </Page>
     );
@@ -51,7 +102,7 @@ export function MuroDetallePage() {
   if (muroQuery.isError) {
     return (
       <Page>
-        <PageHeader title="Muro" backTo="/muros" />
+        <PageHeader title="Muro" backTo="/boulders/muros" />
         <ErrorBanner message={mensajeError(muroQuery.error)} />
       </Page>
     );
@@ -60,13 +111,13 @@ export function MuroDetallePage() {
   if (!muro) {
     return (
       <Page>
-        <PageHeader title="Muro" backTo="/muros" />
+        <PageHeader title="Muro" backTo="/boulders/muros" />
         <EmptyState
           title="Muro no encontrado"
           description="Puede haberse dado de baja o el enlace no es válido."
           action={
             <Button asChild>
-              <Link to="/muros">Volver a muros</Link>
+              <Link to="/boulders/muros">Volver a muros</Link>
             </Button>
           }
         />
@@ -74,14 +125,12 @@ export function MuroDetallePage() {
     );
   }
 
-  const fotos = fotosQuery.data ?? [];
-
   return (
     <Page>
       <PageHeader
         title={muro.nombre}
         subtitle={muro.descripcion}
-        backTo="/muros"
+        backTo="/boulders/muros"
         actions={
           <Badge variant={muro.activo ? 'filled' : 'outline'}>
             {muro.activo ? 'Activo' : 'Dado de baja'}
@@ -90,6 +139,10 @@ export function MuroDetallePage() {
       />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
+
+      {listadoQuery.isError ? (
+        <ErrorBanner message="No se pudieron contar los boulders del muro. Reintentá para eliminar fotos o dar de baja." />
+      ) : null}
 
       {editando ? (
         <MuroForm
@@ -105,7 +158,12 @@ export function MuroDetallePage() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-subtitle">Fotos</h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-subtitle">Fotos</h2>
+          <span className="text-caption text-muted-foreground">
+            {pluralizar(totalBoulders, 'boulder', 'boulders')}
+          </span>
+        </div>
 
         {fotosQuery.isPending ? (
           <p className="text-body text-muted-foreground">Cargando fotos…</p>
@@ -122,11 +180,13 @@ export function MuroDetallePage() {
 
         {fotos.length > 0 ? (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {fotos.map((foto) => (
-              <li key={foto.id}>
-                <Link
-                  to={`/muros/${muro.id}/fotos/${foto.id}`}
-                  className="flex flex-col overflow-hidden rounded-card border border-border bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+            {fotos.map((foto) => {
+              const cantidad = conteoPorFoto.get(foto.id) ?? 0;
+
+              return (
+                <li
+                  key={foto.id}
+                  className="flex flex-col overflow-hidden rounded-card border border-border bg-surface"
                 >
                   <img
                     src={foto.thumbUrl}
@@ -134,13 +194,28 @@ export function MuroDetallePage() {
                     className="aspect-[4/3] w-full object-cover"
                     loading="lazy"
                   />
-                  <span className="flex min-h-touch items-center justify-between px-3 text-label">
-                    Foto {foto.orden + 1}
-                    <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-label">Foto {foto.orden + 1}</p>
+                      <p className="text-caption text-muted-foreground">
+                        {pluralizar(cantidad, 'boulder', 'boulders')}
+                      </p>
+                    </div>
+                    {muro.activo ? (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={`Eliminar foto ${foto.orden + 1}`}
+                        disabled={!conteoListo}
+                        onClick={() => setFotoAEliminar(foto.id)}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
 
@@ -148,34 +223,60 @@ export function MuroDetallePage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        {confirmandoBaja ? (
-          <div className="flex flex-col gap-3 rounded-card border-2 border-foreground p-4">
-            <div>
-              <p className="text-subtitle">Dar de baja “{muro.nombre}”</p>
-              <p className="mt-1 text-body text-muted-foreground">
-                Deja de aparecer en el listado. Sus fotos y boulders se conservan.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                disabled={darDeBaja.isPending}
-                onClick={() => {
-                  void confirmarBaja();
-                }}
-              >
-                {darDeBaja.isPending ? 'Dando de baja…' : 'Dar de baja'}
-              </Button>
-              <Button variant="outline" onClick={() => setConfirmandoBaja(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </div>
-        ) : muro.activo ? (
-          <Button variant="outline" onClick={() => setConfirmandoBaja(true)}>
+        {muro.activo ? (
+          <Button
+            variant="outline"
+            disabled={!conteoListo}
+            onClick={() => setConfirmandoBaja(true)}
+          >
             Dar de baja
           </Button>
         ) : null}
       </section>
+
+      <ConfirmacionDialog
+        open={confirmandoBaja}
+        onOpenChange={setConfirmandoBaja}
+        titulo={`¿Dar de baja “${muro.nombre}”?`}
+        descripcion={
+          totalBoulders > 0
+            ? `Este muro tiene ${pluralizar(
+                totalBoulders,
+                'boulder',
+                'boulders',
+              )}. Si lo das de baja, dejan de verse en la app. Sus fotos y marcadores se conservan.`
+            : 'Deja de aparecer en el listado. Sus fotos se conservan.'
+        }
+        textoConfirmar="Dar de baja"
+        pendiente={darDeBaja.isPending}
+        confirmar={() => {
+          void confirmarBaja();
+        }}
+      />
+
+      <ConfirmacionDialog
+        open={fotoAEliminar !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto) {
+            setFotoAEliminar(null);
+          }
+        }}
+        titulo="¿Eliminar esta foto?"
+        descripcion={
+          bouldersFotoEliminar > 0
+            ? `Esta foto tiene ${pluralizar(
+                bouldersFotoEliminar,
+                'boulder',
+                'boulders',
+              )}. Si la eliminás, también se eliminan esos boulders y sus marcadores. No se puede deshacer.`
+            : 'Se elimina la foto y no se puede recuperar.'
+        }
+        textoConfirmar="Eliminar"
+        pendiente={eliminarFoto.isPending}
+        confirmar={() => {
+          void confirmarEliminarFoto();
+        }}
+      />
     </Page>
   );
 }

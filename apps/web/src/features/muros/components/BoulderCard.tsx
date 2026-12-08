@@ -17,8 +17,6 @@ interface BoulderCardData {
 
 interface BoulderCardProps {
   boulder: BoulderCardData;
-  muroId: string;
-  fotoId: string;
   thumbUrl: string;
   fotoOrden: number;
   hoy: string;
@@ -34,8 +32,6 @@ const ETIQUETA_ESTADO = {
 
 export function BoulderCard({
   boulder,
-  muroId,
-  fotoId,
   thumbUrl,
   fotoOrden,
   hoy,
@@ -46,7 +42,7 @@ export function BoulderCard({
 
   return (
     <Link
-      to={`/muros/${muroId}/fotos/${fotoId}/boulder/${boulder.id}`}
+      to={`/boulders/${boulder.id}`}
       className={cn(
         'flex items-center gap-3 rounded-card border border-border p-2 pr-3 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
         estado === 'oculto' && 'opacity-70',

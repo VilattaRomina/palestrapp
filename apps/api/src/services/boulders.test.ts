@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { UserClient } from '../lib/supabase';
 import {
   eliminarBoulder,
+  getBoulder,
   getBoulders,
   getBouldersListado,
   guardarBoulder,
@@ -79,6 +80,7 @@ describe('getBouldersListado', () => {
         id: fotoId,
         muro_id: muroId,
         orden: 2,
+        path: 'muros/foto.webp',
         thumb_path: 'muros/foto-thumb.jpg',
         muro: { id: muroId, nombre: 'Muro principal' },
       },
@@ -123,6 +125,64 @@ describe('getBouldersListado', () => {
     const client = { from } as unknown as UserClient;
 
     await expect(getBouldersListado(client)).resolves.toEqual([]);
+  });
+});
+
+describe('getBoulder', () => {
+  const row = {
+    ...boulder,
+    muro_foto: {
+      id: fotoId,
+      muro_id: muroId,
+      orden: 1,
+      path: 'muros/foto.webp',
+      thumb_path: 'muros/foto-thumb.webp',
+      muro: { id: muroId, nombre: 'Muro principal' },
+    },
+    boulder_marcador: [marcador],
+  };
+
+  it('devuelve el boulder con foto, muro y marcadores', async () => {
+    const returns = vi.fn().mockResolvedValue({ data: [row], error: null });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            limit: () => ({ returns }),
+          }),
+        }),
+      }),
+    }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getBoulder(client, boulderId);
+
+    expect(resultado).toMatchObject({
+      id: boulderId,
+      muroId,
+      muroNombre: 'Muro principal',
+      path: 'muros/foto.webp',
+    });
+    expect(resultado.marcadores).toHaveLength(1);
+  });
+
+  it('devuelve BOULDER_NO_ENCONTRADO si no existe', async () => {
+    const returns = vi.fn().mockResolvedValue({ data: [], error: null });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            limit: () => ({ returns }),
+          }),
+        }),
+      }),
+    }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(getBoulder(client, boulderId)).rejects.toMatchObject({
+      status: 404,
+      code: 'BOULDER_NO_ENCONTRADO',
+    });
   });
 });
 

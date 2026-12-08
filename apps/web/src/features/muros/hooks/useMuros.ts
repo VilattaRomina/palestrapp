@@ -6,6 +6,7 @@ export const murosQueryKey = ['muros'] as const;
 export const murosResumenQueryKey = ['muros', 'resumen'] as const;
 export const muroQueryKey = (id: string) => ['muros', id] as const;
 export const fotosQueryKey = (muroId: string) => ['muros', muroId, 'fotos'] as const;
+export const fotosGaleriaQueryKey = ['muros', 'fotos'] as const;
 
 export function useMuros() {
   return useQuery({
@@ -34,6 +35,13 @@ export function useFotos(muroId: string | undefined) {
     queryKey: fotosQueryKey(muroId ?? 'nuevo'),
     queryFn: () => murosService.getFotos(muroId ?? ''),
     enabled: Boolean(muroId),
+  });
+}
+
+export function useFotosGaleria() {
+  return useQuery({
+    queryKey: fotosGaleriaQueryKey,
+    queryFn: murosService.getFotosGaleria,
   });
 }
 
@@ -71,7 +79,8 @@ export function useEliminarFoto() {
       void queryClient.invalidateQueries({ queryKey: fotosQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: muroQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
-      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
+      void queryClient.invalidateQueries({ queryKey: fotosGaleriaQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['boulders'] });
     },
   });
 }
@@ -86,7 +95,8 @@ export function useSubirFoto() {
       void queryClient.invalidateQueries({ queryKey: fotosQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: muroQueryKey(variables.muroId) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
-      void queryClient.invalidateQueries({ queryKey: ['boulders', 'listado'] });
+      void queryClient.invalidateQueries({ queryKey: fotosGaleriaQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['boulders'] });
     },
   });
 }

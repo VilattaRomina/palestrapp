@@ -25,6 +25,7 @@ import type {
   MarcadorDto,
   MuroDto,
   MuroFotoDto,
+  MuroFotoGaleriaDto,
   PagoDto,
   RutinaDto,
   RutinaEjercicioDto,
@@ -176,6 +177,23 @@ export function toMuroFotoDto(row: MuroFotoRow): MuroFotoDto {
   };
 }
 
+export interface MuroFotoGaleriaJoinRow extends MuroFotoRow {
+  muro: { id: string; nombre: string; activo: boolean } | null;
+}
+
+export function toMuroFotoGaleriaDto(
+  row: MuroFotoGaleriaJoinRow,
+): MuroFotoGaleriaDto | null {
+  if (!row.muro) {
+    return null;
+  }
+
+  return {
+    ...toMuroFotoDto(row),
+    muroNombre: row.muro.nombre,
+  };
+}
+
 export function toMarcadorDto(row: BoulderMarcadorRow): MarcadorDto {
   return {
     id: row.id,
@@ -211,6 +229,7 @@ export interface BoulderListadoJoinRow extends BoulderRow {
     id: string;
     muro_id: string;
     orden: number;
+    path: string;
     thumb_path: string;
     muro: { id: string; nombre: string } | null;
   } | null;
@@ -229,6 +248,7 @@ export function toBoulderListadoDto(row: BoulderListadoJoinRow): BoulderListadoD
     muroId: foto.muro_id,
     muroNombre: foto.muro.nombre,
     fotoOrden: foto.orden,
+    path: foto.path,
     thumbPath: foto.thumb_path,
     marcadores: row.boulder_marcador.map(toMarcadorDto),
   };

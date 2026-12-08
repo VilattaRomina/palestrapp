@@ -144,6 +144,10 @@ export const muroFotoSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
+export const muroFotoGaleriaSchema = muroFotoSchema.extend({
+  muroNombre: z.string(),
+});
+
 export const marcadorSchema = z.object({
   id: z.uuid(),
   boulderId: z.uuid(),
@@ -174,11 +178,13 @@ export const boulderListadoSchema = boulderConMarcadoresSchema.extend({
   muroId: z.uuid(),
   muroNombre: z.string(),
   fotoOrden: z.number().int(),
+  path: z.string(),
   thumbPath: z.string(),
 });
 
 export const murosSchema = z.array(muroSchema);
 export const murosResumenSchema = z.array(muroResumenSchema);
 export const muroFotosSchema = z.array(muroFotoSchema);
+export const muroFotosGaleriaSchema = z.array(muroFotoGaleriaSchema);
 export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);
 export const bouldersListadoSchema = z.array(boulderListadoSchema);

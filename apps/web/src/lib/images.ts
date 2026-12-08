@@ -9,7 +9,7 @@ interface OpcionesCompresion {
 }
 
 const FULL: OpcionesCompresion = { maxDimension: 1600, quality: 0.82 };
-const THUMB: OpcionesCompresion = { maxDimension: 480, quality: 0.75 };
+const THUMB: OpcionesCompresion = { maxDimension: 400, quality: 0.75 };
 const EJERCICIO: OpcionesCompresion = { maxDimension: 1200, quality: 0.82 };
 
 export function escalarDimensiones(

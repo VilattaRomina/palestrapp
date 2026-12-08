@@ -10,6 +10,9 @@ import type { UserClient } from '../lib/supabase';
 import type { GuardarBoulderRequest } from '../schemas/boulders';
 import type { BoulderConMarcadoresDto, BoulderDto, BoulderListadoDto } from '../types';
 
+const SELECCION_LISTADO =
+  'id, muro_foto_id, nombre, grado, activo, visible, fecha_vencimiento, created_at, updated_at, muro_foto!inner(id, muro_id, orden, path, thumb_path, muro!inner(id, nombre, activo)), boulder_marcador(id, boulder_id, tipo, x, y, rx, ry, created_at, updated_at)';
+
 const mensajesError: Record<string, string> = {
   FORBIDDEN: 'No tenés permiso para modificar boulders',
   MURO_NO_ENCONTRADO: 'No se encontró el muro o está dado de baja',
@@ -87,9 +90,7 @@ export async function getBoulders(
 export async function getBouldersListado(client: UserClient): Promise<BoulderListadoDto[]> {
   const { data, error } = await client
     .from('boulder')
-    .select(
-      'id, muro_foto_id, nombre, grado, activo, visible, fecha_vencimiento, created_at, updated_at, muro_foto!inner(id, muro_id, orden, thumb_path, muro!inner(id, nombre, activo)), boulder_marcador(id, boulder_id, tipo, x, y, rx, ry, created_at, updated_at)',
-    )
+    .select(SELECCION_LISTADO)
     .eq('activo', true)
     .eq('muro_foto.muro.activo', true)
     .order('created_at', { ascending: false })
@@ -102,6 +103,29 @@ export async function getBouldersListado(client: UserClient): Promise<BoulderLis
   return data
     .map((row) => toBoulderListadoDto(row))
     .filter((boulder): boulder is BoulderListadoDto => boulder !== null);
+}
+
+export async function getBoulder(client: UserClient, id: string): Promise<BoulderListadoDto> {
+  const { data, error } = await client
+    .from('boulder')
+    .select(SELECCION_LISTADO)
+    .eq('id', id)
+    .eq('activo', true)
+    .limit(1)
+    .returns<BoulderListadoJoinRow[]>();
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo cargar el boulder');
+  }
+
+  const row = data[0];
+  const boulder = row ? toBoulderListadoDto(row) : null;
+
+  if (!boulder) {
+    throw new ApiError(404, 'BOULDER_NO_ENCONTRADO', 'No se encontró el boulder');
+  }
+
+  return boulder;
 }
 
 export async function guardarBoulder(

@@ -6,40 +6,30 @@ import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatoFecha, hoyIso } from '@/lib/fecha';
+import { toastError, toastExito } from '@/lib/toast';
 import { BoulderCanvas } from '../components/BoulderCanvas';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
 import {
-  useBoulders,
+  useBoulder,
   useCambiarVisibilidadBoulder,
   useEliminarBoulder,
 } from '../hooks/useBoulders';
-import { useFotos } from '../hooks/useMuros';
 import { estadoBoulder } from '../lib/boulders';
 import { mensajeError } from '../lib/errores';
 
 export function BoulderDetallePage() {
-  const { muroId, fotoId, boulderId } = useParams<{
-    muroId: string;
-    fotoId: string;
-    boulderId: string;
-  }>();
+  const { boulderId } = useParams<{ boulderId: string }>();
   const navigate = useNavigate();
-  const muroIdSeguro = muroId ?? '';
-  const fotoIdSeguro = fotoId ?? '';
-  const boulderIdSeguro = boulderId ?? '';
-  const fotosQuery = useFotos(muroId);
-  const bouldersQuery = useBoulders(fotoId);
+  const boulderQuery = useBoulder(boulderId);
   const cambiarVisibilidad = useCambiarVisibilidadBoulder();
   const eliminarBoulder = useEliminarBoulder();
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
-  const volver = `/muros/${muroIdSeguro}/fotos/${fotoIdSeguro}`;
-  const foto = fotosQuery.data?.find((item) => item.id === fotoIdSeguro);
-  const boulder = bouldersQuery.data?.find((item) => item.id === boulderIdSeguro);
+  const boulder = boulderQuery.data;
   const hoy = hoyIso();
 
   async function alternarVisibilidad() {
@@ -53,10 +43,12 @@ export function BoulderDetallePage() {
       await cambiarVisibilidad.mutateAsync({
         id: boulder.id,
         visible: !boulder.visible,
-        muroFotoId: fotoIdSeguro,
+        muroFotoId: boulder.muroFotoId,
       });
+      toastExito(boulder.visible ? 'Boulder oculto' : 'Boulder visible');
     } catch (error) {
       setErrorAccion(mensajeError(error));
+      toastError(error, 'No se pudo cambiar la visibilidad del boulder');
     }
   }
 
@@ -68,50 +60,43 @@ export function BoulderDetallePage() {
     setErrorAccion(null);
 
     try {
-      await eliminarBoulder.mutateAsync({ id: boulder.id, muroFotoId: fotoIdSeguro });
-      void navigate(volver);
+      await eliminarBoulder.mutateAsync({ id: boulder.id, muroFotoId: boulder.muroFotoId });
+      toastExito('Boulder eliminado');
+      void navigate('/boulders');
     } catch (error) {
       setErrorAccion(mensajeError(error));
+      toastError(error, 'No se pudo eliminar el boulder');
     }
   }
 
-  if (fotosQuery.isPending || bouldersQuery.isPending) {
+  if (boulderQuery.isPending) {
     return (
       <Page>
-        <PageHeader title="Boulder" backTo={volver} />
+        <PageHeader title="Boulder" backTo="/boulders" />
         <p className="text-body text-muted-foreground">Cargando boulder…</p>
       </Page>
     );
   }
 
-  if (fotosQuery.isError) {
+  if (boulderQuery.isError) {
     return (
       <Page>
-        <PageHeader title="Boulder" backTo={volver} />
-        <ErrorBanner message={mensajeError(fotosQuery.error)} />
+        <PageHeader title="Boulder" backTo="/boulders" />
+        <ErrorBanner message={mensajeError(boulderQuery.error)} />
       </Page>
     );
   }
 
-  if (bouldersQuery.isError) {
+  if (!boulder) {
     return (
       <Page>
-        <PageHeader title="Boulder" backTo={volver} />
-        <ErrorBanner message={mensajeError(bouldersQuery.error)} />
-      </Page>
-    );
-  }
-
-  if (!foto || !boulder) {
-    return (
-      <Page>
-        <PageHeader title="Boulder" backTo={volver} />
+        <PageHeader title="Boulder" backTo="/boulders" />
         <EmptyState
           title="Boulder no encontrado"
           description="Puede haberse eliminado o el enlace no es válido."
           action={
             <Button asChild>
-              <Link to={volver}>Volver a la foto</Link>
+              <Link to="/boulders">Volver a boulders</Link>
             </Button>
           }
         />
@@ -125,8 +110,8 @@ export function BoulderDetallePage() {
     <Page>
       <PageHeader
         title={boulder.nombre}
-        subtitle={`Foto ${foto.orden + 1}`}
-        backTo={volver}
+        subtitle={`${boulder.muroNombre} · Foto ${boulder.fotoOrden + 1}`}
+        backTo="/boulders"
       />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
@@ -146,13 +131,13 @@ export function BoulderDetallePage() {
         ) : null}
       </div>
 
-      <BoulderCanvas imagenUrl={foto.url} marcadores={boulder.marcadores} />
+      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} />
 
       <LeyendaMarcadores />
 
       <div className="flex flex-wrap gap-2">
         <Button asChild>
-          <Link to={`${volver}/boulder/${boulder.id}/editar`}>
+          <Link to={`/boulders/${boulder.id}/editar`}>
             <Pencil className="size-4" aria-hidden="true" />
             Editar
           </Link>

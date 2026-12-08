@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { apiRequest, apiRequestVoid } from './api/client';
 import {
+  boulderListadoSchema,
   boulderSchema,
   bouldersConMarcadoresSchema,
   bouldersListadoSchema,
@@ -38,6 +39,7 @@ function toBoulderListado(dto: BoulderListadoResponse): BoulderListado {
     muroId: dto.muroId,
     muroNombre: dto.muroNombre,
     fotoOrden: dto.fotoOrden,
+    url: urlPublicaMuro(dto.path),
     thumbUrl: urlPublicaMuro(dto.thumbPath),
   };
 }
@@ -59,6 +61,12 @@ export async function getBouldersListado(): Promise<BoulderListado[]> {
   const boulders = await apiRequest('/boulders/listado', bouldersListadoSchema);
 
   return boulders.map(toBoulderListado);
+}
+
+export async function getBoulder(id: string): Promise<BoulderListado> {
+  const boulder = await apiRequest(`/boulders/${id}`, boulderListadoSchema);
+
+  return toBoulderListado(boulder);
 }
 
 export async function guardarBoulder(input: GuardarBoulderInput): Promise<Boulder> {

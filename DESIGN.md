@@ -49,6 +49,8 @@ Radios: 10 px en campos y botones, 14 px en tarjetas, 999 px en chips e insignia
 
 Navegación inferior de cuatro ítems con ícono de trazo y etiqueta; el activo va en negrita y color `--foreground`. Botón primario relleno, secundario con borde, ambos de 50 px de alto. Tarjetas con `--surface` y borde. Listas con separadores de 1 px.
 
+**Boulders** es la pestaña principal del profe. El listado usa tarjetas con miniatura de foto, nombre, grado, estado y muro; los filtros van en chips y la paginación es "Mostrar más". La gestión de muros y fotos es una pantalla secundaria, más utilitaria: filas con portada chica y cantidad de boulders, y acciones destructivas siempre acompañadas de un diálogo que dice cuántos boulders se ven afectados.
+
 ## Marcadores del editor de boulders
 
 Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse con relleno semitransparente (`--marcador-mano-fill-opacity`) y borde opaco; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 3 px y contorno oscuro de 7 px para que se lean sobre cualquier foto. La opacidad de la mano se aplica igual en el editor, las miniaturas, el detalle y la leyenda, para que la presa se siga viendo debajo. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.

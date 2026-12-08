@@ -8,6 +8,7 @@ import {
   darDeBajaMuro,
   eliminarFoto,
   getFotos,
+  getFotosGaleria,
   getMuro,
   getMuros,
   getMurosResumen,
@@ -170,6 +171,33 @@ describe('getFotos', () => {
 
     expect(eq).toHaveBeenCalledWith('muro_id', muroId);
     expect(resultado[0]).toMatchObject({ id: fotoId, path: foto.path });
+  });
+});
+
+describe('getFotosGaleria', () => {
+  it('devuelve las fotos activas con el nombre del muro', async () => {
+    const row = {
+      ...foto,
+      muro: { id: muroId, nombre: 'Muro principal', activo: true },
+    };
+    const returns = vi.fn().mockResolvedValue({ data: [row], error: null });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          order: () => ({ order: () => ({ returns }) }),
+        }),
+      }),
+    }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getFotosGaleria(client);
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({
+      id: fotoId,
+      muroId,
+      muroNombre: 'Muro principal',
+    });
   });
 });
 

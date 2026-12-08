@@ -10,6 +10,7 @@ import {
 } from '../schemas/boulders';
 import {
   eliminarBoulder,
+  getBoulder,
   getBoulders,
   getBouldersListado,
   guardarBoulder,
@@ -24,6 +25,13 @@ export function bouldersRoutes() {
     const boulders = await getBouldersListado(getUserClient(c));
 
     return c.json(boulders);
+  });
+
+  app.get('/:id', requireRole('profe', 'alumno'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const boulder = await getBoulder(getUserClient(c), id);
+
+    return c.json(boulder);
   });
 
   app.get('/', requireRole('profe', 'alumno'), async (c) => {

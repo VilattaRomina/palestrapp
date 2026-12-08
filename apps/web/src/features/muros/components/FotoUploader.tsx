@@ -1,5 +1,6 @@
 import { ImagePlus } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
+import { toastError, toastExito } from '@/lib/toast';
 import { useSubirFoto } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
 import { ErrorBanner } from './ErrorBanner';
@@ -25,8 +26,10 @@ export function FotoUploader({ muroId }: FotoUploaderProps) {
     for (const archivo of archivos) {
       try {
         await subirFoto.mutateAsync({ muroId, archivo });
+        toastExito('Foto agregada');
       } catch (error) {
         setErrorAccion(mensajeError(error));
+        toastError(error, 'No se pudo agregar la foto');
         break;
       }
     }

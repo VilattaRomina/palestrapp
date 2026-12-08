@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { toastError, toastExito } from '@/lib/toast';
 import { crearMuroSchema } from '@/services/muroSchemas';
 import type { CrearMuroInput, GuardarMuroInput, Muro } from '@/services/types';
 import { useGuardarMuro } from '../hooks/useMuros';
@@ -38,9 +39,11 @@ export function MuroForm({ muro, onGuardado, onCancelar }: MuroFormProps) {
     try {
       const payload: GuardarMuroInput = muro ? { id: muro.id, ...input } : input;
       const guardado = await guardarMuro.mutateAsync(payload);
+      toastExito(muro ? 'Muro actualizado' : 'Muro creado');
       onGuardado(guardado);
     } catch (error) {
       setErrorAccion(mensajeError(error));
+      toastError(error, muro ? 'No se pudo actualizar el muro' : 'No se pudo crear el muro');
     }
   });
 

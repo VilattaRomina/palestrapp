@@ -172,6 +172,10 @@ export interface MuroFotoDto {
   updatedAt: string;
 }
 
+export interface MuroFotoGaleriaDto extends MuroFotoDto {
+  muroNombre: string;
+}
+
 export interface MarcadorDto {
   id: string;
   boulderId: string;
@@ -202,5 +206,6 @@ export interface BoulderListadoDto extends BoulderConMarcadoresDto {
   muroId: string;
   muroNombre: string;
   fotoOrden: number;
+  path: string;
   thumbPath: string;
 }
