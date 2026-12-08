@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarBoulderSchema } from '@/services/muroSchemas';
-import type { MarcadorInput, MuroFotoGaleria, TipoMarcador } from '@/services/types';
+import type { MuroFotoGaleria } from '@/services/types';
+import { BarraHerramientasMarcador } from '../components/BarraHerramientasMarcador';
 import { DialogoCambioFoto } from '../components/DialogoCambioFoto';
 import { EditorMarcadores } from '../components/EditorMarcadores';
 import { EmptyState } from '../components/EmptyState';
@@ -17,8 +18,8 @@ import { GradoSelect } from '../components/GradoSelect';
 import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
 import { SelectorFoto } from '../components/SelectorFoto';
-import { SelectorTipoMarcador } from '../components/SelectorTipoMarcador';
 import { useBoulder, useGuardarBoulder } from '../hooks/useBoulders';
+import { useEditorMarcadores } from '../hooks/useEditorMarcadores';
 import { useFotosGaleria } from '../hooks/useMuros';
 import {
   evaluarCambioFoto,
@@ -26,7 +27,6 @@ import {
   type DecisionCambioFoto,
 } from '../lib/cambioFoto';
 import { mensajeError } from '../lib/errores';
-import { crearMarcador } from '../lib/marcadores';
 import { fotoUnica } from '../lib/selectorFoto';
 
 export function EditorBoulderPage() {
@@ -38,6 +38,18 @@ export function EditorBoulderPage() {
   const fotosQuery = useFotosGaleria();
   const guardarBoulder = useGuardarBoulder();
   const boulder = esNueva ? undefined : boulderQuery.data;
+  const {
+    herramienta,
+    seleccionado,
+    marcadores,
+    puedeEliminar,
+    cargar,
+    elegirHerramienta,
+    tocar,
+    mover,
+    eliminarSeleccionado,
+    reemplazarMarcadores,
+  } = useEditorMarcadores();
 
   const [fotoSeleccionada, setFotoSeleccionada] = useState<MuroFotoGaleria | null>(null);
   const [mostrandoSelector, setMostrandoSelector] = useState(esNueva);
@@ -45,9 +57,7 @@ export function EditorBoulderPage() {
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState<Grado>('6a');
   const [fechaVencimiento, setFechaVencimiento] = useState('');
-  const [marcadores, setMarcadores] = useState<MarcadorInput[]>([]);
-  const [seleccionado, setSeleccionado] = useState<number | null>(null);
-  const [tipoActivo, setTipoActivo] = useState<TipoMarcador>('salida');
+  const [ocultandoMarcadores, setOcultandoMarcadores] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cargadoRef = useRef<string | null>(null);
   const preseleccionHechaRef = useRef(false);
@@ -89,7 +99,7 @@ export function EditorBoulderPage() {
     setNombre(boulder.nombre);
     setGrado(boulder.grado);
     setFechaVencimiento(boulder.fechaVencimiento ?? '');
-    setMarcadores(
+    cargar(
       boulder.marcadores.map((marcador) => ({
         tipo: marcador.tipo,
         x: marcador.x,
@@ -100,31 +110,9 @@ export function EditorBoulderPage() {
     );
     setFotoSeleccionada(fotoActual);
     setMostrandoSelector(false);
-    setSeleccionado(null);
     setError(null);
     cargadoRef.current = boulder.id;
-  }, [boulder, esNueva]);
-
-  function agregarMarcador(x: number, y: number) {
-    const indice = marcadores.length;
-    setMarcadores((actuales) => [...actuales, crearMarcador(tipoActivo, x, y)]);
-    setSeleccionado(indice);
-  }
-
-  function eliminarMarcador() {
-    if (seleccionado === null) {
-      return;
-    }
-
-    setMarcadores((actuales) => actuales.filter((_, indice) => indice !== seleccionado));
-    setSeleccionado(null);
-  }
-
-  function cambiarMarcador(indice: number, marcador: MarcadorInput) {
-    setMarcadores((actuales) =>
-      actuales.map((actual, posicion) => (posicion === indice ? marcador : actual)),
-    );
-  }
+  }, [boulder, esNueva, cargar]);
 
   function alElegirFoto(foto: MuroFotoGaleria) {
     const estadoCambio = evaluarCambioFoto({
@@ -152,8 +140,7 @@ export function EditorBoulderPage() {
       return;
     }
 
-    setMarcadores((actuales) => marcadoresTrasCambioFoto(actuales, decision));
-    setSeleccionado(null);
+    reemplazarMarcadores(marcadoresTrasCambioFoto(marcadores, decision));
     setFotoSeleccionada(fotoPendiente);
     setFotoPendiente(null);
     setMostrandoSelector(false);
@@ -322,20 +309,26 @@ export function EditorBoulderPage() {
             <div>
               <h2 className="text-subtitle">Marcadores</h2>
               <p className="mt-1 text-caption text-muted-foreground">
-                Elegí un tipo y tocá la foto para agregar un marcador. Arrastralos,
-                redimensionalos o borralos.
+                Arrastrá para mover, usá los tiradores para redimensionar y borrá el
+                marcador seleccionado.
               </p>
             </div>
 
-            <SelectorTipoMarcador valor={tipoActivo} onCambiar={setTipoActivo} />
+            <BarraHerramientasMarcador
+              herramienta={herramienta}
+              onElegirHerramienta={elegirHerramienta}
+              ocultandoMarcadores={ocultandoMarcadores}
+              onOcultarMarcadores={() => setOcultandoMarcadores(true)}
+              onMostrarMarcadores={() => setOcultandoMarcadores(false)}
+            />
             <LeyendaMarcadores />
 
             <div className="flex gap-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={eliminarMarcador}
-                disabled={seleccionado === null}
+                onClick={eliminarSeleccionado}
+                disabled={!puedeEliminar}
               >
                 <Trash2 className="size-4" aria-hidden="true" />
                 Eliminar
@@ -346,9 +339,11 @@ export function EditorBoulderPage() {
               imagenUrl={fotoSeleccionada.url}
               marcadores={marcadores}
               seleccionado={seleccionado}
-              onSeleccionar={setSeleccionado}
-              onCambiar={cambiarMarcador}
-              onAgregar={agregarMarcador}
+              herramienta={herramienta}
+              marcadoresVisibles={!ocultandoMarcadores}
+              onTocarVacio={(x, y) => tocar({ tipo: 'vacio', x, y })}
+              onTocarMarcador={(indice) => tocar({ tipo: 'marcador', indice })}
+              onCambiar={mover}
             />
           </section>
 

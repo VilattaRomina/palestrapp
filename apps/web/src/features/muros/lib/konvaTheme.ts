@@ -6,7 +6,12 @@ export interface ColoresMarcador {
   tipos: Record<TipoMarcador, string>;
   contorno: string;
   fondo: string;
-  manoFillOpacity: number;
+  grosorTrazo: number;
+  grosorHalo: number;
+  opacidadHalo: number;
+  opacidadRelleno: number;
+  tiradorTamano: number;
+  tiradorOpacidad: number;
 }
 
 function leerToken(estilos: CSSStyleDeclaration, token: string, fallback: string): string {
@@ -31,7 +36,12 @@ function leerColores(): ColoresMarcador {
     },
     contorno: leerToken(estilos, '--marcador-contorno', '#0A0A0A'),
     fondo: leerToken(estilos, '--background', '#FFFFFF'),
-    manoFillOpacity: leerNumero(estilos, '--marcador-mano-fill-opacity', 0.35),
+    grosorTrazo: leerNumero(estilos, '--marcador-grosor-trazo', 2),
+    grosorHalo: leerNumero(estilos, '--marcador-grosor-halo', 4),
+    opacidadHalo: leerNumero(estilos, '--marcador-opacidad-halo', 0.35),
+    opacidadRelleno: leerNumero(estilos, '--marcador-opacidad-relleno', 0.2),
+    tiradorTamano: leerNumero(estilos, '--marcador-tirador-tamano', 8),
+    tiradorOpacidad: leerNumero(estilos, '--marcador-tirador-opacidad', 0.55),
   };
 }
 

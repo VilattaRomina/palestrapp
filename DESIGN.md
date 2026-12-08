@@ -26,7 +26,7 @@ Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es u
 
 **Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es una de las dos únicas excepciones al monocromo y se mantiene documentada acá.
 
-**Excepción funcional (marcadores):** sobre las fotos de muros, los marcadores usan un color fijo por tipo para distinguirse de un vistazo. Es la otra excepción al monocromo y aplica **solo a los marcadores dibujados sobre la foto**, nunca a la interfaz. Los colores son iguales en tema claro y oscuro porque van sobre la imagen, siempre con trazo grueso y contorno oscuro para leerse sobre cualquier foto.
+**Excepción funcional (marcadores):** sobre las fotos de muros, los marcadores usan un color fijo por tipo para distinguirse de un vistazo. Es la otra excepción al monocromo y aplica **solo a los marcadores dibujados sobre la foto**, nunca a la interfaz. Los colores son iguales en tema claro y oscuro porque van sobre la imagen, siempre con relleno semitransparente, trazo de color y halo oscuro para leerse sobre cualquier foto sin tapar la presa.
 
 | Token | Valor | Marcador |
 |---|---|---|
@@ -34,8 +34,13 @@ Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es u
 | `--marcador-mano` | #EA580C | mano (naranja) |
 | `--marcador-pie` | #16A34A | pie (verde) |
 | `--marcador-final` | #7C3AED | final (violeta) |
-| `--marcador-contorno` | #0A0A0A | contorno de todos los marcadores |
-| `--marcador-mano-fill-opacity` | 0.35 | opacidad del relleno de mano (el borde queda opaco) |
+| `--marcador-contorno` | #0A0A0A | contorno y halo oscuro de todos los marcadores |
+| `--marcador-grosor-trazo` | 2 px | trazo de color de todos los marcadores |
+| `--marcador-grosor-halo` | 4 px | halo exterior que separa el marcador de la foto |
+| `--marcador-opacidad-halo` | 0.35 | opacidad del halo exterior |
+| `--marcador-opacidad-relleno` | 0.2 | relleno semitransparente de todos los marcadores |
+| `--marcador-tirador-tamano` | 8 px | tamaño de los tiradores de redimensión |
+| `--marcador-tirador-opacidad` | 0.55 | opacidad de tiradores y borde de selección |
 
 ## Tipografía
 
@@ -53,7 +58,11 @@ Navegación inferior de cuatro ítems con ícono de trazo y etiqueta; el activo 
 
 ## Marcadores del editor de boulders
 
-Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse con relleno semitransparente (`--marcador-mano-fill-opacity`) y borde opaco; pie = elipse con borde discontinuo; final = elipse con anillo y flecha hacia arriba. Trazo mínimo de 3 px y contorno oscuro de 7 px para que se lean sobre cualquier foto. La opacidad de la mano se aplica igual en el editor, las miniaturas, el detalle y la leyenda, para que la presa se siga viendo debajo. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.
+Color fijo por tipo (ver excepción funcional de marcadores) más forma y etiqueta, nunca solo color: salida = elipse con doble anillo; mano = elipse; pie = elipse con borde discontinuo; final = elipse con flecha hacia arriba. Todos comparten el mismo criterio: relleno del color del tipo con `--marcador-opacidad-relleno`, trazo de `--marcador-grosor-trazo` y halo oscuro semitransparente de `--marcador-grosor-halo` para separarse de la foto. Las flechas y símbolos se mantienen visibles con el mismo trazo y halo. Las formas y los colores no cambian entre editor, detalle, miniaturas y leyenda: el mismo componente de dibujo se usa en todos lados y la leyenda no duplica estilos.
+
+En el editor, la barra de herramientas tiene **Mover** (modo por defecto) y los cuatro tipos. Elegir un tipo activa el modo agregar y muestra una ayuda contextual con la acción de cancelar. En modo agregar, tocar un marcador existente lo selecciona sin crear otro; tocar la foto crea un único marcador, vuelve a **Mover** y deja el nuevo seleccionado. En **Mover**, tocar un marcador lo selecciona, arrastrarlo lo mueve y lo selecciona, tocar vacío deselecciona, y solo el marcador seleccionado muestra tiradores y se puede eliminar con el botón correspondiente.
+
+El botón de ojo del editor oculta los marcadores y los tiradores mientras se mantiene presionado, para revisar la foto limpia; al soltar vuelve a mostrarlos. No es un toggle, no borra ni guarda cambios y no aparece fuera del editor. Cada marcador tiene una zona táctil invisible de al menos 44 px por encima de la foto, aunque su dibujo sea más chico. Mientras se arrastra o redimensiona, el canvas bloquea el scroll de la página; fuera de esa interacción la página se desplaza normalmente. Los tiradores de redimensión son chicos y semitransparentes para no tapar la presa. En el editor y en el detalle se muestra una leyenda con los cuatro tipos.
 
 ## Logo
 

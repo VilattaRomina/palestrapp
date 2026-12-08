@@ -20,7 +20,12 @@
   --marcador-pie: #16A34A;
   --marcador-final: #7C3AED;
   --marcador-contorno: #0A0A0A;
-  --marcador-mano-fill-opacity: 0.35;
+  --marcador-grosor-trazo: 2px;
+  --marcador-grosor-halo: 4px;
+  --marcador-opacidad-halo: 0.35;
+  --marcador-opacidad-relleno: 0.2;
+  --marcador-tirador-tamano: 8px;
+  --marcador-tirador-opacidad: 0.55;
   color-scheme: light;
 }
 
