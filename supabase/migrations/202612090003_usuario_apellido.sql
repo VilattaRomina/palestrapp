@@ -5,7 +5,9 @@
 alter table public.usuario
 add column if not exists apellido text not null default '';
 
-create or replace view public.alumno_estado
+drop view if exists public.alumno_estado;
+
+create view public.alumno_estado
 with (security_invoker = true)
 as
 select
