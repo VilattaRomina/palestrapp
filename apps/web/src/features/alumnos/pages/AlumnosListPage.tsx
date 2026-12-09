@@ -11,7 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useAlumnos } from '../hooks/useAlumnos';
 import { filtrarAlumnos, type FiltroEstado } from '../lib/filtro';
 import { mensajeError } from '../lib/errores';
-import { iniciales, textoClasesRestantes } from '../lib/formato';
+import { iniciales, nombreCompleto, textoClasesRestantes } from '../lib/formato';
 import { cn } from '@/lib/utils';
 
 const FILTROS: { valor: FiltroEstado; etiqueta: string }[] = [
@@ -108,10 +108,15 @@ export function AlumnosListPage() {
                   aria-hidden="true"
                   className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-label font-semibold"
                 >
-                  {iniciales(alumno.nombre)}
+                  {iniciales(nombreCompleto(alumno))}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{alumno.nombre}</span>
+                  <span className="block truncate text-body font-medium">
+                    {nombreCompleto(alumno)}
+                  </span>
+                  <span className="block truncate text-caption text-muted-foreground">
+                    {alumno.email}
+                  </span>
                   <span className="block truncate text-caption text-muted-foreground">
                     {textoClasesRestantes(alumno.clasesRestantes)}
                   </span>

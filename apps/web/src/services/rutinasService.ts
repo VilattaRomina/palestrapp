@@ -76,13 +76,23 @@ export function guardarRutina(input: GuardarRutinaInput): Promise<Rutina> {
   return apiRequest('/rutinas', rutinaSchema, { method: 'POST', body: parsed });
 }
 
-export function duplicarRutina(id: string): Promise<Rutina> {
-  return apiRequest(`/rutinas/${id}/duplicar`, rutinaSchema, { method: 'POST' });
+export function duplicarRutina(
+  id: string,
+  input: { alumnoId: string; reemplazarActiva?: boolean },
+): Promise<Rutina> {
+  return apiRequest(`/rutinas/${id}/duplicar`, rutinaSchema, {
+    method: 'POST',
+    body: input,
+  });
 }
 
-export function asignarRutina(alumnoId: string, rutinaId: string): Promise<Rutina> {
+export function asignarRutina(
+  alumnoId: string,
+  rutinaId: string,
+  reemplazarActiva = false,
+): Promise<Rutina> {
   return apiRequest(`/rutinas/${rutinaId}/asignar`, rutinaSchema, {
     method: 'POST',
-    body: { alumnoId },
+    body: { alumnoId, reemplazarActiva },
   });
 }

@@ -28,6 +28,7 @@ const alumno: AlumnoRow = {
 const alumnoEstado: AlumnoEstadoRow = {
   ...alumno,
   nombre: 'Ana',
+  apellido: 'Pérez',
   email: 'ana@example.com',
   clases_restantes: 4,
   periodo_vigente: '2026-11',
@@ -37,6 +38,7 @@ const alumnoEstado: AlumnoEstadoRow = {
 
 const input = {
   nombre: 'Ana',
+  apellido: 'Pérez',
   email: 'ana@example.com',
   plan: 'Mensual',
   clasesPorPeriodo: 8,
@@ -247,37 +249,55 @@ describe('getAlumno', () => {
 });
 
 describe('actualizarAlumno', () => {
-  it('actualiza los datos del plan y devuelve el estado actualizado', async () => {
-    const update = vi.fn(() => ({
-      eq: () => ({ select: () => ({ maybeSingle: vi.fn().mockResolvedValue({ data: { id: alumnoId }, error: null }) }) }),
-    }));
-    const from = vi.fn((tabla: string) => {
-      if (tabla === 'alumno') {
-        return { update };
-      }
-
-      return {
-        select: () => ({
-          eq: () => ({
-            maybeSingle: vi.fn().mockResolvedValue({ data: alumnoEstado, error: null }),
-          }),
+  it('actualiza nombre, apellido y datos del alumno mediante la RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: alumno, error: null });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: alumnoEstado, error: null }),
         }),
-      };
-    });
-    const client = { from } as unknown as UserClient;
+      }),
+    }));
+    const client = { rpc, from } as unknown as UserClient;
 
     const resultado = await actualizarAlumno(client, alumnoId, {
+      nombre: 'Ana',
+      apellido: 'Pérez',
       plan: 'Mensual',
       clasesPorPeriodo: 8,
       fechaAlta: '2026-11-23',
     });
 
-    expect(update).toHaveBeenCalledWith({
-      plan: 'Mensual',
-      clases_por_periodo: 8,
-      fecha_alta: '2026-11-23',
+    expect(rpc).toHaveBeenCalledWith('actualizar_alumno', {
+      p_alumno_id: alumnoId,
+      p_nombre: 'Ana',
+      p_apellido: 'Pérez',
+      p_plan: 'Mensual',
+      p_clases_por_periodo: 8,
+      p_fecha_alta: '2026-11-23',
     });
     expect(resultado.clasesRestantes).toBe(4);
+  });
+
+  it('traduce los errores de la RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'ALUMNO_NO_ENCONTRADO' },
+    });
+    const client = { rpc } as unknown as UserClient;
+
+    await expect(
+      actualizarAlumno(client, alumnoId, {
+        nombre: 'Ana',
+        apellido: 'Pérez',
+        plan: 'Mensual',
+        clasesPorPeriodo: 8,
+        fechaAlta: '2026-11-23',
+      }),
+    ).rejects.toMatchObject({
+      status: 404,
+      code: 'ALUMNO_NO_ENCONTRADO',
+    });
   });
 });
 

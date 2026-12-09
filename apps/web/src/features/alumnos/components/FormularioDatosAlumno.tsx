@@ -34,6 +34,8 @@ export function FormularioDatosAlumno({
   } = useForm<ActualizarAlumnoForm>({
     resolver: zodResolver(actualizarAlumnoSchema),
     defaultValues: {
+      nombre: alumno.nombre,
+      apellido: alumno.apellido,
       plan: alumno.plan,
       clasesPorPeriodo: alumno.clasesPorPeriodo,
       fechaAlta: alumno.fechaAlta,
@@ -62,6 +64,16 @@ export function FormularioDatosAlumno({
       <p className="text-subtitle">Editar datos</p>
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Campo id="editar-nombre" label="Nombre" error={errors.nombre?.message}>
+          {(a11y) => <Input autoComplete="given-name" {...a11y} {...register('nombre')} />}
+        </Campo>
+
+        <Campo id="editar-apellido" label="Apellido" error={errors.apellido?.message}>
+          {(a11y) => <Input autoComplete="family-name" {...a11y} {...register('apellido')} />}
+        </Campo>
+      </div>
 
       <Campo id="editar-plan" label="Plan" error={errors.plan?.message}>
         {(a11y) => <Input {...a11y} {...register('plan')} />}

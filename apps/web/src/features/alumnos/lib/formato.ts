@@ -29,6 +29,21 @@ function parseFecha(iso: string): { anio: number; mes: number; dia: number } | n
   };
 }
 
+export function nombreCompleto(persona: { nombre: string; apellido?: string }): string {
+  return [persona.nombre, persona.apellido]
+    .map((parte) => parte?.trim() ?? '')
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function nombreConEmail(persona: {
+  nombre: string;
+  apellido?: string;
+  email: string;
+}): string {
+  return `${nombreCompleto(persona)} · ${persona.email}`;
+}
+
 export function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
 

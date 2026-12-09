@@ -73,6 +73,7 @@ export function toAlumnoEstadoDto(row: AlumnoEstadoRow): AlumnoEstadoDto {
     id: row.id,
     usuarioId: row.usuario_id,
     nombre: row.nombre,
+    apellido: row.apellido,
     email: row.email,
     plan: row.plan,
     clasesPorPeriodo: row.clases_por_periodo,
@@ -156,10 +157,17 @@ export function toRutinaEjercicioDto(
   };
 }
 
-export function toAlumnoOpcionDto(row: AlumnoEstadoRow): AlumnoOpcionDto {
+export function toAlumnoOpcionDto(
+  row: AlumnoEstadoRow,
+  rutinaActiva: { id: string; nombre: string } | null,
+): AlumnoOpcionDto {
   return {
     id: row.id,
     nombre: row.nombre,
+    apellido: row.apellido,
+    email: row.email,
+    rutinaActivaId: rutinaActiva?.id ?? null,
+    rutinaActivaNombre: rutinaActiva?.nombre ?? null,
   };
 }
 

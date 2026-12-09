@@ -61,7 +61,7 @@ export function RutinasListPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body font-medium">{rutina.nombre}</span>
                   <span className="block truncate text-caption text-muted-foreground">
-                    {rutina.alumnoNombre}
+                    {rutina.alumnoNombre} · {rutina.alumnoEmail}
                   </span>
                 </span>
                 <Badge variant={rutina.activa ? 'filled' : 'outline'}>

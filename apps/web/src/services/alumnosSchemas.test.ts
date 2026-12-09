@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { actualizarAlumnoSchema, crearAlumnoSchema } from './alumnosSchemas';
 
 const base = {
-  nombre: 'Sofía Martínez',
+  nombre: 'Sofía',
+  apellido: 'Martínez',
   email: 'sofia@example.com',
   plan: 'Plan de 8 clases por mes',
   clasesPorPeriodo: 8,
@@ -45,19 +46,31 @@ describe('crearAlumnoSchema', () => {
     expect(crearAlumnoSchema.safeParse({ ...base, fechaAlta: '25/11/2026' }).success).toBe(false);
   });
 
-  it('recorta el nombre', () => {
-    const resultado = crearAlumnoSchema.safeParse({ ...base, nombre: '  Sofía  ' });
+  it('recorta nombre y apellido', () => {
+    const resultado = crearAlumnoSchema.safeParse({
+      ...base,
+      nombre: '  Sofía  ',
+      apellido: '  Martínez  ',
+    });
     expect(resultado.success).toBe(true);
     if (resultado.success) {
       expect(resultado.data.nombre).toBe('Sofía');
+      expect(resultado.data.apellido).toBe('Martínez');
     }
+  });
+
+  it('rechaza nombre o apellido vacíos', () => {
+    expect(crearAlumnoSchema.safeParse({ ...base, nombre: '   ' }).success).toBe(false);
+    expect(crearAlumnoSchema.safeParse({ ...base, apellido: '   ' }).success).toBe(false);
   });
 });
 
 describe('actualizarAlumnoSchema', () => {
-  it('acepta plan, clases y fecha', () => {
+  it('acepta nombre, apellido, plan, clases y fecha', () => {
     expect(
       actualizarAlumnoSchema.safeParse({
+        nombre: 'Sofía',
+        apellido: 'Martínez',
         plan: 'Mensual',
         clasesPorPeriodo: 4,
         fechaAlta: '2026-01-10',
@@ -65,20 +78,30 @@ describe('actualizarAlumnoSchema', () => {
     ).toBe(true);
   });
 
-  it('no requiere nombre ni email (viven en usuario)', () => {
+  it('requiere nombre y apellido', () => {
     expect(
       actualizarAlumnoSchema.safeParse({
         plan: 'Mensual',
         clasesPorPeriodo: 4,
         fechaAlta: '2026-01-10',
-        nombre: 'Sofía',
       }).success,
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      actualizarAlumnoSchema.safeParse({
+        nombre: 'Sofía',
+        apellido: '',
+        plan: 'Mensual',
+        clasesPorPeriodo: 4,
+        fechaAlta: '2026-01-10',
+      }).success,
+    ).toBe(false);
   });
 
   it('rechaza clases en cero', () => {
     expect(
       actualizarAlumnoSchema.safeParse({
+        nombre: 'Sofía',
+        apellido: 'Martínez',
         plan: 'Mensual',
         clasesPorPeriodo: 0,
         fechaAlta: '2026-01-10',

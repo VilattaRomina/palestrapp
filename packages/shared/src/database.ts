@@ -15,6 +15,7 @@ export type EstadoPago = 'pagado' | 'pendiente';
 export type UsuarioRow = {
   id: string;
   nombre: string;
+  apellido: string;
   email: string;
   rol: Rol;
   created_at: string;
@@ -24,6 +25,7 @@ export type UsuarioRow = {
 type UsuarioInsert = {
   id: string;
   nombre: string;
+  apellido?: string;
   email: string;
   rol: Rol;
   created_at?: string;
@@ -32,6 +34,7 @@ type UsuarioInsert = {
 
 type UsuarioUpdate = {
   nombre?: string;
+  apellido?: string;
   email?: string;
   rol?: Rol;
   updated_at?: string;
@@ -369,6 +372,7 @@ export type AlumnoEstadoRow = {
   id: string;
   usuario_id: string;
   nombre: string;
+  apellido: string;
   email: string;
   plan: string;
   clases_por_periodo: number;
@@ -477,21 +481,41 @@ export interface Database {
         Args: { p_alumno_id: string; p_fecha: string };
         Returns: AsistenciaRow;
       };
+      actualizar_alumno: {
+        Args: {
+          p_alumno_id: string;
+          p_nombre: string;
+          p_apellido: string;
+          p_plan: string;
+          p_clases_por_periodo: number;
+          p_fecha_alta: string;
+        };
+        Returns: AlumnoRow;
+      };
       guardar_rutina: {
         Args: {
           p_rutina_id: string | null;
           p_alumno_id: string;
           p_nombre: string;
           p_grupos: Json;
+          p_reemplazar_activa?: boolean;
         };
         Returns: RutinaRow;
       };
       duplicar_rutina: {
-        Args: { p_rutina_id: string };
+        Args: {
+          p_rutina_id: string;
+          p_alumno_id: string;
+          p_reemplazar_activa?: boolean;
+        };
         Returns: RutinaRow;
       };
       asignar_rutina: {
-        Args: { p_rutina_id: string; p_alumno_id: string };
+        Args: {
+          p_rutina_id: string;
+          p_alumno_id: string;
+          p_reemplazar_activa?: boolean;
+        };
         Returns: RutinaRow;
       };
       guardar_boulder: {

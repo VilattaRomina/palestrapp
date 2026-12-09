@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,7 @@ import { Select } from '@/components/ui/select';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarRutinaSchema } from '@/services/rutinasSchemas';
 import type { Ejercicio, GuardarRutinaInput } from '@/services/types';
+import { DialogoDuplicarRutina } from '../components/DialogoDuplicarRutina';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { PageContainer } from '../components/PageContainer';
 import { PageHeader } from '../components/PageHeader';
@@ -31,7 +33,8 @@ import {
   type BorradorEjercicio,
   type BorradorGrupo,
 } from '../lib/borrador';
-import { mensajeError } from '../lib/errores';
+import { esRutinaActivaExistente, mensajeError } from '../lib/errores';
+import { nombreCompleto } from '@/features/alumnos/lib/formato';
 import {
   contarEjercicios,
   duplicarGrupo,
@@ -41,6 +44,10 @@ import {
   moverEjercicioAGrupo,
   quitarEjercicio,
 } from '../lib/grupos';
+
+type PendienteReemplazo =
+  | { tipo: 'guardar'; payload: GuardarRutinaInput }
+  | { tipo: 'duplicar'; payload: GuardarRutinaInput; alumnoDestinoId: string };
 
 export function ArmarRutinaPage() {
   const { rutinaId } = useParams<{ rutinaId: string }>();
@@ -61,6 +68,9 @@ export function ArmarRutinaPage() {
     firmaRutina('', '', [crearBorradorGrupo()]),
   );
   const [destino, setDestino] = useState<string | null>(null);
+  const [pendienteReemplazo, setPendienteReemplazo] =
+    useState<PendienteReemplazo | null>(null);
+  const [duplicarAbierto, setDuplicarAbierto] = useState(false);
   const cargadoId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -78,6 +88,8 @@ export function ArmarRutinaPage() {
     setError(null);
     setLineaBase(firmaRutina('', '', inicial));
     setDestino(null);
+    setPendienteReemplazo(null);
+    setDuplicarAbierto(false);
   }, [rutinaId]);
 
   useEffect(() => {
@@ -120,7 +132,9 @@ export function ArmarRutinaPage() {
   }, [destino, navigate]);
 
   const alumnoActual = alumnosQuery.data?.find((alumno) => alumno.id === alumnoId);
-  const titulo = esNueva ? 'Nueva rutina' : `Rutina de ${alumnoActual?.nombre ?? 'alumno'}`;
+  const titulo = esNueva
+    ? 'Nueva rutina'
+    : `Rutina de ${alumnoActual ? nombreCompleto(alumnoActual) : 'alumno'}`;
   const totalEjercicios = contarEjercicios(grupos);
   const subtitulo = `${grupos.length} ${
     grupos.length === 1 ? 'grupo' : 'grupos'
@@ -327,6 +341,62 @@ export function ArmarRutinaPage() {
     return payload;
   }
 
+  function alumnoPorId(id: string) {
+    return alumnosQuery.data?.find((alumno) => alumno.id === id);
+  }
+
+  function descripcionReemplazo(): string {
+    if (!pendienteReemplazo) {
+      return '';
+    }
+
+    if (pendienteReemplazo.tipo === 'duplicar') {
+      const destino = alumnoPorId(pendienteReemplazo.alumnoDestinoId);
+      const origen = alumnoPorId(pendienteReemplazo.payload.alumnoId);
+      const activaDestino = destino?.rutinaActivaNombre;
+
+      if (activaDestino) {
+        return `${nombreCompleto(destino)} ya tiene la rutina activa “${activaDestino}”. Si continuás, se desactivará y la copia quedará activa.`;
+      }
+
+      if (origen?.rutinaActivaNombre) {
+        return `La rutina actual reemplazará a “${origen.rutinaActivaNombre}” como rutina activa de ${nombreCompleto(origen)}.`;
+      }
+    }
+
+    const alumno = alumnoPorId(pendienteReemplazo.payload.alumnoId);
+
+    if (!alumno) {
+      return 'El alumno ya tiene una rutina activa. Si continuás, se reemplazará.';
+    }
+
+    return `${nombreCompleto(alumno)} ya tiene la rutina activa “${alumno.rutinaActivaNombre ?? 'otra rutina'}”. Si continuás, se desactivará y se activará esta rutina.`;
+  }
+
+  async function ejecutarGuardar(
+    payload: GuardarRutinaInput,
+    reemplazarActiva: boolean,
+  ) {
+    try {
+      await guardarRutina.mutateAsync({
+        ...payload,
+        ...(reemplazarActiva ? { reemplazarActiva: true } : {}),
+      });
+      toastExito('Rutina guardada');
+      setLineaBase(firmaActual);
+      setPendienteReemplazo(null);
+      setDestino('/rutinas');
+    } catch (errorGuardado) {
+      if (!reemplazarActiva && esRutinaActivaExistente(errorGuardado)) {
+        setPendienteReemplazo({ tipo: 'guardar', payload });
+        return;
+      }
+
+      setPendienteReemplazo(null);
+      toastError(errorGuardado, 'No se pudo guardar la rutina');
+    }
+  }
+
   async function guardar() {
     setError(null);
 
@@ -336,18 +406,64 @@ export function ArmarRutinaPage() {
       return;
     }
 
+    const alumno = alumnoPorId(payload.alumnoId);
+
+    if (alumno?.rutinaActivaId && alumno.rutinaActivaId !== payload.id) {
+      setPendienteReemplazo({ tipo: 'guardar', payload });
+      return;
+    }
+
+    await ejecutarGuardar(payload, false);
+  }
+
+  function abrirDuplicar() {
+    setError(null);
+
+    if (!validarPayload()) {
+      return;
+    }
+
+    setDuplicarAbierto(true);
+  }
+
+  async function ejecutarDuplicar(
+    payload: GuardarRutinaInput,
+    alumnoDestinoId: string,
+    reemplazarActiva: boolean,
+  ) {
     try {
-      await guardarRutina.mutateAsync(payload);
-      toastExito('Rutina guardada');
+      const guardada = await guardarRutina.mutateAsync({
+        ...payload,
+        ...(reemplazarActiva ? { reemplazarActiva: true } : {}),
+      });
+      const copia = await duplicarRutina.mutateAsync({
+        id: guardada.id,
+        alumnoId: alumnoDestinoId,
+        ...(reemplazarActiva ? { reemplazarActiva: true } : {}),
+      });
+
+      toastExito('Rutina duplicada');
       setLineaBase(firmaActual);
-      setDestino('/rutinas');
-    } catch (errorGuardado) {
-      toastError(errorGuardado, 'No se pudo guardar la rutina');
+      setPendienteReemplazo(null);
+      setDuplicarAbierto(false);
+      setDestino(`/rutinas/${copia.id}`);
+    } catch (errorDuplicado) {
+      if (!reemplazarActiva && esRutinaActivaExistente(errorDuplicado)) {
+        setPendienteReemplazo({
+          tipo: 'duplicar',
+          payload,
+          alumnoDestinoId,
+        });
+        return;
+      }
+
+      setPendienteReemplazo(null);
+      toastError(errorDuplicado, 'No se pudo duplicar la rutina');
     }
   }
 
-  async function duplicar() {
-    setError(null);
+  async function duplicarHacia(alumnoDestinoId: string) {
+    setDuplicarAbierto(false);
 
     const payload = validarPayload();
 
@@ -355,16 +471,40 @@ export function ArmarRutinaPage() {
       return;
     }
 
-    try {
-      const guardada = await guardarRutina.mutateAsync(payload);
-      const copia = await duplicarRutina.mutateAsync(guardada.id);
+    const origen = alumnoPorId(payload.alumnoId);
+    const destino = alumnoPorId(alumnoDestinoId);
+    const conflictoOrigen = Boolean(
+      origen?.rutinaActivaId && origen.rutinaActivaId !== payload.id,
+    );
+    const conflictoDestino = Boolean(destino?.rutinaActivaId);
 
-      toastExito('Rutina duplicada');
-      setLineaBase(firmaActual);
-      setDestino(`/rutinas/${copia.id}`);
-    } catch (errorDuplicado) {
-      toastError(errorDuplicado, 'No se pudo duplicar la rutina');
+    if (conflictoOrigen || conflictoDestino) {
+      setPendienteReemplazo({
+        tipo: 'duplicar',
+        payload,
+        alumnoDestinoId,
+      });
+      return;
     }
+
+    await ejecutarDuplicar(payload, alumnoDestinoId, false);
+  }
+
+  function confirmarReemplazo() {
+    if (!pendienteReemplazo) {
+      return;
+    }
+
+    if (pendienteReemplazo.tipo === 'guardar') {
+      void ejecutarGuardar(pendienteReemplazo.payload, true);
+      return;
+    }
+
+    void ejecutarDuplicar(
+      pendienteReemplazo.payload,
+      pendienteReemplazo.alumnoDestinoId,
+      true,
+    );
   }
 
   return (
@@ -410,7 +550,7 @@ export function ArmarRutinaPage() {
                 ) : null}
                 {alumnosQuery.data?.map((alumno) => (
                   <option key={alumno.id} value={alumno.id}>
-                    {alumno.nombre}
+                    {nombreCompleto(alumno)} · {alumno.email}
                   </option>
                 ))}
               </Select>
@@ -517,10 +657,8 @@ export function ArmarRutinaPage() {
               type="button"
               variant="outline"
               className="flex-1"
-              onClick={() => {
-                void duplicar();
-              }}
-              disabled={guardando || totalEjercicios === 0}
+              onClick={abrirDuplicar}
+              disabled={guardando || totalEjercicios === 0 || !hayAlumnos}
             >
               Duplicar
             </Button>
@@ -537,6 +675,29 @@ export function ArmarRutinaPage() {
           </div>
         </>
       )}
+
+      <DialogoDuplicarRutina
+        open={duplicarAbierto}
+        onOpenChange={setDuplicarAbierto}
+        alumnos={alumnosQuery.data ?? []}
+        onConfirmar={(alumnoDestinoId) => {
+          void duplicarHacia(alumnoDestinoId);
+        }}
+      />
+
+      <ConfirmacionDialog
+        open={Boolean(pendienteReemplazo)}
+        onOpenChange={(abierto) => {
+          if (!abierto && !guardando) {
+            setPendienteReemplazo(null);
+          }
+        }}
+        titulo="Reemplazar rutina activa"
+        descripcion={descripcionReemplazo()}
+        textoConfirmar="Reemplazar"
+        pendiente={guardando}
+        confirmar={confirmarReemplazo}
+      />
 
       <AvisoCambiosSinGuardar sucio={sucio} />
     </PageContainer>

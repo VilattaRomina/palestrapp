@@ -7,6 +7,7 @@ function alumno(parcial: Partial<AlumnoEstado>): AlumnoEstado {
     id: parcial.id ?? 'a1',
     usuarioId: 'u1',
     nombre: parcial.nombre ?? 'Sofía Martínez',
+    apellido: parcial.apellido ?? '',
     email: parcial.email ?? 'sofia@example.com',
     plan: 'Mensual',
     clasesPorPeriodo: 8,

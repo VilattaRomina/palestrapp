@@ -72,6 +72,7 @@ export interface AlumnoEstadoDto {
   id: string;
   usuarioId: string;
   nombre: string;
+  apellido: string;
   email: string;
   plan: string;
   clasesPorPeriodo: number;
@@ -149,11 +150,16 @@ export interface RutinaDetalleDto {
 
 export interface RutinaConAlumnoDto extends RutinaDto {
   alumnoNombre: string;
+  alumnoEmail: string;
 }
 
 export interface AlumnoOpcionDto {
   id: string;
   nombre: string;
+  apellido: string;
+  email: string;
+  rutinaActivaId: string | null;
+  rutinaActivaNombre: string | null;
 }
 
 export interface MuroDto {

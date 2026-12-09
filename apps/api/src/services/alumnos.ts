@@ -80,6 +80,7 @@ export async function crearAlumno(
     const { error: usuarioError } = await admin.from('usuario').insert({
       id: userId,
       nombre: input.nombre,
+      apellido: input.apellido,
       email: input.email,
       rol: 'alumno',
     });
@@ -166,28 +167,38 @@ export async function getAlumnoEstadoPorUsuario(
   return toAlumnoEstadoDto(data);
 }
 
+function errorActualizarAlumno(code: string): ApiError {
+  if (code === 'FORBIDDEN') {
+    return new ApiError(403, 'FORBIDDEN', 'No tenés permiso para modificar alumnos');
+  }
+
+  if (code === 'ALUMNO_NO_ENCONTRADO') {
+    return new ApiError(404, 'ALUMNO_NO_ENCONTRADO', 'No se encontró el alumno');
+  }
+
+  if (code === 'ALUMNO_INVALIDO') {
+    return new ApiError(400, 'ALUMNO_INVALIDO', 'Revisá el nombre, apellido y datos del alumno');
+  }
+
+  return new ApiError(500, 'INTERNAL_ERROR', 'No se pudo actualizar el alumno');
+}
+
 export async function actualizarAlumno(
   client: UserClient,
   id: string,
   input: ActualizarAlumnoRequest,
 ): Promise<AlumnoEstadoDto> {
-  const { data, error } = await client
-    .from('alumno')
-    .update({
-      plan: input.plan,
-      clases_por_periodo: input.clasesPorPeriodo,
-      fecha_alta: input.fechaAlta,
-    })
-    .eq('id', id)
-    .select('id')
-    .maybeSingle();
+  const { error } = await client.rpc('actualizar_alumno', {
+    p_alumno_id: id,
+    p_nombre: input.nombre,
+    p_apellido: input.apellido,
+    p_plan: input.plan,
+    p_clases_por_periodo: input.clasesPorPeriodo,
+    p_fecha_alta: input.fechaAlta,
+  });
 
   if (error) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo actualizar el alumno');
-  }
-
-  if (!data) {
-    throw new ApiError(404, 'ALUMNO_NO_ENCONTRADO', 'No se encontró el alumno');
+    throw errorActualizarAlumno(error.message);
   }
 
   return getAlumno(client, id);

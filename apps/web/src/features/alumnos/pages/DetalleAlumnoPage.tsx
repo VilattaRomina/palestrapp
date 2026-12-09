@@ -20,6 +20,7 @@ import { mensajeError } from '../lib/errores';
 import {
   formatoFechaAsistencia,
   formatoFechaCorta,
+  nombreCompleto,
   nombrePeriodo,
   textoEstadoPeriodo,
 } from '../lib/formato';
@@ -129,8 +130,8 @@ export function DetalleAlumnoPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={alumno.nombre}
-        subtitle={alumno.plan}
+        title={nombreCompleto(alumno)}
+        subtitle={`${alumno.email} · ${alumno.plan}`}
         backTo="/alumnos"
         actions={
           <Badge variant={alumno.alDia ? 'filled' : 'outline'}>
@@ -298,7 +299,7 @@ export function DetalleAlumnoPage() {
       <ConfirmacionDialog
         open={confirmandoBaja}
         onOpenChange={setConfirmandoBaja}
-        titulo={`Dar de baja a ${alumno.nombre}`}
+        titulo={`Dar de baja a ${nombreCompleto(alumno)}`}
         descripcion="Deja de aparecer en el listado. Sus pagos, asistencias y rutinas se conservan."
         textoConfirmar="Dar de baja"
         pendiente={darDeBaja.isPending}

@@ -11,6 +11,14 @@ const migracionCatalogo = path.resolve(
   process.cwd(),
   '../../supabase/migrations/202612090002_ejercicio_catalogo_fijo.sql',
 );
+const migracionApellido = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612090003_usuario_apellido.sql',
+);
+const migracionReemplazo = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612090004_rutina_reemplazo_activa.sql',
+);
 
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
@@ -37,7 +45,9 @@ const preEstado = `
 
   create table public.usuario (
     id uuid primary key default gen_random_uuid(),
-    rol text not null
+    rol text not null,
+    nombre text not null default '',
+    email text not null default ''
   );
 
   create function public.current_rol()
@@ -65,8 +75,26 @@ const preEstado = `
   create table public.alumno (
     id uuid primary key default gen_random_uuid(),
     usuario_id uuid not null references public.usuario (id),
-    activo boolean not null default true
+    plan text not null default 'Mensual',
+    clases_por_periodo integer not null default 8,
+    fecha_alta date not null default current_date,
+    activo boolean not null default true,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
   );
+
+  create table public.pago (
+    id uuid primary key default gen_random_uuid(),
+    alumno_id uuid not null references public.alumno (id),
+    periodo text not null,
+    estado text not null
+  );
+
+  create function public.clases_restantes(p_alumno_id uuid)
+  returns integer
+  language sql
+  stable
+  as $$ select 0 $$;
 
   create table public.rutina (
     id uuid primary key default gen_random_uuid(),
@@ -164,6 +192,18 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(preEstado);
     await db.exec(await readFile(migrations, 'utf8'));
     await db.exec(await readFile(migracionCatalogo, 'utf8'));
+    await db.exec(await readFile(migracionApellido, 'utf8'));
+    await db.exec(await readFile(migracionReemplazo, 'utf8'));
+    await db.exec(`
+      create or replace function auth.uid()
+      returns uuid
+      language sql
+      stable
+      as $$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+      $$;
+    `);
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [usuarioId]);
   }, 60_000);
 
   afterAll(async () => {
@@ -299,7 +339,106 @@ describe('migraciones de rutinas y catálogo', () => {
     );
 
     expect(rpc.rows[0]?.proargnames).toContain('p_grupos');
+    expect(rpc.rows[0]?.proargnames).toContain('p_reemplazar_activa');
     expect(duplicar.rows[0]?.total).toBe(1);
+
+    const duplicarArgs = await db.query<{ proargnames: string[] }>(
+      `select proargnames
+       from pg_proc
+       where pronamespace = 'public'::regnamespace
+         and proname = 'duplicar_rutina'`,
+    );
+
+    expect(duplicarArgs.rows[0]?.proargnames).toEqual([
+      'p_rutina_id',
+      'p_alumno_id',
+      'p_reemplazar_activa',
+    ]);
+  });
+
+  it('agrega apellido a usuario y a la vista de alumnos', async () => {
+    const columna = await db.query<{ total: number }>(
+      `select count(*)::int as total
+       from information_schema.columns
+       where table_schema = 'public'
+         and table_name = 'usuario'
+         and column_name = 'apellido'`,
+    );
+    const vista = await db.query<{ apellido: string }>(
+      `select apellido from public.alumno_estado where id = $1`,
+      [alumnoId],
+    );
+    const rpc = await db.query<{ total: number }>(
+      `select count(*)::int as total
+       from pg_proc
+       where pronamespace = 'public'::regnamespace
+         and proname = 'actualizar_alumno'`,
+    );
+
+    expect(columna.rows[0]?.total).toBe(1);
+    expect(vista.rows[0]?.apellido).toBe('');
+    expect(rpc.rows[0]?.total).toBe(1);
+  });
+
+  it('exige confirmación para reemplazar una rutina activa', async () => {
+    const nuevosGrupos = JSON.stringify([
+      {
+        titulo: 'Nuevo bloque',
+        ejercicios: [{ ejercicioId: dominadasId, series: 3, repeticiones: 8 }],
+      },
+    ]);
+
+    await expect(
+      db.query(`select public.guardar_rutina(null, $1, 'Nueva', $2::jsonb, false)`, [
+        alumnoId,
+        nuevosGrupos,
+      ]),
+    ).rejects.toThrow('RUTINA_ACTIVA_EXISTENTE');
+
+    const guardada = await db.query<{ id: string; activa: boolean }>(
+      `select id, activa
+       from public.guardar_rutina(null, $1, 'Nueva', $2::jsonb, true)`,
+      [alumnoId, nuevosGrupos],
+    );
+    const activas = await db.query<{ total: number }>(
+      `select count(*)::int as total
+       from public.rutina
+       where alumno_id = $1 and activa`,
+      [alumnoId],
+    );
+
+    expect(guardada.rows[0]?.activa).toBe(true);
+    expect(activas.rows[0]?.total).toBe(1);
+  });
+
+  it('duplica a otro alumno sin tocar la rutina original', async () => {
+    const otroUsuarioId = '99999999-9999-4999-8999-999999999999';
+    const otroAlumnoId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+    await db.query(`insert into public.usuario (id, rol, nombre) values ($1, 'alumno', 'Otro')`, [
+      otroUsuarioId,
+    ]);
+    await db.query(`insert into public.alumno (id, usuario_id) values ($1, $2)`, [
+      otroAlumnoId,
+      otroUsuarioId,
+    ]);
+    await db.query(`update public.rutina set activa = true where id = $1`, [rutinaUno]);
+
+    const copia = await db.query<{ alumno_id: string; nombre: string }>(
+      `select alumno_id, nombre
+       from public.duplicar_rutina($1, $2, false)`,
+      [rutinaUno, otroAlumnoId],
+    );
+    const origen = await db.query<{ activa: boolean }>(
+      `select activa from public.rutina where id = $1`,
+      [rutinaUno],
+    );
+
+    expect(copia.rows[0]).toMatchObject({
+      alumno_id: otroAlumnoId,
+      nombre: 'Rutina uno (copia)',
+    });
+    expect(origen.rows[0]?.activa).toBe(true);
   });
 
   it('quita las policies de media de ejercicios', async () => {

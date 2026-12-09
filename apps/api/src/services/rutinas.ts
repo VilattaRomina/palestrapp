@@ -9,6 +9,7 @@ import { ApiError } from '../lib/errors';
 import type { UserClient } from '../lib/supabase';
 import type {
   AsignarRutinaRequest,
+  DuplicarRutinaRequest,
   GuardarRutinaRequest,
 } from '../schemas/rutinas';
 import type {
@@ -25,18 +26,23 @@ const mensajesError: Record<string, string> = {
   ALUMNO_NO_ENCONTRADO: 'No se encontró el alumno o está dado de baja',
   RUTINA_NO_ENCONTRADA: 'No se encontró la rutina',
   RUTINA_INVALIDA: 'La rutina tiene datos inválidos',
+  RUTINA_ACTIVA_EXISTENTE: 'El alumno ya tiene una rutina activa',
   NOMBRE_REQUERIDO: 'El nombre de la rutina es obligatorio',
   GRUPO_REQUERIDO: 'La rutina debe tener al menos un grupo',
   EJERCICIOS_REQUERIDOS: 'La rutina debe tener al menos un ejercicio',
 };
 
-function estadoError(code: string): 400 | 403 | 404 {
+function estadoError(code: string): 400 | 403 | 404 | 409 {
   if (code === 'FORBIDDEN') {
     return 403;
   }
 
   if (code === 'ALUMNO_NO_ENCONTRADO' || code === 'RUTINA_NO_ENCONTRADA') {
     return 404;
+  }
+
+  if (code === 'RUTINA_ACTIVA_EXISTENTE') {
+    return 409;
   }
 
   return 400;
@@ -76,7 +82,25 @@ export async function getAlumnosParaAsignar(
     throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los alumnos');
   }
 
-  return data.map(toAlumnoOpcionDto);
+  const { data: rutinasActivas, error: rutinasError } = await client
+    .from('rutina')
+    .select('id, alumno_id, nombre')
+    .eq('activa', true);
+
+  if (rutinasError || !rutinasActivas) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar las rutinas activas');
+  }
+
+  const activasPorAlumno = new Map(
+    rutinasActivas.map((rutina) => [
+      rutina.alumno_id,
+      { id: rutina.id, nombre: rutina.nombre },
+    ]),
+  );
+
+  return data.map((alumno) =>
+    toAlumnoOpcionDto(alumno, activasPorAlumno.get(alumno.id) ?? null),
+  );
 }
 
 export async function getRutinas(
@@ -107,7 +131,15 @@ export async function getRutinasConAlumno(
     throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los nombres de los alumnos');
   }
 
-  const nombres = new Map(alumnos.map((alumno) => [alumno.id, alumno.nombre]));
+  const datosAlumno = new Map(
+    alumnos.map((alumno) => [
+      alumno.id,
+      {
+        nombre: [alumno.nombre, alumno.apellido].filter(Boolean).join(' '),
+        email: alumno.email,
+      },
+    ]),
+  );
 
   const { data, error } = await client
     .from('rutina')
@@ -118,10 +150,15 @@ export async function getRutinasConAlumno(
     throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar las rutinas');
   }
 
-  return data.map((row) => ({
-    ...toRutinaDto(row),
-    alumnoNombre: nombres.get(row.alumno_id) ?? 'Alumno',
-  }));
+  return data.map((row) => {
+    const alumno = datosAlumno.get(row.alumno_id);
+
+    return {
+      ...toRutinaDto(row),
+      alumnoNombre: alumno?.nombre ?? 'Alumno',
+      alumnoEmail: alumno?.email ?? '',
+    };
+  });
 }
 
 export async function getRutina(
@@ -286,6 +323,7 @@ export async function guardarRutina(
     p_alumno_id: input.alumnoId,
     p_nombre: input.nombre,
     p_grupos: grupos,
+    p_reemplazar_activa: input.reemplazarActiva ?? false,
   });
 
   if (error) {
@@ -302,9 +340,12 @@ export async function guardarRutina(
 export async function duplicarRutina(
   client: UserClient,
   id: string,
+  input: DuplicarRutinaRequest,
 ): Promise<RutinaDto> {
   const { data, error } = await client.rpc('duplicar_rutina', {
     p_rutina_id: id,
+    p_alumno_id: input.alumnoId,
+    p_reemplazar_activa: input.reemplazarActiva ?? false,
   });
 
   if (error) {
@@ -326,6 +367,7 @@ export async function asignarRutina(
   const { data, error } = await client.rpc('asignar_rutina', {
     p_rutina_id: rutinaId,
     p_alumno_id: input.alumnoId,
+    p_reemplazar_activa: input.reemplazarActiva ?? false,
   });
 
   if (error) {

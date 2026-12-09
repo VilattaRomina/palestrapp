@@ -40,6 +40,7 @@ export const asistenciaSchema = z.object({
 
 export const alumnoEstadoSchema = alumnoSchema.extend({
   nombre: z.string(),
+  apellido: z.string(),
   email: z.email(),
   clasesRestantes: z.number().int(),
   periodoVigente: z.string(),
@@ -115,11 +116,16 @@ export const rutinaDetalleSchema = z.object({
 
 export const rutinaConAlumnoSchema = rutinaSchema.extend({
   alumnoNombre: z.string(),
+  alumnoEmail: z.string(),
 });
 
 export const alumnoOpcionSchema = z.object({
   id: z.uuid(),
   nombre: z.string(),
+  apellido: z.string(),
+  email: z.email(),
+  rutinaActivaId: z.uuid().nullable(),
+  rutinaActivaNombre: z.string().nullable(),
 });
 
 export const ejerciciosSchema = z.array(ejercicioSchema);

@@ -37,6 +37,8 @@ export function filtrarAlumnos(
 
     return (
       normalizar(alumno.nombre).includes(consulta) ||
+      normalizar(alumno.apellido).includes(consulta) ||
+      normalizar(`${alumno.nombre} ${alumno.apellido}`).includes(consulta) ||
       normalizar(alumno.email).includes(consulta)
     );
   });

@@ -42,6 +42,7 @@ export const guardarRutinaSchema = z
     alumnoId: z.uuid(),
     nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
     grupos: z.array(rutinaGrupoInputSchema).min(1, 'Agregá al menos un grupo'),
+    reemplazarActiva: z.boolean().optional(),
   })
   .refine(({ grupos }) => grupos.some((grupo) => grupo.ejercicios.length > 0), {
     message: 'Agregá al menos un ejercicio',

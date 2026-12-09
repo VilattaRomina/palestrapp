@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import {
+  distanciaEntrePuntos,
+  limitarVista,
+  limitarZoom,
+  puntoMedio,
+  VISTA_INICIAL,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  zoomEnPunto,
+} from './zoom';
+
+describe('limitarZoom', () => {
+  it('mantiene la escala dentro de los límites', () => {
+    expect(limitarZoom(0.5)).toBe(ZOOM_MIN);
+    expect(limitarZoom(ZOOM_MAX + 1)).toBe(ZOOM_MAX);
+    expect(limitarZoom(2.5)).toBe(2.5);
+  });
+});
+
+describe('limitarVista', () => {
+  it('ancla el desplazamiento a los bordes del lienzo', () => {
+    expect(limitarVista({ escala: 1, x: 40, y: -40 }, 200, 100)).toEqual({
+      escala: 1,
+      x: 0,
+      y: 0,
+    });
+    expect(limitarVista({ escala: 2, x: 99, y: -500 }, 200, 100)).toEqual({
+      escala: 2,
+      x: 0,
+      y: -100,
+    });
+    expect(limitarVista({ escala: 2, x: -500, y: -500 }, 200, 100)).toEqual({
+      escala: 2,
+      x: -200,
+      y: -100,
+    });
+  });
+});
+
+describe('zoomEnPunto', () => {
+  it('mantiene fijo el punto bajo el foco', () => {
+    const ancho = 200;
+    const alto = 100;
+    const foco = { x: 100, y: 50 };
+    const resultado = zoomEnPunto(VISTA_INICIAL, 2, foco, ancho, alto);
+    const mundoX = (foco.x - resultado.x) / resultado.escala;
+    const mundoY = (foco.y - resultado.y) / resultado.escala;
+
+    expect(resultado.escala).toBe(2);
+    expect(mundoX).toBeCloseTo(100);
+    expect(mundoY).toBeCloseTo(50);
+  });
+
+  it('no se pasa del zoom máximo', () => {
+    const resultado = zoomEnPunto({ escala: 3.5, x: -100, y: -50 }, 8, { x: 100, y: 25 }, 200, 100);
+
+    expect(resultado.escala).toBe(ZOOM_MAX);
+  });
+
+  it('vuelve a la vista inicial al alejar por debajo del mínimo', () => {
+    expect(zoomEnPunto(VISTA_INICIAL, 0.5, { x: 100, y: 50 }, 200, 100)).toEqual(
+      VISTA_INICIAL,
+    );
+  });
+});
+
+describe('gestos', () => {
+  it('calcula distancia y punto medio entre dos dedos', () => {
+    const a = { x: 0, y: 0 };
+    const b = { x: 30, y: 40 };
+
+    expect(distanciaEntrePuntos(a, b)).toBe(50);
+    expect(puntoMedio(a, b)).toEqual({ x: 15, y: 20 });
+  });
+});

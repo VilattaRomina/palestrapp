@@ -31,6 +31,7 @@ export const guardarRutinaSchema = z
     alumnoId: z.uuid(),
     nombre: z.string().trim().min(1).max(120),
     grupos: z.array(rutinaGrupoInputSchema).min(1),
+    reemplazarActiva: z.boolean().optional(),
   })
   .refine(({ grupos }) => grupos.some((grupo) => grupo.ejercicios.length > 0), {
     message: 'Agregá al menos un ejercicio',
@@ -39,8 +40,16 @@ export const guardarRutinaSchema = z
 
 export type GuardarRutinaRequest = z.infer<typeof guardarRutinaSchema>;
 
+export const duplicarRutinaSchema = z.object({
+  alumnoId: z.uuid(),
+  reemplazarActiva: z.boolean().optional(),
+});
+
+export type DuplicarRutinaRequest = z.infer<typeof duplicarRutinaSchema>;
+
 export const asignarRutinaSchema = z.object({
   alumnoId: z.uuid(),
+  reemplazarActiva: z.boolean().optional(),
 });
 
 export type AsignarRutinaRequest = z.infer<typeof asignarRutinaSchema>;

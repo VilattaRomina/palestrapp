@@ -6,6 +6,7 @@ import { requireRole } from '../middleware/requireRole';
 import { idParamSchema } from '../schemas/comun';
 import {
   asignarRutinaSchema,
+  duplicarRutinaSchema,
   guardarRutinaSchema,
   rutinasQuerySchema,
 } from '../schemas/rutinas';
@@ -88,7 +89,8 @@ export function rutinasRoutes() {
 
   app.post('/:id/duplicar', requireRole('profe'), async (c) => {
     const id = parseParam(c, 'id', idParamSchema);
-    const rutina = await duplicarRutina(getUserClient(c), id);
+    const input = await parseJson(c, duplicarRutinaSchema);
+    const rutina = await duplicarRutina(getUserClient(c), id, input);
 
     return c.json(rutina, 201);
   });

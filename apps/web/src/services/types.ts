@@ -37,6 +37,7 @@ export interface AlumnoEstado {
   id: string;
   usuarioId: string;
   nombre: string;
+  apellido: string;
   email: string;
   plan: string;
   clasesPorPeriodo: number;
@@ -52,6 +53,7 @@ export interface AlumnoEstado {
 
 export interface CrearAlumnoInput {
   nombre: string;
+  apellido: string;
   email: string;
   plan: string;
   clasesPorPeriodo: number;
@@ -65,6 +67,8 @@ export interface AlumnoInvitacion {
 }
 
 export interface ActualizarAlumnoInput {
+  nombre: string;
+  apellido: string;
   plan: string;
   clasesPorPeriodo: number;
   fechaAlta: IsoDate;
@@ -174,6 +178,7 @@ export interface Rutina {
 
 export interface RutinaConAlumno extends Rutina {
   alumnoNombre: string;
+  alumnoEmail: string;
 }
 
 export interface RutinaDetalle {
@@ -187,11 +192,16 @@ export interface GuardarRutinaInput {
   alumnoId: string;
   nombre: string;
   grupos: RutinaGrupoInput[];
+  reemplazarActiva?: boolean;
 }
 
 export interface AlumnoOpcion {
   id: string;
   nombre: string;
+  apellido: string;
+  email: string;
+  rutinaActivaId: string | null;
+  rutinaActivaNombre: string | null;
 }
 
 export interface Muro {

@@ -5,6 +5,8 @@ import {
   hoyIso,
   iniciales,
   mesActualPeriodo,
+  nombreCompleto,
+  nombreConEmail,
   nombrePeriodo,
   textoClasesRestantes,
   textoEstadoPeriodo,
@@ -21,6 +23,23 @@ describe('iniciales', () => {
 
   it('devuelve vacío sin nombre', () => {
     expect(iniciales('   ')).toBe('');
+  });
+});
+
+describe('nombreCompleto', () => {
+  it('une nombre y apellido', () => {
+    expect(nombreCompleto({ nombre: 'Sofía', apellido: 'Martínez' })).toBe('Sofía Martínez');
+  });
+
+  it('tolera apellido vacío o ausente', () => {
+    expect(nombreCompleto({ nombre: 'Lucía', apellido: '' })).toBe('Lucía');
+    expect(nombreCompleto({ nombre: 'Lucía' })).toBe('Lucía');
+  });
+
+  it('agrega el email para distinguir homónimos', () => {
+    expect(
+      nombreConEmail({ nombre: 'Sofía', apellido: 'Martínez', email: 'sofia@example.com' }),
+    ).toBe('Sofía Martínez · sofia@example.com');
   });
 });
 

@@ -19,7 +19,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useCrearAlumno } from '../hooks/useAlumnos';
 import { copiarAlPortapapeles, mensajeInvitacion, urlWhatsApp } from '../lib/invitacion';
 import { mensajeError } from '../lib/errores';
-import { hoyIso } from '../lib/formato';
+import { hoyIso, nombreCompleto } from '../lib/formato';
 
 export function AltaAlumnoPage() {
   const crearAlumno = useCrearAlumno();
@@ -35,6 +35,7 @@ export function AltaAlumnoPage() {
     resolver: zodResolver(crearAlumnoSchema),
     defaultValues: {
       nombre: '',
+      apellido: '',
       email: '',
       plan: '',
       clasesPorPeriodo: 8,
@@ -42,7 +43,10 @@ export function AltaAlumnoPage() {
     },
   });
 
-  const nombreAlumno = watch('nombre');
+  const nombreAlumno = nombreCompleto({
+    nombre: watch('nombre'),
+    apellido: watch('apellido'),
+  });
 
   const onSubmit = handleSubmit(async (input) => {
     setErrorAccion(null);
@@ -150,9 +154,15 @@ export function AltaAlumnoPage() {
           contraseñas.
         </p>
 
-        <Campo id="nombre-alumno" label="Nombre" error={errors.nombre?.message}>
-          {(a11y) => <Input autoComplete="name" {...a11y} {...register('nombre')} />}
-        </Campo>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Campo id="nombre-alumno" label="Nombre" error={errors.nombre?.message}>
+            {(a11y) => <Input autoComplete="given-name" {...a11y} {...register('nombre')} />}
+          </Campo>
+
+          <Campo id="apellido-alumno" label="Apellido" error={errors.apellido?.message}>
+            {(a11y) => <Input autoComplete="family-name" {...a11y} {...register('apellido')} />}
+          </Campo>
+        </div>
 
         <Campo id="email-alumno" label="Email" error={errors.email?.message}>
           {(a11y) => <Input type="email" autoComplete="email" {...a11y} {...register('email')} />}
