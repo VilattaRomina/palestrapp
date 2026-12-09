@@ -27,6 +27,7 @@ export type {
   PagoRow,
   Rol,
   RutinaEjercicioRow,
+  RutinaGrupoRow,
   RutinaRow,
   TipoMarcador,
   UsuarioRow,

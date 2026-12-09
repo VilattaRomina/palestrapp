@@ -10,6 +10,7 @@ import type {
   MuroRow,
   PagoRow,
   RutinaEjercicioRow,
+  RutinaGrupoRow,
   RutinaRow,
   UsuarioRow,
 } from '@pale/shared';
@@ -29,6 +30,7 @@ import type {
   PagoDto,
   RutinaDto,
   RutinaEjercicioDto,
+  RutinaGrupoDto,
   UsuarioDto,
 } from '../types';
 
@@ -102,11 +104,8 @@ export function toEjercicioDto(row: EjercicioRow): EjercicioDto {
   return {
     id: row.id,
     nombre: row.nombre,
-    activo: row.activo,
-    esBase: row.es_base,
     categoria: row.categoria,
     medida: row.medida,
-    ...(row.imagen_url === null ? {} : { imagenUrl: row.imagen_url }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -123,19 +122,29 @@ export function toRutinaDto(row: RutinaRow): RutinaDto {
   };
 }
 
+export function toRutinaGrupoDto(row: RutinaGrupoRow): RutinaGrupoDto {
+  return {
+    id: row.id,
+    rutinaId: row.rutina_id,
+    titulo: row.titulo,
+    ...(row.nota === null ? {} : { nota: row.nota }),
+    orden: row.orden,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 export function toRutinaEjercicioDto(
   row: RutinaEjercicioRow,
-  ejercicio?: { nombre: string; activo: boolean; imagenUrl?: string | null },
+  ejercicio?: { nombre: string },
 ): RutinaEjercicioDto {
   return {
     id: row.id,
     rutinaId: row.rutina_id,
+    grupoId: row.grupo_id,
     ejercicioId: row.ejercicio_id,
-    ejercicioNombre: ejercicio?.nombre ?? 'Ejercicio',
-    ejercicioActivo: ejercicio?.activo ?? false,
-    ...(ejercicio?.imagenUrl === null || ejercicio?.imagenUrl === undefined
-      ? {}
-      : { ejercicioImagenUrl: ejercicio.imagenUrl }),
+    ...(row.nombre_libre === null ? {} : { nombreLibre: row.nombre_libre }),
+    ejercicioNombre: ejercicio?.nombre ?? row.nombre_libre ?? 'Ejercicio',
     orden: row.orden,
     series: row.series,
     ...(row.repeticiones === null ? {} : { repeticiones: row.repeticiones }),

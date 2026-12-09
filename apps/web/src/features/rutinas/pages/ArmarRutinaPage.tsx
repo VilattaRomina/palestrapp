@@ -1,21 +1,20 @@
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
-import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarRutinaSchema } from '@/services/rutinasSchemas';
-import type { GuardarRutinaInput } from '@/services/types';
-import { EmptyState } from '../components/EmptyState';
+import type { Ejercicio, GuardarRutinaInput } from '@/services/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { PageContainer } from '../components/PageContainer';
 import { PageHeader } from '../components/PageHeader';
 import { RutinaEjercicioCard } from '../components/RutinaEjercicioCard';
-import { useCrearEjercicio, useEjercicios } from '../hooks/useEjercicios';
+import { RutinaGrupoCard } from '../components/RutinaGrupoCard';
+import { useEjercicios } from '../hooks/useEjercicios';
 import {
   useAlumnosParaAsignar,
   useDuplicarRutina,
@@ -23,15 +22,25 @@ import {
   useRutinaDetalle,
 } from '../hooks/useRutinas';
 import {
-  aInput,
-  crearBorrador,
-  desdeRutinaEjercicio,
+  aInputGrupo,
+  crearBorradorEjercicio,
+  crearBorradorGrupo,
+  crearBorradorLibre,
+  desdeRutinaDetalle,
   firmaRutina,
-  type BorradorItem,
+  type BorradorEjercicio,
+  type BorradorGrupo,
 } from '../lib/borrador';
-import { agruparPorCategoria, coincideBusqueda } from '../lib/categorias';
 import { mensajeError } from '../lib/errores';
-import { moverAbajo, moverArriba } from '../lib/orden';
+import {
+  contarEjercicios,
+  duplicarGrupo,
+  eliminarGrupo,
+  mover,
+  moverEjercicio,
+  moverEjercicioAGrupo,
+  quitarEjercicio,
+} from '../lib/grupos';
 
 export function ArmarRutinaPage() {
   const { rutinaId } = useParams<{ rutinaId: string }>();
@@ -42,18 +51,15 @@ export function ArmarRutinaPage() {
   const ejerciciosQuery = useEjercicios();
   const guardarRutina = useGuardarRutina();
   const duplicarRutina = useDuplicarRutina();
-  const crearEjercicio = useCrearEjercicio();
 
   const [nombre, setNombre] = useState('');
   const [alumnoId, setAlumnoId] = useState('');
-  const [items, setItems] = useState<BorradorItem[]>([]);
+  const [grupos, setGrupos] = useState<BorradorGrupo[]>(() => [crearBorradorGrupo()]);
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
-  const [ejercicioSeleccionado, setEjercicioSeleccionado] = useState('');
-  const [busqueda, setBusqueda] = useState('');
-  const [nuevoEjercicio, setNuevoEjercicio] = useState('');
-  const [mostrarNuevo, setMostrarNuevo] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lineaBase, setLineaBase] = useState(firmaRutina('', '', []));
+  const [lineaBase, setLineaBase] = useState(() =>
+    firmaRutina('', '', [crearBorradorGrupo()]),
+  );
   const [destino, setDestino] = useState<string | null>(null);
   const cargadoId = useRef<string | null>(null);
 
@@ -62,14 +68,15 @@ export function ArmarRutinaPage() {
       return;
     }
 
+    const inicial = [crearBorradorGrupo()];
+
     cargadoId.current = null;
     setNombre('');
     setAlumnoId('');
-    setItems([]);
+    setGrupos(inicial);
     setExpandidoId(null);
     setError(null);
-    setBusqueda('');
-    setLineaBase(firmaRutina('', '', []));
+    setLineaBase(firmaRutina('', '', inicial));
     setDestino(null);
   }, [rutinaId]);
 
@@ -78,18 +85,14 @@ export function ArmarRutinaPage() {
       return;
     }
 
-    const borradores = detalleQuery.data.ejercicios.map(desdeRutinaEjercicio);
+    const borrador = desdeRutinaDetalle(detalleQuery.data);
 
-    setNombre(detalleQuery.data.rutina.nombre);
-    setAlumnoId(detalleQuery.data.rutina.alumnoId);
-    setItems(borradores);
-    setExpandidoId(borradores[0]?.id ?? null);
+    setNombre(borrador.nombre);
+    setAlumnoId(borrador.alumnoId);
+    setGrupos(borrador.grupos);
+    setExpandidoId(borrador.grupos.flatMap((grupo) => grupo.ejercicios)[0]?.id ?? null);
     setLineaBase(
-      firmaRutina(
-        detalleQuery.data.rutina.nombre,
-        detalleQuery.data.rutina.alumnoId,
-        borradores,
-      ),
+      firmaRutina(borrador.nombre, borrador.alumnoId, borrador.grupos),
     );
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
@@ -102,10 +105,10 @@ export function ArmarRutinaPage() {
     const primero = alumnosQuery.data[0]?.id ?? '';
     setAlumnoId(primero);
 
-    if (items.length === 0 && nombre.trim() === '') {
-      setLineaBase(firmaRutina('', primero, []));
+    if (contarEjercicios(grupos) === 0 && nombre.trim() === '') {
+      setLineaBase(firmaRutina('', primero, grupos));
     }
-  }, [alumnosQuery.data, alumnoId, esNueva, items.length, nombre]);
+  }, [alumnosQuery.data, alumnoId, esNueva, grupos, nombre]);
 
   useEffect(() => {
     if (destino === null) {
@@ -118,30 +121,44 @@ export function ArmarRutinaPage() {
 
   const alumnoActual = alumnosQuery.data?.find((alumno) => alumno.id === alumnoId);
   const titulo = esNueva ? 'Nueva rutina' : `Rutina de ${alumnoActual?.nombre ?? 'alumno'}`;
-  const subtitulo = `${items.length} ${items.length === 1 ? 'ejercicio' : 'ejercicios'}`;
-  const ejerciciosActivos = ejerciciosQuery.data?.filter((ejercicio) => ejercicio.activo) ?? [];
-  const ejerciciosDisponibles = ejerciciosActivos.filter(
-    (ejercicio) => !items.some((item) => item.ejercicioId === ejercicio.id),
+  const totalEjercicios = contarEjercicios(grupos);
+  const subtitulo = `${grupos.length} ${
+    grupos.length === 1 ? 'grupo' : 'grupos'
+  } · ${totalEjercicios} ${totalEjercicios === 1 ? 'ejercicio' : 'ejercicios'}`;
+  const ejerciciosDisponibles = (ejerciciosQuery.data ?? []).filter(
+    (ejercicio) =>
+      !grupos.some((grupo) =>
+        grupo.ejercicios.some((item) => item.ejercicioId === ejercicio.id),
+      ),
   );
-  const ejerciciosFiltrados = ejerciciosDisponibles.filter((ejercicio) =>
-    coincideBusqueda(ejercicio.nombre, busqueda),
-  );
-  const grupos = agruparPorCategoria(ejerciciosFiltrados);
-  const ejercicioElegido = ejerciciosDisponibles.find(
-    (ejercicio) => ejercicio.id === ejercicioSeleccionado,
-  );
-  const firmaActual = firmaRutina(nombre, alumnoId, items);
+  const firmaActual = firmaRutina(nombre, alumnoId, grupos);
   const sucio = firmaActual !== lineaBase;
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
   const alumnoEnLista = alumnosQuery.data?.some((alumno) => alumno.id === alumnoId) ?? false;
 
-  function actualizarItem(id: string, actualizar: (item: BorradorItem) => BorradorItem) {
-    setItems((prev) => prev.map((item) => (item.id === id ? actualizar(item) : item)));
+  function actualizarGrupo(
+    grupoId: string,
+    actualizar: (grupo: BorradorGrupo) => BorradorGrupo,
+  ) {
+    setGrupos((prev) => prev.map((grupo) => (grupo.id === grupoId ? actualizar(grupo) : grupo)));
   }
 
-  function cambiarMetrica(id: string, metrica: 'repeticiones' | 'duracion') {
-    actualizarItem(id, (item) => {
+  function actualizarEjercicio(
+    grupoId: string,
+    itemId: string,
+    actualizar: (item: BorradorEjercicio) => BorradorEjercicio,
+  ) {
+    actualizarGrupo(grupoId, (grupo) => ({
+      ...grupo,
+      ejercicios: grupo.ejercicios.map((item) =>
+        item.id === itemId ? actualizar(item) : item,
+      ),
+    }));
+  }
+
+  function cambiarMetrica(grupoId: string, itemId: string, metrica: 'repeticiones' | 'duracion') {
+    actualizarEjercicio(grupoId, itemId, (item) => {
       if (item.metrica === metrica) {
         return item;
       }
@@ -160,8 +177,8 @@ export function ArmarRutinaPage() {
     });
   }
 
-  function cambiarDescanso(id: string, value: number | undefined) {
-    actualizarItem(id, (item) => {
+  function cambiarDescanso(grupoId: string, itemId: string, value: number | undefined) {
+    actualizarEjercicio(grupoId, itemId, (item) => {
       const copia = { ...item };
 
       if (value === undefined) {
@@ -174,8 +191,8 @@ export function ArmarRutinaPage() {
     });
   }
 
-  function cambiarNotas(id: string, value: string) {
-    actualizarItem(id, (item) => {
+  function cambiarNotas(grupoId: string, itemId: string, value: string) {
+    actualizarEjercicio(grupoId, itemId, (item) => {
       const copia = { ...item };
 
       if (value.length === 0) {
@@ -188,58 +205,85 @@ export function ArmarRutinaPage() {
     });
   }
 
-  function mover(id: string, direccion: 'arriba' | 'abajo') {
-    const index = items.findIndex((item) => item.id === id);
+  function moverGrupo(grupoId: string, direccion: 'arriba' | 'abajo') {
+    const index = grupos.findIndex((grupo) => grupo.id === grupoId);
 
     if (index < 0) {
       return;
     }
 
-    setItems(direccion === 'arriba' ? moverArriba(items, index) : moverAbajo(items, index));
-  }
-
-  function quitar(id: string) {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-    setExpandidoId((prev) => (prev === id ? null : prev));
-  }
-
-  function agregarEjercicio() {
-    const ejercicio = ejerciciosDisponibles.find(
-      (candidato) => candidato.id === ejercicioSeleccionado,
+    setGrupos((prev) =>
+      mover(prev, index, direccion === 'arriba' ? index - 1 : index + 1),
     );
-
-    if (!ejercicio) {
-      return;
-    }
-
-    const item = crearBorrador(ejercicio);
-
-    setItems((prev) => [...prev, item]);
-    setExpandidoId(item.id);
-    setEjercicioSeleccionado('');
-    setBusqueda('');
   }
 
-  async function crearYAgregar() {
-    const nombreNuevo = nuevoEjercicio.trim();
+  function copiarGrupo(grupoId: string) {
+    const grupo = grupos.find((item) => item.id === grupoId);
 
-    if (!nombreNuevo) {
+    if (!grupo) {
       return;
     }
 
-    setError(null);
+    const copia = duplicarGrupo(grupo);
+    const index = grupos.findIndex((item) => item.id === grupoId);
+    const siguiente = [...grupos];
+    siguiente.splice(index + 1, 0, copia);
+    setGrupos(siguiente);
+  }
 
-    try {
-      const ejercicio = await crearEjercicio.mutateAsync({ nombre: nombreNuevo });
-      const item = crearBorrador(ejercicio);
+  function borrarGrupo(grupoId: string) {
+    setGrupos((prev) => eliminarGrupo(prev, grupoId));
+  }
 
-      setItems((prev) => [...prev, item]);
-      setExpandidoId(item.id);
-      setNuevoEjercicio('');
-      setMostrarNuevo(false);
-    } catch (errorCreacion) {
-      setError(mensajeError(errorCreacion));
+  function agregarGrupo() {
+    setGrupos((prev) => [...prev, crearBorradorGrupo(`Grupo ${prev.length + 1}`)]);
+  }
+
+  function agregarEjercicio(grupoId: string, ejercicio: Ejercicio) {
+    const item = crearBorradorEjercicio(ejercicio);
+
+    actualizarGrupo(grupoId, (grupo) => ({
+      ...grupo,
+      ejercicios: [...grupo.ejercicios, item],
+    }));
+    setExpandidoId(item.id);
+  }
+
+  function agregarLibre(grupoId: string, nombreLibre: string) {
+    const item = crearBorradorLibre(nombreLibre);
+
+    actualizarGrupo(grupoId, (grupo) => ({
+      ...grupo,
+      ejercicios: [...grupo.ejercicios, item],
+    }));
+    setExpandidoId(item.id);
+  }
+
+  function moverItem(grupoId: string, itemId: string, direccion: 'arriba' | 'abajo') {
+    const grupo = grupos.find((item) => item.id === grupoId);
+    const index = grupo?.ejercicios.findIndex((item) => item.id === itemId) ?? -1;
+
+    if (index < 0) {
+      return;
     }
+
+    setGrupos((prev) =>
+      moverEjercicio(
+        prev,
+        grupoId,
+        index,
+        direccion === 'arriba' ? index - 1 : index + 1,
+      ),
+    );
+  }
+
+  function moverItemAGrupo(itemId: string, grupoDestinoId: string) {
+    setGrupos((prev) => moverEjercicioAGrupo(prev, itemId, grupoDestinoId));
+  }
+
+  function quitarItem(grupoId: string, itemId: string) {
+    setGrupos((prev) => quitarEjercicio(prev, grupoId, itemId));
+    setExpandidoId((prev) => (prev === itemId ? null : prev));
   }
 
   function construirPayload(): GuardarRutinaInput | null {
@@ -248,7 +292,12 @@ export function ArmarRutinaPage() {
       return null;
     }
 
-    if (items.length === 0) {
+    if (grupos.length === 0) {
+      setError('Agregá al menos un grupo');
+      return null;
+    }
+
+    if (totalEjercicios === 0) {
       setError('Agregá al menos un ejercicio');
       return null;
     }
@@ -257,7 +306,7 @@ export function ArmarRutinaPage() {
       ...(rutinaId ? { id: rutinaId } : {}),
       alumnoId,
       nombre: nombre.trim(),
-      ejercicios: items.map(aInput),
+      grupos: grupos.map(aInputGrupo),
     };
   }
 
@@ -320,12 +369,7 @@ export function ArmarRutinaPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title={titulo}
-        subtitle={subtitulo}
-        backTo="/rutinas"
-        showNav={false}
-      />
+      <PageHeader title={titulo} subtitle={subtitulo} backTo="/rutinas" />
 
       {error ? <ErrorBanner message={error} /> : null}
 
@@ -385,171 +429,88 @@ export function ArmarRutinaPage() {
             ) : null}
           </section>
 
-          {items.length === 0 ? (
-            <EmptyState
-              title="La rutina está vacía"
-              description="Agregá ejercicios desde la biblioteca para empezar."
-            />
-          ) : (
-            <div className="flex flex-col gap-3">
-              {items.map((item, index) => (
-                <RutinaEjercicioCard
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  total={items.length}
-                  expandido={expandidoId === item.id}
-                  onExpandir={() => setExpandidoId(item.id)}
-                  onContraer={() => setExpandidoId(null)}
-                  onQuitar={() => quitar(item.id)}
-                  onSubir={() => mover(item.id, 'arriba')}
-                  onBajar={() => mover(item.id, 'abajo')}
-                  onCambiarSeries={(value) =>
-                    actualizarItem(item.id, (actual) => ({ ...actual, series: value }))
-                  }
-                  onCambiarMetrica={(metrica) => cambiarMetrica(item.id, metrica)}
-                  onCambiarRepeticiones={(value) =>
-                    actualizarItem(item.id, (actual) => ({ ...actual, repeticiones: value }))
-                  }
-                  onCambiarDuracion={(value) =>
-                    actualizarItem(item.id, (actual) => ({
-                      ...actual,
-                      duracionSegundos: value,
-                    }))
-                  }
-                  onCambiarDescanso={(value) => cambiarDescanso(item.id, value)}
-                  onCambiarNotas={(value) => cambiarNotas(item.id, value)}
-                />
-              ))}
-            </div>
-          )}
+          {ejerciciosQuery.isError ? (
+            <ErrorBanner message={mensajeError(ejerciciosQuery.error)} />
+          ) : null}
 
-          <section className="flex flex-col gap-3 rounded-card border border-dashed border-border p-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="busqueda-ejercicio">Agregar de la biblioteca</Label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="busqueda-ejercicio"
-                  type="search"
-                  placeholder="Buscar ejercicio"
-                  aria-label="Buscar ejercicio"
-                  className="pl-10"
-                  value={busqueda}
-                  onChange={(event) => {
-                    setBusqueda(event.currentTarget.value);
-                    setEjercicioSeleccionado('');
-                  }}
-                />
-              </div>
-              <Select
-                id="ejercicio-biblioteca"
-                aria-label="Ejercicio para agregar"
-                value={ejercicioSeleccionado}
-                disabled={ejerciciosQuery.isPending || grupos.length === 0}
-                onChange={(event) => setEjercicioSeleccionado(event.currentTarget.value)}
+          <div className="flex flex-col gap-4">
+            {grupos.map((grupo, index) => (
+              <RutinaGrupoCard
+                key={grupo.id}
+                grupo={grupo}
+                index={index}
+                total={grupos.length}
+                ejerciciosDisponibles={ejerciciosDisponibles}
+                cargandoEjercicios={ejerciciosQuery.isPending}
+                onCambiarTitulo={(value) =>
+                  actualizarGrupo(grupo.id, (actual) => ({ ...actual, titulo: value }))
+                }
+                onCambiarNota={(value) =>
+                  actualizarGrupo(grupo.id, (actual) => {
+                    const copia = { ...actual };
+
+                    if (value.length === 0) {
+                      delete copia.nota;
+                    } else {
+                      copia.nota = value;
+                    }
+
+                    return copia;
+                  })
+                }
+                onSubir={() => moverGrupo(grupo.id, 'arriba')}
+                onBajar={() => moverGrupo(grupo.id, 'abajo')}
+                onDuplicar={() => copiarGrupo(grupo.id)}
+                onEliminar={() => borrarGrupo(grupo.id)}
+                onAgregarEjercicio={(ejercicio) => agregarEjercicio(grupo.id, ejercicio)}
+                onAgregarLibre={(nombreLibre) => agregarLibre(grupo.id, nombreLibre)}
               >
-                <option value="">
-                  {ejerciciosQuery.isPending ? 'Cargando ejercicios…' : 'Elegir ejercicio'}
-                </option>
-                {grupos.map((grupo) => (
-                  <optgroup key={grupo.categoria} label={grupo.etiqueta}>
-                    {grupo.ejercicios.map((ejercicio) => (
-                      <option key={ejercicio.id} value={ejercicio.id}>
-                        {ejercicio.nombre}
-                      </option>
-                    ))}
-                  </optgroup>
+                {grupo.ejercicios.map((item, itemIndex) => (
+                  <RutinaEjercicioCard
+                    key={item.id}
+                    item={item}
+                    grupoId={grupo.id}
+                    grupos={grupos}
+                    index={itemIndex}
+                    total={grupo.ejercicios.length}
+                    expandido={expandidoId === item.id}
+                    onExpandir={() => setExpandidoId(item.id)}
+                    onContraer={() => setExpandidoId(null)}
+                    onQuitar={() => quitarItem(grupo.id, item.id)}
+                    onSubir={() => moverItem(grupo.id, item.id, 'arriba')}
+                    onBajar={() => moverItem(grupo.id, item.id, 'abajo')}
+                    onMoverAGrupo={(grupoDestinoId) => moverItemAGrupo(item.id, grupoDestinoId)}
+                    onCambiarSeries={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        series: value,
+                      }))
+                    }
+                    onCambiarMetrica={(metrica) => cambiarMetrica(grupo.id, item.id, metrica)}
+                    onCambiarRepeticiones={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        repeticiones: value,
+                      }))
+                    }
+                    onCambiarDuracion={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        duracionSegundos: value,
+                      }))
+                    }
+                    onCambiarDescanso={(value) => cambiarDescanso(grupo.id, item.id, value)}
+                    onCambiarNotas={(value) => cambiarNotas(grupo.id, item.id, value)}
+                  />
                 ))}
-              </Select>
-            </div>
+              </RutinaGrupoCard>
+            ))}
+          </div>
 
-            {ejercicioElegido?.imagenUrl ? (
-              <EjercicioMedia
-                src={ejercicioElegido.imagenUrl}
-                alt={`Referencia visual de ${ejercicioElegido.nombre}`}
-                className="aspect-[4/3] w-full rounded-card border border-border object-cover"
-              />
-            ) : null}
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={agregarEjercicio}
-              disabled={!ejercicioSeleccionado}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Agregar
-            </Button>
-
-            {ejerciciosQuery.isError ? (
-              <ErrorBanner message={mensajeError(ejerciciosQuery.error)} />
-            ) : null}
-
-            {!ejerciciosQuery.isPending && ejerciciosActivos.length === 0 ? (
-              <p className="text-caption text-muted-foreground">
-                No hay ejercicios activos. Podés crear uno nuevo.
-              </p>
-            ) : null}
-
-            {!ejerciciosQuery.isPending &&
-            ejerciciosActivos.length > 0 &&
-            ejerciciosDisponibles.length === 0 ? (
-              <p className="text-caption text-muted-foreground">
-                No hay más ejercicios activos para agregar. Podés crear uno nuevo.
-              </p>
-            ) : null}
-
-            {!ejerciciosQuery.isPending &&
-            ejerciciosDisponibles.length > 0 &&
-            ejerciciosFiltrados.length === 0 ? (
-              <p className="text-caption text-muted-foreground">
-                Sin resultados para «{busqueda.trim()}».
-              </p>
-            ) : null}
-
-            {mostrarNuevo ? (
-              <div className="flex flex-col gap-2">
-                <Input
-                  value={nuevoEjercicio}
-                  placeholder="Nombre del ejercicio"
-                  onChange={(event) => setNuevoEjercicio(event.currentTarget.value)}
-                />
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      void crearYAgregar();
-                    }}
-                    disabled={crearEjercicio.isPending || nuevoEjercicio.trim().length === 0}
-                  >
-                    {crearEjercicio.isPending ? 'Creando…' : 'Crear y agregar'}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setMostrarNuevo(false);
-                      setNuevoEjercicio('');
-                    }}
-                  >
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="min-h-touch self-start text-label underline underline-offset-4"
-                onClick={() => setMostrarNuevo(true)}
-              >
-                Crear actividad nueva
-              </button>
-            )}
-          </section>
+          <Button type="button" variant="outline" onClick={agregarGrupo}>
+            <Plus className="size-4" aria-hidden="true" />
+            Agregar grupo
+          </Button>
 
           <div className="sticky bottom-0 -mx-4 mt-auto flex gap-2 border-t border-border bg-background px-4 py-3">
             <Button
@@ -559,7 +520,7 @@ export function ArmarRutinaPage() {
               onClick={() => {
                 void duplicar();
               }}
-              disabled={guardando || items.length === 0}
+              disabled={guardando || totalEjercicios === 0}
             >
               Duplicar
             </Button>
@@ -569,7 +530,7 @@ export function ArmarRutinaPage() {
               onClick={() => {
                 void guardar();
               }}
-              disabled={guardando || items.length === 0 || !hayAlumnos}
+              disabled={guardando || totalEjercicios === 0 || !hayAlumnos}
             >
               {guardando ? 'Guardando…' : 'Guardar rutina'}
             </Button>

@@ -65,11 +65,8 @@ export const asistenciasSchema = z.array(asistenciaSchema);
 export const ejercicioSchema = z.object({
   id: z.uuid(),
   nombre: z.string(),
-  activo: z.boolean(),
-  esBase: z.boolean(),
   categoria: z.enum(CATEGORIAS_EJERCICIO),
   medida: z.enum(MEDIDAS_EJERCICIO),
-  imagenUrl: z.url().optional(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
@@ -83,13 +80,23 @@ export const rutinaSchema = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
+export const rutinaGrupoSchema = z.object({
+  id: z.uuid(),
+  rutinaId: z.uuid(),
+  titulo: z.string(),
+  nota: z.string().optional(),
+  orden: z.number().int(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
 export const rutinaEjercicioSchema = z.object({
   id: z.uuid(),
   rutinaId: z.uuid(),
-  ejercicioId: z.uuid(),
+  grupoId: z.uuid(),
+  ejercicioId: z.uuid().nullable(),
+  nombreLibre: z.string().optional(),
   ejercicioNombre: z.string(),
-  ejercicioActivo: z.boolean(),
-  ejercicioImagenUrl: z.url().optional(),
   orden: z.number().int(),
   series: z.number().int(),
   repeticiones: z.number().int().optional(),
@@ -102,6 +109,7 @@ export const rutinaEjercicioSchema = z.object({
 
 export const rutinaDetalleSchema = z.object({
   rutina: rutinaSchema,
+  grupos: z.array(rutinaGrupoSchema),
   ejercicios: z.array(rutinaEjercicioSchema),
 });
 

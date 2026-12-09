@@ -99,11 +99,8 @@ export interface PagoDto {
 export interface EjercicioDto {
   id: string;
   nombre: string;
-  activo: boolean;
-  esBase: boolean;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
-  imagenUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -117,13 +114,23 @@ export interface RutinaDto {
   updatedAt: string;
 }
 
+export interface RutinaGrupoDto {
+  id: string;
+  rutinaId: string;
+  titulo: string;
+  nota?: string;
+  orden: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface RutinaEjercicioDto {
   id: string;
   rutinaId: string;
-  ejercicioId: string;
+  grupoId: string;
+  ejercicioId: string | null;
+  nombreLibre?: string;
   ejercicioNombre: string;
-  ejercicioActivo: boolean;
-  ejercicioImagenUrl?: string;
   orden: number;
   series: number;
   repeticiones?: number;
@@ -136,6 +143,7 @@ export interface RutinaEjercicioDto {
 
 export interface RutinaDetalleDto {
   rutina: RutinaDto;
+  grupos: RutinaGrupoDto[];
   ejercicios: RutinaEjercicioDto[];
 }
 

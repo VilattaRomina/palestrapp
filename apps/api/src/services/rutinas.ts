@@ -3,6 +3,7 @@ import {
   toAlumnoOpcionDto,
   toRutinaDto,
   toRutinaEjercicioDto,
+  toRutinaGrupoDto,
 } from '../lib/dto';
 import { ApiError } from '../lib/errors';
 import type { UserClient } from '../lib/supabase';
@@ -12,10 +13,11 @@ import type {
 } from '../schemas/rutinas';
 import type {
   AlumnoOpcionDto,
+  RutinaConAlumnoDto,
   RutinaDetalleDto,
   RutinaDto,
   RutinaEjercicioDto,
-  RutinaConAlumnoDto,
+  RutinaGrupoDto,
 } from '../types';
 
 const mensajesError: Record<string, string> = {
@@ -24,6 +26,8 @@ const mensajesError: Record<string, string> = {
   RUTINA_NO_ENCONTRADA: 'No se encontró la rutina',
   RUTINA_INVALIDA: 'La rutina tiene datos inválidos',
   NOMBRE_REQUERIDO: 'El nombre de la rutina es obligatorio',
+  GRUPO_REQUERIDO: 'La rutina debe tener al menos un grupo',
+  EJERCICIOS_REQUERIDOS: 'La rutina debe tener al menos un ejercicio',
 };
 
 function estadoError(code: string): 400 | 403 | 404 {
@@ -43,6 +47,19 @@ function lanzarErrorRpc(code: string, fallback: string): never {
     estadoError(code),
     code as ApiError['code'],
     mensajesError[code] ?? fallback,
+  );
+}
+
+function ordenarPorGrupo(
+  ejercicios: RutinaEjercicioDto[],
+  grupos: RutinaGrupoDto[],
+): RutinaEjercicioDto[] {
+  const ordenGrupo = new Map(grupos.map((grupo) => [grupo.id, grupo.orden]));
+
+  return [...ejercicios].sort(
+    (a, b) =>
+      (ordenGrupo.get(a.grupoId) ?? 0) - (ordenGrupo.get(b.grupoId) ?? 0) ||
+      a.orden - b.orden,
   );
 }
 
@@ -128,6 +145,23 @@ export async function getRutina(
   return toRutinaDto(data);
 }
 
+export async function getRutinaGrupos(
+  client: UserClient,
+  rutinaId: string,
+): Promise<RutinaGrupoDto[]> {
+  const { data, error } = await client
+    .from('rutina_grupo')
+    .select('*')
+    .eq('rutina_id', rutinaId)
+    .order('orden', { ascending: true });
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los grupos de la rutina');
+  }
+
+  return data.map(toRutinaGrupoDto);
+}
+
 export async function getRutinaEjercicios(
   client: UserClient,
   rutinaId: string,
@@ -146,27 +180,39 @@ export async function getRutinaEjercicios(
     return [];
   }
 
-  const { data: ejercicios, error: ejerciciosError } = await client
-    .from('ejercicio')
-    .select('id, nombre, activo, imagen_url')
-    .in('id', items.map((item) => item.ejercicio_id));
+  const ejercicioIds = [
+    ...new Set(
+      items
+        .map((item) => item.ejercicio_id)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
 
-  if (ejerciciosError || !ejercicios) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los ejercicios');
+  let ejercicios: { id: string; nombre: string }[] = [];
+
+  if (ejercicioIds.length > 0) {
+    const { data, error } = await client
+      .from('ejercicio')
+      .select('id, nombre')
+      .in('id', ejercicioIds);
+
+    if (error || !data) {
+      throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los ejercicios');
+    }
+
+    ejercicios = data;
   }
 
   const ejerciciosPorId = new Map(
-    ejercicios.map((ejercicio) => [
-      ejercicio.id,
-      {
-        nombre: ejercicio.nombre,
-        activo: ejercicio.activo,
-        imagenUrl: ejercicio.imagen_url,
-      },
-    ]),
+    ejercicios.map((ejercicio) => [ejercicio.id, { nombre: ejercicio.nombre }]),
   );
 
-  return items.map((item) => toRutinaEjercicioDto(item, ejerciciosPorId.get(item.ejercicio_id)));
+  return items.map((item) =>
+    toRutinaEjercicioDto(
+      item,
+      item.ejercicio_id === null ? undefined : ejerciciosPorId.get(item.ejercicio_id),
+    ),
+  );
 }
 
 export async function getRutinaActivaAlumno(
@@ -188,9 +234,15 @@ export async function getRutinaActivaAlumno(
     throw new ApiError(404, 'RUTINA_NO_ENCONTRADA', 'No se encontró la rutina');
   }
 
+  const [grupos, ejercicios] = await Promise.all([
+    getRutinaGrupos(client, data.id),
+    getRutinaEjercicios(client, data.id),
+  ]);
+
   return {
     rutina: toRutinaDto(data),
-    ejercicios: await getRutinaEjercicios(client, data.id),
+    grupos,
+    ejercicios: ordenarPorGrupo(ejercicios, grupos),
   };
 }
 
@@ -198,32 +250,42 @@ export async function getRutinaDetalle(
   client: UserClient,
   id: string,
 ): Promise<RutinaDetalleDto> {
-  const [rutina, ejercicios] = await Promise.all([
+  const [rutina, grupos, ejercicios] = await Promise.all([
     getRutina(client, id),
+    getRutinaGrupos(client, id),
     getRutinaEjercicios(client, id),
   ]);
 
-  return { rutina, ejercicios };
+  return {
+    rutina,
+    grupos,
+    ejercicios: ordenarPorGrupo(ejercicios, grupos),
+  };
 }
 
 export async function guardarRutina(
   client: UserClient,
   input: GuardarRutinaRequest,
 ): Promise<RutinaDto> {
-  const items: Json = input.ejercicios.map((item) => ({
-    ejercicioId: item.ejercicioId,
-    series: item.series,
-    repeticiones: item.repeticiones ?? null,
-    duracionSegundos: item.duracionSegundos ?? null,
-    descansoSegundos: item.descansoSegundos ?? null,
-    notas: item.notas && item.notas.length > 0 ? item.notas : null,
+  const grupos: Json = input.grupos.map((grupo) => ({
+    titulo: grupo.titulo,
+    nota: grupo.nota && grupo.nota.length > 0 ? grupo.nota : null,
+    ejercicios: grupo.ejercicios.map((item) => ({
+      ejercicioId: item.ejercicioId ?? null,
+      nombreLibre: item.nombreLibre ?? null,
+      series: item.series,
+      repeticiones: item.repeticiones ?? null,
+      duracionSegundos: item.duracionSegundos ?? null,
+      descansoSegundos: item.descansoSegundos ?? null,
+      notas: item.notas && item.notas.length > 0 ? item.notas : null,
+    })),
   }));
 
   const { data, error } = await client.rpc('guardar_rutina', {
     p_rutina_id: input.id ?? null,
     p_alumno_id: input.alumnoId,
     p_nombre: input.nombre,
-    p_items: items,
+    p_grupos: grupos,
   });
 
   if (error) {

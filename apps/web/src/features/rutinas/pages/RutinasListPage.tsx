@@ -38,7 +38,7 @@ export function RutinasListPage() {
       {rutinasQuery.isSuccess && rutinas.length === 0 ? (
         <EmptyState
           title="Todavía no hay rutinas"
-          description="Creá una rutina para un alumno y agregale ejercicios de la biblioteca."
+          description="Creá una rutina para un alumno y organizala en grupos de ejercicios."
           action={
             <Button asChild>
               <Link to="/rutinas/nueva">

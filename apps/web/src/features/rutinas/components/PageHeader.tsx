@@ -2,17 +2,15 @@ import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { RutinasNav } from './RutinasNav';
 
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
   backTo?: string;
   actions?: ReactNode;
-  showNav?: boolean;
 }
 
-export function PageHeader({ title, subtitle, backTo, actions, showNav = true }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, backTo, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-3">
@@ -31,7 +29,6 @@ export function PageHeader({ title, subtitle, backTo, actions, showNav = true }:
         </div>
         {actions ? <div className="ml-auto shrink-0">{actions}</div> : null}
       </div>
-      {showNav ? <RutinasNav /> : null}
     </header>
   );
 }

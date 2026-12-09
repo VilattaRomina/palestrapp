@@ -1,13 +1,18 @@
-import type { Ejercicio, RutinaEjercicio, RutinaEjercicioInput } from '@/services/types';
+import type {
+  Ejercicio,
+  RutinaDetalle,
+  RutinaEjercicio,
+  RutinaEjercicioInput,
+  RutinaGrupoInput,
+} from '@/services/types';
 
 export type Metrica = 'repeticiones' | 'duracion';
 
-export interface BorradorItem {
+export interface BorradorEjercicio {
   id: string;
-  ejercicioId: string;
+  ejercicioId: string | null;
+  nombreLibre?: string;
   ejercicioNombre: string;
-  ejercicioActivo: boolean;
-  ejercicioImagenUrl?: string;
   series: number;
   metrica: Metrica;
   repeticiones?: number;
@@ -16,28 +21,50 @@ export interface BorradorItem {
   notas?: string;
 }
 
-export function crearBorrador(ejercicio: Ejercicio): BorradorItem {
+export interface BorradorGrupo {
+  id: string;
+  titulo: string;
+  nota?: string;
+  ejercicios: BorradorEjercicio[];
+}
+
+export function crearBorradorGrupo(titulo = 'Ejercicios'): BorradorGrupo {
+  return {
+    id: crypto.randomUUID(),
+    titulo,
+    ejercicios: [],
+  };
+}
+
+export function crearBorradorEjercicio(ejercicio: Ejercicio): BorradorEjercicio {
   return {
     id: crypto.randomUUID(),
     ejercicioId: ejercicio.id,
     ejercicioNombre: ejercicio.nombre,
-    ejercicioActivo: ejercicio.activo,
-    ...(ejercicio.imagenUrl === undefined ? {} : { ejercicioImagenUrl: ejercicio.imagenUrl }),
     series: 3,
     metrica: 'repeticiones',
     repeticiones: 10,
   };
 }
 
-export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorItem {
+export function crearBorradorLibre(nombre: string): BorradorEjercicio {
+  return {
+    id: crypto.randomUUID(),
+    ejercicioId: null,
+    nombreLibre: nombre,
+    ejercicioNombre: nombre,
+    series: 3,
+    metrica: 'repeticiones',
+    repeticiones: 10,
+  };
+}
+
+export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorEjercicio {
   return {
     id: item.id,
     ejercicioId: item.ejercicioId,
+    ...(item.nombreLibre === undefined ? {} : { nombreLibre: item.nombreLibre }),
     ejercicioNombre: item.ejercicioNombre,
-    ejercicioActivo: item.ejercicioActivo,
-    ...(item.ejercicioImagenUrl === undefined
-      ? {}
-      : { ejercicioImagenUrl: item.ejercicioImagenUrl }),
     series: item.series,
     metrica: item.duracionSegundos !== undefined ? 'duracion' : 'repeticiones',
     ...(item.repeticiones === undefined ? {} : { repeticiones: item.repeticiones }),
@@ -51,29 +78,51 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorItem {
   };
 }
 
+export function desdeRutinaDetalle(detalle: RutinaDetalle): {
+  nombre: string;
+  alumnoId: string;
+  grupos: BorradorGrupo[];
+} {
+  return {
+    nombre: detalle.rutina.nombre,
+    alumnoId: detalle.rutina.alumnoId,
+    grupos: detalle.grupos.map((grupo) => ({
+      id: grupo.id,
+      titulo: grupo.titulo,
+      ...(grupo.nota === undefined ? {} : { nota: grupo.nota }),
+      ejercicios: detalle.ejercicios
+        .filter((item) => item.grupoId === grupo.id)
+        .map(desdeRutinaEjercicio),
+    })),
+  };
+}
+
 export function firmaRutina(
   nombre: string,
   alumnoId: string,
-  items: BorradorItem[],
+  grupos: BorradorGrupo[],
 ): string {
   return JSON.stringify([
     nombre,
     alumnoId,
-    items.map((item) => [
-      item.ejercicioId,
-      item.series,
-      item.metrica,
-      item.repeticiones ?? null,
-      item.duracionSegundos ?? null,
-      item.descansoSegundos ?? null,
-      item.notas ?? '',
+    grupos.map((grupo) => [
+      grupo.titulo,
+      grupo.nota ?? '',
+      grupo.ejercicios.map((item) => [
+        item.ejercicioId ?? item.nombreLibre ?? item.ejercicioNombre,
+        item.series,
+        item.metrica,
+        item.repeticiones ?? null,
+        item.duracionSegundos ?? null,
+        item.descansoSegundos ?? null,
+        item.notas ?? '',
+      ]),
     ]),
   ]);
 }
 
-export function aInput(item: BorradorItem): RutinaEjercicioInput {
+function aInput(item: BorradorEjercicio): RutinaEjercicioInput {
   const base = {
-    ejercicioId: item.ejercicioId,
     series: item.series,
     ...(item.descansoSegundos === undefined
       ? {}
@@ -81,7 +130,22 @@ export function aInput(item: BorradorItem): RutinaEjercicioInput {
     ...(item.notas && item.notas.trim().length > 0 ? { notas: item.notas.trim() } : {}),
   };
 
+  const origen =
+    item.ejercicioId === null
+      ? { nombreLibre: (item.nombreLibre ?? item.ejercicioNombre).trim() }
+      : { ejercicioId: item.ejercicioId };
+
   return item.metrica === 'repeticiones'
-    ? { ...base, repeticiones: item.repeticiones ?? 0 }
-    : { ...base, duracionSegundos: item.duracionSegundos ?? 0 };
+    ? { ...base, ...origen, repeticiones: item.repeticiones ?? 0 }
+    : { ...base, ...origen, duracionSegundos: item.duracionSegundos ?? 0 };
+}
+
+export function aInputGrupo(grupo: BorradorGrupo): RutinaGrupoInput {
+  const nota = grupo.nota?.trim();
+
+  return {
+    titulo: grupo.titulo.trim(),
+    ...(nota && nota.length > 0 ? { nota } : {}),
+    ejercicios: grupo.ejercicios.map(aInput),
+  };
 }

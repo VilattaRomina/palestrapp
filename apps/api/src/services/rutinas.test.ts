@@ -17,6 +17,7 @@ import {
 
 const alumnoId = 'b5f84d0c-1f6b-4b8c-9b74-6a2c2e4f9a11';
 const rutinaId = 'c1a9e2f4-5b6d-4a8e-9f0b-2d3c4e5f6a70';
+const grupoId = 'd2b8f1a3-4c5e-4f6a-8b9c-0d1e2f3a4b5c';
 const ejercicioId = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 
 const rutina: RutinaRow = {
@@ -27,6 +28,7 @@ const rutina: RutinaRow = {
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
+
 
 const alumnoEstado: AlumnoEstadoRow = {
   id: alumnoId,
@@ -48,11 +50,8 @@ const alumnoEstado: AlumnoEstadoRow = {
 const ejercicio: EjercicioRow = {
   id: ejercicioId,
   nombre: 'Dominadas',
-  activo: true,
-  es_base: false,
   categoria: 'fuerza',
   medida: 'repeticiones',
-  imagen_url: 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/Pullups/0.jpg',
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -60,7 +59,9 @@ const ejercicio: EjercicioRow = {
 const item: RutinaEjercicioRow = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   rutina_id: rutinaId,
+  grupo_id: grupoId,
   ejercicio_id: ejercicioId,
+  nombre_libre: null,
   orden: 0,
   series: 3,
   repeticiones: 8,
@@ -108,7 +109,7 @@ describe('getRutina', () => {
 });
 
 describe('getRutinaEjercicios', () => {
-  it('junta los items con los nombres de los ejercicios', async () => {
+  it('junta los items con los nombres del catálogo', async () => {
     const from = vi.fn((tabla: string) => {
       if (tabla === 'rutina_ejercicio') {
         return {
@@ -132,11 +133,44 @@ describe('getRutinaEjercicios', () => {
 
     expect(resultado).toHaveLength(1);
     expect(resultado[0]).toMatchObject({
+      grupoId,
       ejercicioId,
       ejercicioNombre: 'Dominadas',
-      ejercicioImagenUrl: ejercicio.imagen_url,
       repeticiones: 8,
     });
+    expect(resultado[0]).not.toHaveProperty('nombreLibre');
+  });
+
+  it('devuelve el nombre libre sin consultar el catálogo', async () => {
+    const libre: RutinaEjercicioRow = {
+      ...item,
+      ejercicio_id: null,
+      nombre_libre: 'Escalada con mochila',
+    };
+    const selectCatalogo = vi.fn();
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'rutina_ejercicio') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: vi.fn().mockResolvedValue({ data: [libre], error: null }),
+            }),
+          }),
+        };
+      }
+
+      return { select: selectCatalogo };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getRutinaEjercicios(client, rutinaId);
+
+    expect(resultado[0]).toMatchObject({
+      ejercicioId: null,
+      nombreLibre: 'Escalada con mochila',
+      ejercicioNombre: 'Escalada con mochila',
+    });
+    expect(selectCatalogo).not.toHaveBeenCalled();
   });
 });
 
@@ -144,10 +178,16 @@ describe('guardarRutina', () => {
   const input = {
     alumnoId,
     nombre: 'Fuerza',
-    ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+    grupos: [
+      {
+        titulo: 'Fuerza',
+        nota: 'Bloque principal',
+        ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+      },
+    ],
   };
 
-  it('llama a la RPC con los ítems normalizados', async () => {
+  it('llama a la RPC con los grupos normalizados', async () => {
     const { client, rpc } = clienteConRpc({ data: rutina, error: null });
 
     const resultado = await guardarRutina(client, input);
@@ -156,24 +196,73 @@ describe('guardarRutina', () => {
       p_rutina_id: null,
       p_alumno_id: alumnoId,
       p_nombre: 'Fuerza',
-      p_items: [
+      p_grupos: [
         {
-          ejercicioId,
-          series: 3,
-          repeticiones: 8,
-          duracionSegundos: null,
-          descansoSegundos: null,
-          notas: null,
+          titulo: 'Fuerza',
+          nota: 'Bloque principal',
+          ejercicios: [
+            {
+              ejercicioId,
+              nombreLibre: null,
+              series: 3,
+              repeticiones: 8,
+              duracionSegundos: null,
+              descansoSegundos: null,
+              notas: null,
+            },
+          ],
         },
       ],
     });
     expect(resultado.activa).toBe(true);
   });
 
+  it('envía el nombre libre cuando no hay ejercicio del catálogo', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    await guardarRutina(client, {
+      alumnoId,
+      nombre: 'Libre',
+      grupos: [
+        {
+          titulo: 'Extra',
+          ejercicios: [
+            {
+              nombreLibre: 'Escalada con mochila',
+              series: 2,
+              duracionSegundos: 60,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(rpc).toHaveBeenCalledWith(
+      'guardar_rutina',
+      expect.objectContaining({
+        p_grupos: [
+          {
+            titulo: 'Extra',
+            nota: null,
+            ejercicios: [
+              expect.objectContaining({
+                ejercicioId: null,
+                nombreLibre: 'Escalada con mochila',
+                duracionSegundos: 60,
+              }),
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
   it.each([
     ['FORBIDDEN', 403],
     ['RUTINA_INVALIDA', 400],
     ['RUTINA_NO_ENCONTRADA', 404],
+    ['GRUPO_REQUERIDO', 400],
+    ['EJERCICIOS_REQUERIDOS', 400],
   ] as const)('traduce el error %s a %i', async (code, status) => {
     const { client } = clienteConRpc({ data: null, error: { message: code } });
 

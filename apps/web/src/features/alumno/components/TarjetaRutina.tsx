@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Card } from '@/components/ui/card';
-import type { RutinaDetalle } from '@/services/types';
+import type { RutinaDetalle, RutinaEjercicio } from '@/services/types';
 import { resumenEjercicioAlumno } from '../lib/formato';
 
 interface TarjetaRutinaProps {
@@ -13,6 +12,28 @@ interface TarjetaRutinaProps {
   mostrarNotas?: boolean;
 }
 
+function FilaEjercicio({
+  ejercicio,
+  mostrarNotas,
+}: {
+  ejercicio: RutinaEjercicio;
+  mostrarNotas: boolean;
+}) {
+  return (
+    <li className="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-3">
+        <span className="min-w-0 text-body font-medium">{ejercicio.ejercicioNombre}</span>
+        <span className="shrink-0 text-body text-muted-foreground">
+          {resumenEjercicioAlumno(ejercicio)}
+        </span>
+      </div>
+      {mostrarNotas && ejercicio.notas ? (
+        <p className="text-caption text-muted-foreground">{ejercicio.notas}</p>
+      ) : null}
+    </li>
+  );
+}
+
 export function TarjetaRutina({
   rutina,
   cargando = false,
@@ -22,6 +43,7 @@ export function TarjetaRutina({
   mostrarNotas = false,
 }: TarjetaRutinaProps) {
   const ejercicios = rutina?.ejercicios ?? [];
+  const grupos = rutina?.grupos ?? [];
   const visibles = limite === undefined ? ejercicios : ejercicios.slice(0, limite);
   const hayMas = limite !== undefined && ejercicios.length > limite;
 
@@ -45,34 +67,46 @@ export function TarjetaRutina({
           </p>
         ) : ejercicios.length === 0 ? (
           <p className="text-body text-muted-foreground">La rutina todavía no tiene ejercicios.</p>
-        ) : (
+        ) : limite !== undefined ? (
           <ul className="flex flex-col">
             {visibles.map((ejercicio) => (
-              <li
+              <FilaEjercicio
                 key={ejercicio.id}
-                className="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex min-w-0 items-center gap-2">
-                    {ejercicio.ejercicioImagenUrl ? (
-                      <EjercicioMedia
-                        src={ejercicio.ejercicioImagenUrl}
-                        alt=""
-                        className="size-20 shrink-0 rounded-card border border-border object-cover sm:size-24"
-                      />
-                    ) : null}
-                    <span className="text-body font-medium">{ejercicio.ejercicioNombre}</span>
-                  </span>
-                  <span className="shrink-0 text-body text-muted-foreground">
-                    {resumenEjercicioAlumno(ejercicio)}
-                  </span>
-                </div>
-                {mostrarNotas && ejercicio.notas ? (
-                  <p className="text-caption text-muted-foreground">{ejercicio.notas}</p>
-                ) : null}
-              </li>
+                ejercicio={ejercicio}
+                mostrarNotas={mostrarNotas}
+              />
             ))}
           </ul>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {grupos.map((grupo) => {
+              const items = ejercicios.filter((ejercicio) => ejercicio.grupoId === grupo.id);
+
+              if (items.length === 0) {
+                return null;
+              }
+
+              return (
+                <section key={grupo.id} className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-label">{grupo.titulo}</h3>
+                    {mostrarNotas && grupo.nota ? (
+                      <p className="text-caption text-muted-foreground">{grupo.nota}</p>
+                    ) : null}
+                  </div>
+                  <ul className="flex flex-col">
+                    {items.map((ejercicio) => (
+                      <FilaEjercicio
+                        key={ejercicio.id}
+                        ejercicio={ejercicio}
+                        mostrarNotas={mostrarNotas}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         )}
 
         {hayMas ? (

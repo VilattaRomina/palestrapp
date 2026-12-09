@@ -28,7 +28,6 @@ import { AlumnosListPage } from '@/features/alumnos/pages/AlumnosListPage';
 import { AltaAlumnoPage } from '@/features/alumnos/pages/AltaAlumnoPage';
 import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
 import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
-import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
 import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
 
 const EditorBoulderPage = lazy(async () => {
@@ -39,11 +38,6 @@ const EditorBoulderPage = lazy(async () => {
 const BoulderDetallePage = lazy(async () => {
   const modulo = await import('@/features/muros/pages/BoulderDetallePage');
   return { default: modulo.BoulderDetallePage };
-});
-
-const ReferenciaEjerciciosPage = lazy(async () => {
-  const modulo = await import('@/features/rutinas/pages/ReferenciaEjerciciosPage');
-  return { default: modulo.ReferenciaEjerciciosPage };
 });
 
 function PaginaSuspendida({ children }: { children: ReactNode }) {
@@ -145,18 +139,6 @@ const router = createBrowserRouter([
       {
         path: 'rutinas',
         element: <RutinasListPage />,
-      },
-      {
-        path: 'ejercicios',
-        element: <BibliotecaEjerciciosPage />,
-      },
-      {
-        path: 'ejercicios/referencia',
-        element: (
-          <PaginaSuspendida>
-            <ReferenciaEjerciciosPage />
-          </PaginaSuspendida>
-        ),
       },
       {
         path: 'boulders',

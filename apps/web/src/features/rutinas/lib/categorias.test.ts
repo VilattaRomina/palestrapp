@@ -6,8 +6,6 @@ function ejercicio(nombre: string, categoria: Ejercicio['categoria']): Ejercicio
   return {
     id: nombre,
     nombre,
-    activo: true,
-    esBase: true,
     categoria,
     medida: 'repeticiones',
     createdAt: '2026-12-01T10:00:00.000Z',
@@ -33,7 +31,7 @@ describe('agruparPorCategoria', () => {
       'fuerza',
       'core',
     ]);
-    expect(grupos[1]?.etiqueta).toBe('Escalada');
+    expect(grupos[1]?.etiqueta).toBe('Escalada en muro');
     expect(grupos[1]?.ejercicios.map((item) => item.nombre)).toEqual([
       'Traversing',
       'Traversing en diedro',

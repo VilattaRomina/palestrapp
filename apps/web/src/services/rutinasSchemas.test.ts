@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crearEjercicioSchema, guardarRutinaSchema } from './rutinasSchemas';
+import { guardarRutinaSchema, rutinaGrupoInputSchema } from './rutinasSchemas';
 
 const alumnoId = '00000000-0000-4000-8000-000000000001';
 const ejercicioId = '00000000-0000-4000-8000-000000000002';
@@ -7,7 +7,12 @@ const ejercicioId = '00000000-0000-4000-8000-000000000002';
 const rutina = {
   alumnoId,
   nombre: 'Plan semanal',
-  ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+  grupos: [
+    {
+      titulo: 'Fuerza',
+      ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+    },
+  ],
 };
 
 describe('guardarRutinaSchema', () => {
@@ -16,7 +21,12 @@ describe('guardarRutinaSchema', () => {
     expect(
       guardarRutinaSchema.safeParse({
         ...rutina,
-        ejercicios: [{ ejercicioId, series: 3, duracionSegundos: 40 }],
+        grupos: [
+          {
+            titulo: 'Fuerza',
+            ejercicios: [{ ejercicioId, series: 3, duracionSegundos: 40 }],
+          },
+        ],
       }).success,
     ).toBe(true);
   });
@@ -24,7 +34,12 @@ describe('guardarRutinaSchema', () => {
   it('rechaza un ítem con repeticiones y duración a la vez', () => {
     const resultado = guardarRutinaSchema.safeParse({
       ...rutina,
-      ejercicios: [{ ejercicioId, series: 3, repeticiones: 8, duracionSegundos: 40 }],
+      grupos: [
+        {
+          titulo: 'Fuerza',
+          ejercicios: [{ ejercicioId, series: 3, repeticiones: 8, duracionSegundos: 40 }],
+        },
+      ],
     });
 
     expect(resultado.success).toBe(false);
@@ -33,55 +48,91 @@ describe('guardarRutinaSchema', () => {
   it('rechaza un ítem sin métrica', () => {
     const resultado = guardarRutinaSchema.safeParse({
       ...rutina,
-      ejercicios: [{ ejercicioId, series: 3 }],
+      grupos: [{ titulo: 'Fuerza', ejercicios: [{ ejercicioId, series: 3 }] }],
     });
 
     expect(resultado.success).toBe(false);
   });
 
-  it('exige al menos un ejercicio', () => {
-    const resultado = guardarRutinaSchema.safeParse({ ...rutina, ejercicios: [] });
+  it('rechaza un ítem con ejercicio de catálogo y nombre libre a la vez', () => {
+    const resultado = guardarRutinaSchema.safeParse({
+      ...rutina,
+      grupos: [
+        {
+          titulo: 'Fuerza',
+          ejercicios: [
+            {
+              ejercicioId,
+              nombreLibre: 'Dominadas',
+              series: 3,
+              repeticiones: 8,
+            },
+          ],
+        },
+      ],
+    });
 
     expect(resultado.success).toBe(false);
   });
-});
 
-describe('crearEjercicioSchema', () => {
-  it('acepta un nombre sin categoría ni medida', () => {
-    const resultado = crearEjercicioSchema.parse({ nombre: 'Dominadas' });
+  it('rechaza un ítem sin origen', () => {
+    const resultado = guardarRutinaSchema.safeParse({
+      ...rutina,
+      grupos: [{ titulo: 'Fuerza', ejercicios: [{ series: 3, repeticiones: 8 }] }],
+    });
 
-    expect(resultado).toEqual({ nombre: 'Dominadas' });
+    expect(resultado.success).toBe(false);
   });
 
-  it('acepta una categoría y medida válidas', () => {
-    const resultado = crearEjercicioSchema.safeParse({
-      nombre: 'Plancha frontal',
-      categoria: 'core',
-      medida: 'tiempo',
+  it('acepta un ejercicio libre', () => {
+    const resultado = guardarRutinaSchema.safeParse({
+      ...rutina,
+      grupos: [
+        {
+          titulo: 'Extra',
+          ejercicios: [{ nombreLibre: 'Escalada con mochila', series: 2, repeticiones: 5 }],
+        },
+      ],
     });
 
     expect(resultado.success).toBe(true);
   });
 
-  it('rechaza una categoría o medida inválida', () => {
-    expect(
-      crearEjercicioSchema.safeParse({ nombre: 'Plancha', categoria: 'otra' }).success,
-    ).toBe(false);
-    expect(crearEjercicioSchema.safeParse({ nombre: 'Plancha', medida: 'series' }).success).toBe(
-      false,
-    );
+  it('exige al menos un grupo', () => {
+    expect(guardarRutinaSchema.safeParse({ ...rutina, grupos: [] }).success).toBe(false);
   });
 
-  it('acepta una imagen de referencia con URL válida y rechaza una inválida', () => {
+  it('exige al menos un ejercicio entre todos los grupos', () => {
     expect(
-      crearEjercicioSchema.safeParse({
-        nombre: 'Pullups',
-        imagenUrl:
-          'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/Pullups/0.jpg',
+      guardarRutinaSchema.safeParse({
+        ...rutina,
+        grupos: [
+          { titulo: 'Calentamiento', ejercicios: [] },
+          { titulo: 'Fuerza', ejercicios: [] },
+        ],
       }).success,
-    ).toBe(true);
-    expect(
-      crearEjercicioSchema.safeParse({ nombre: 'Pullups', imagenUrl: 'no-es-url' }).success,
     ).toBe(false);
+  });
+
+  it('rechaza un grupo sin título', () => {
+    expect(
+      guardarRutinaSchema.safeParse({
+        ...rutina,
+        grupos: [
+          {
+            titulo: '   ',
+            ejercicios: [{ ejercicioId, series: 3, repeticiones: 8 }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('rutinaGrupoInputSchema', () => {
+  it('permite grupos sin ejercicios durante la edición', () => {
+    expect(rutinaGrupoInputSchema.safeParse({ titulo: 'Core', ejercicios: [] }).success).toBe(
+      true,
+    );
   });
 });

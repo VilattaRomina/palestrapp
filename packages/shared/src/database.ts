@@ -121,11 +121,8 @@ type AsistenciaUpdate = {
 export type EjercicioRow = {
   id: string;
   nombre: string;
-  activo: boolean;
-  es_base: boolean;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
-  imagen_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -133,22 +130,16 @@ export type EjercicioRow = {
 type EjercicioInsert = {
   id?: string;
   nombre: string;
-  activo?: boolean;
-  es_base?: boolean;
   categoria?: CategoriaEjercicio;
   medida?: MedidaEjercicio;
-  imagen_url?: string | null;
   created_at?: string;
   updated_at?: string;
 };
 
 type EjercicioUpdate = {
   nombre?: string;
-  activo?: boolean;
-  es_base?: boolean;
   categoria?: CategoriaEjercicio;
   medida?: MedidaEjercicio;
-  imagen_url?: string | null;
   updated_at?: string;
 };
 
@@ -177,10 +168,40 @@ type RutinaUpdate = {
   updated_at?: string;
 };
 
+export type RutinaGrupoRow = {
+  id: string;
+  rutina_id: string;
+  titulo: string;
+  nota: string | null;
+  orden: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type RutinaGrupoInsert = {
+  id?: string;
+  rutina_id: string;
+  titulo: string;
+  nota?: string | null;
+  orden: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type RutinaGrupoUpdate = {
+  rutina_id?: string;
+  titulo?: string;
+  nota?: string | null;
+  orden?: number;
+  updated_at?: string;
+};
+
 export type RutinaEjercicioRow = {
   id: string;
   rutina_id: string;
-  ejercicio_id: string;
+  grupo_id: string;
+  ejercicio_id: string | null;
+  nombre_libre: string | null;
   orden: number;
   series: number;
   repeticiones: number | null;
@@ -194,7 +215,9 @@ export type RutinaEjercicioRow = {
 type RutinaEjercicioInsert = {
   id?: string;
   rutina_id: string;
-  ejercicio_id: string;
+  grupo_id: string;
+  ejercicio_id?: string | null;
+  nombre_libre?: string | null;
   orden: number;
   series: number;
   repeticiones?: number | null;
@@ -207,7 +230,9 @@ type RutinaEjercicioInsert = {
 
 type RutinaEjercicioUpdate = {
   rutina_id?: string;
-  ejercicio_id?: string;
+  grupo_id?: string;
+  ejercicio_id?: string | null;
+  nombre_libre?: string | null;
   orden?: number;
   series?: number;
   repeticiones?: number | null;
@@ -396,6 +421,12 @@ export interface Database {
         Update: RutinaUpdate;
         Relationships: [];
       };
+      rutina_grupo: {
+        Row: RutinaGrupoRow;
+        Insert: RutinaGrupoInsert;
+        Update: RutinaGrupoUpdate;
+        Relationships: [];
+      };
       rutina_ejercicio: {
         Row: RutinaEjercicioRow;
         Insert: RutinaEjercicioInsert;
@@ -451,7 +482,7 @@ export interface Database {
           p_rutina_id: string | null;
           p_alumno_id: string;
           p_nombre: string;
-          p_items: Json;
+          p_grupos: Json;
         };
         Returns: RutinaRow;
       };

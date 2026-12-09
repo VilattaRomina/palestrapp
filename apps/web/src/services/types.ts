@@ -114,36 +114,29 @@ export interface RegistrarAsistenciaInput {
 export interface Ejercicio {
   id: string;
   nombre: string;
-  activo: boolean;
-  esBase: boolean;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
-  imagenUrl?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
 
-export interface CrearEjercicioInput {
-  nombre: string;
-  categoria?: CategoriaEjercicio | undefined;
-  medida?: MedidaEjercicio | undefined;
-  imagenUrl?: string | undefined;
-}
-
-export interface ActualizarEjercicioInput {
-  nombre: string;
-  categoria?: CategoriaEjercicio | undefined;
-  medida?: MedidaEjercicio | undefined;
-  imagenUrl?: string | null | undefined;
+export interface RutinaGrupo {
+  id: string;
+  rutinaId: string;
+  titulo: string;
+  nota?: string | undefined;
+  orden: number;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
 }
 
 export interface RutinaEjercicio {
   id: string;
   rutinaId: string;
-  ejercicioId: string;
+  grupoId: string;
+  ejercicioId: string | null;
+  nombreLibre?: string | undefined;
   ejercicioNombre: string;
-  ejercicioActivo: boolean;
-  ejercicioImagenUrl?: string | undefined;
   orden: number;
   series: number;
   repeticiones?: number | undefined;
@@ -155,12 +148,19 @@ export interface RutinaEjercicio {
 }
 
 export interface RutinaEjercicioInput {
-  ejercicioId: string;
+  ejercicioId?: string | undefined;
+  nombreLibre?: string | undefined;
   series: number;
   repeticiones?: number | undefined;
   duracionSegundos?: number | undefined;
   descansoSegundos?: number | undefined;
   notas?: string | undefined;
+}
+
+export interface RutinaGrupoInput {
+  titulo: string;
+  nota?: string | undefined;
+  ejercicios: RutinaEjercicioInput[];
 }
 
 export interface Rutina {
@@ -178,6 +178,7 @@ export interface RutinaConAlumno extends Rutina {
 
 export interface RutinaDetalle {
   rutina: Rutina;
+  grupos: RutinaGrupo[];
   ejercicios: RutinaEjercicio[];
 }
 
@@ -185,7 +186,7 @@ export interface GuardarRutinaInput {
   id?: string;
   alumnoId: string;
   nombre: string;
-  ejercicios: RutinaEjercicioInput[];
+  grupos: RutinaGrupoInput[];
 }
 
 export interface AlumnoOpcion {

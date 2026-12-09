@@ -1,16 +1,18 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
-import { EjercicioMedia } from '@/components/EjercicioMedia';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { BorradorItem } from '../lib/borrador';
+import type { BorradorEjercicio, BorradorGrupo } from '../lib/borrador';
 import { resumenEjercicio } from '../lib/resumen';
 
 interface RutinaEjercicioCardProps {
-  item: BorradorItem;
+  item: BorradorEjercicio;
+  grupoId: string;
+  grupos: BorradorGrupo[];
   index: number;
   total: number;
   expandido: boolean;
@@ -19,6 +21,7 @@ interface RutinaEjercicioCardProps {
   onQuitar: () => void;
   onSubir: () => void;
   onBajar: () => void;
+  onMoverAGrupo: (grupoId: string) => void;
   onCambiarSeries: (value: number) => void;
   onCambiarMetrica: (metrica: 'repeticiones' | 'duracion') => void;
   onCambiarRepeticiones: (value: number) => void;
@@ -29,6 +32,8 @@ interface RutinaEjercicioCardProps {
 
 export function RutinaEjercicioCard({
   item,
+  grupoId,
+  grupos,
   index,
   total,
   expandido,
@@ -37,6 +42,7 @@ export function RutinaEjercicioCard({
   onQuitar,
   onSubir,
   onBajar,
+  onMoverAGrupo,
   onCambiarSeries,
   onCambiarMetrica,
   onCambiarRepeticiones,
@@ -77,20 +83,12 @@ export function RutinaEjercicioCard({
           </Button>
         </div>
 
-        {item.ejercicioImagenUrl ? (
-          <EjercicioMedia
-            src={item.ejercicioImagenUrl}
-            alt=""
-            className="size-20 shrink-0 rounded-card border border-border object-cover"
-          />
-        ) : null}
-
         <div className="min-w-0 flex-1">
           <p className="truncate text-subtitle">{item.ejercicioNombre}</p>
           <p className="text-caption text-muted-foreground">{resumenEjercicio(item)}</p>
-          {!item.ejercicioActivo ? (
+          {item.ejercicioId === null ? (
             <Badge variant="muted" className="mt-2">
-              Archivado
+              Libre
             </Badge>
           ) : null}
         </div>
@@ -185,6 +183,21 @@ export function RutinaEjercicioCard({
           </div>
 
           <div className="flex flex-col gap-2">
+            <Label htmlFor={`${idBase}-grupo`}>Grupo</Label>
+            <Select
+              id={`${idBase}-grupo`}
+              value={grupoId}
+              onChange={(event) => onMoverAGrupo(event.currentTarget.value)}
+            >
+              {grupos.map((grupo) => (
+                <option key={grupo.id} value={grupo.id}>
+                  {grupo.titulo}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="flex flex-col gap-2">
             <Label htmlFor={`${idBase}-notas`}>Nota para el alumno</Label>
             <Textarea
               id={`${idBase}-notas`}
@@ -193,13 +206,6 @@ export function RutinaEjercicioCard({
               onChange={(event) => onCambiarNotas(event.currentTarget.value)}
             />
           </div>
-
-          {!item.ejercicioActivo ? (
-            <p className="text-caption text-muted-foreground">
-              Este ejercicio ya no está en la biblioteca activa. Podés quitarlo o dejarlo en la
-              rutina.
-            </p>
-          ) : null}
 
           <div>
             <Button type="button" variant="outline" onClick={onQuitar}>

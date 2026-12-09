@@ -3,10 +3,13 @@ import type { Ejercicio } from '@/services/types';
 
 const ETIQUETAS_CATEGORIA: Record<CategoriaEjercicio, string> = {
   calentamiento: 'Calentamiento',
-  escalada: 'Escalada',
+  escalada: 'Escalada en muro',
+  hangboard: 'Hangboard',
   fuerza: 'Fuerza',
   core: 'Core',
+  antagonistas: 'Antagonistas',
   movilidad: 'Movilidad',
+  enfriamiento: 'Enfriamiento',
 };
 
 const ETIQUETAS_MEDIDA: Record<MedidaEjercicio, string> = {

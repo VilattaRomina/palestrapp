@@ -1,33 +1,101 @@
 import { describe, expect, it } from 'vitest';
-import { aInput, desdeRutinaEjercicio, firmaRutina, type BorradorItem } from './borrador';
+import type { RutinaDetalle, RutinaEjercicio } from '@/services/types';
+import {
+  aInputGrupo,
+  desdeRutinaEjercicio,
+  desdeRutinaDetalle,
+  firmaRutina,
+  type BorradorEjercicio,
+  type BorradorGrupo,
+} from './borrador';
 
-const base: BorradorItem = {
+const ejercicioId = '00000000-0000-4000-8000-000000000001';
+
+const base: BorradorEjercicio = {
   id: 'temporal',
-  ejercicioId: '00000000-0000-4000-8000-000000000001',
+  ejercicioId,
   ejercicioNombre: 'Dominadas',
-  ejercicioActivo: true,
   series: 3,
   metrica: 'repeticiones',
 };
 
+const grupo: BorradorGrupo = {
+  id: 'grupo-1',
+  titulo: 'Fuerza',
+  ejercicios: [base],
+};
+
 describe('borrador de rutina', () => {
-  it('convierte un ítem de repeticiones al input', () => {
-    expect(aInput({ ...base, repeticiones: 8, descansoSegundos: 90, notas: '  ' })).toEqual({
-      ejercicioId: base.ejercicioId,
-      series: 3,
-      repeticiones: 8,
-      descansoSegundos: 90,
+  it('convierte un grupo de repeticiones al input', () => {
+    expect(
+      aInputGrupo({
+        ...grupo,
+        nota: '  Bloque principal  ',
+        ejercicios: [{ ...base, repeticiones: 8, descansoSegundos: 90, notas: '  ' }],
+      }),
+    ).toEqual({
+      titulo: 'Fuerza',
+      nota: 'Bloque principal',
+      ejercicios: [
+        {
+          ejercicioId,
+          series: 3,
+          repeticiones: 8,
+          descansoSegundos: 90,
+        },
+      ],
     });
   });
 
   it('convierte un ítem de duración al input', () => {
     expect(
-      aInput({ ...base, metrica: 'duracion', duracionSegundos: 40, notas: 'Controlar cadera' }),
+      aInputGrupo({
+        ...grupo,
+        ejercicios: [
+          {
+            ...base,
+            metrica: 'duracion',
+            duracionSegundos: 40,
+            notas: 'Controlar cadera',
+          },
+        ],
+      }),
     ).toEqual({
-      ejercicioId: base.ejercicioId,
-      series: 3,
-      duracionSegundos: 40,
-      notas: 'Controlar cadera',
+      titulo: 'Fuerza',
+      ejercicios: [
+        {
+          ejercicioId,
+          series: 3,
+          duracionSegundos: 40,
+          notas: 'Controlar cadera',
+        },
+      ],
+    });
+  });
+
+  it('envía nombre libre cuando el ítem no es del catálogo', () => {
+    expect(
+      aInputGrupo({
+        ...grupo,
+        ejercicios: [
+          {
+            ...base,
+            ejercicioId: null,
+            nombreLibre: 'Escalada con mochila',
+            ejercicioNombre: 'Escalada con mochila',
+            repeticiones: 6,
+          },
+        ],
+      }),
+    ).toEqual({
+      titulo: 'Fuerza',
+      ejercicios: [
+        {
+          nombreLibre: 'Escalada con mochila',
+          series: 3,
+          repeticiones: 6,
+        },
+      ],
     });
   });
 
@@ -36,9 +104,9 @@ describe('borrador de rutina', () => {
       desdeRutinaEjercicio({
         id: 'item-1',
         rutinaId: 'rutina-1',
-        ejercicioId: base.ejercicioId,
+        grupoId: 'grupo-1',
+        ejercicioId,
         ejercicioNombre: 'Dominadas',
-        ejercicioActivo: false,
         orden: 0,
         series: 4,
         duracionSegundos: 30,
@@ -49,9 +117,8 @@ describe('borrador de rutina', () => {
       }),
     ).toEqual({
       id: 'item-1',
-      ejercicioId: base.ejercicioId,
+      ejercicioId,
       ejercicioNombre: 'Dominadas',
-      ejercicioActivo: false,
       series: 4,
       metrica: 'duracion',
       duracionSegundos: 30,
@@ -59,24 +126,81 @@ describe('borrador de rutina', () => {
       notas: 'Bajar controlado',
     });
   });
+
+  it('arma un borrador agrupado desde el detalle', () => {
+    const item: RutinaEjercicio = {
+      id: 'item-1',
+      rutinaId: 'rutina-1',
+      grupoId: 'grupo-1',
+      ejercicioId,
+      ejercicioNombre: 'Dominadas',
+      orden: 0,
+      series: 3,
+      repeticiones: 8,
+      createdAt: '2026-11-23T10:00:00.000Z',
+      updatedAt: '2026-11-23T10:00:00.000Z',
+    };
+    const detalle: RutinaDetalle = {
+      rutina: {
+        id: 'rutina-1',
+        alumnoId: 'alumno-1',
+        nombre: 'Plan',
+        activa: true,
+        createdAt: '2026-11-23T10:00:00.000Z',
+        updatedAt: '2026-11-23T10:00:00.000Z',
+      },
+      grupos: [
+        {
+          id: 'grupo-1',
+          rutinaId: 'rutina-1',
+          titulo: 'Fuerza',
+          orden: 0,
+          createdAt: '2026-11-23T10:00:00.000Z',
+          updatedAt: '2026-11-23T10:00:00.000Z',
+        },
+      ],
+      ejercicios: [item],
+    };
+
+    expect(desdeRutinaDetalle(detalle)).toMatchObject({
+      nombre: 'Plan',
+      alumnoId: 'alumno-1',
+      grupos: [{ titulo: 'Fuerza', ejercicios: [{ id: 'item-1', ejercicioId }] }],
+    });
+  });
 });
 
 describe('firmaRutina', () => {
   it('no cambia cuando el borrador se edita y se vuelve al estado original', () => {
-    const original = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 10 }]);
+    const original = firmaRutina('Plan semanal', 'alumno-1', [
+      { ...grupo, ejercicios: [{ ...base, repeticiones: 10 }] },
+    ]);
 
-    const editado = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 12 }]);
-    const vuelto = firmaRutina('Plan semanal', 'alumno-1', [{ ...base, repeticiones: 10 }]);
+    const editado = firmaRutina('Plan semanal', 'alumno-1', [
+      { ...grupo, ejercicios: [{ ...base, repeticiones: 12 }] },
+    ]);
+    const vuelto = firmaRutina('Plan semanal', 'alumno-1', [
+      { ...grupo, ejercicios: [{ ...base, repeticiones: 10 }] },
+    ]);
 
     expect(editado).not.toBe(original);
     expect(vuelto).toBe(original);
   });
 
-  it('detecta cambios en el orden de los ejercicios', () => {
-    const otro = { ...base, ejercicioId: '00000000-0000-4000-8000-000000000002' };
+  it('detecta cambios en el orden de los grupos y ejercicios', () => {
+    const otro = { ...base, id: 'otro', ejercicioId: '00000000-0000-4000-8000-000000000002' };
 
-    expect(firmaRutina('Plan', 'alumno-1', [base, otro])).not.toBe(
-      firmaRutina('Plan', 'alumno-1', [otro, base]),
+    expect(firmaRutina('Plan', 'alumno-1', [grupo])).not.toBe(
+      firmaRutina('Plan', 'alumno-1', [grupo, { ...grupo, id: 'g2', ejercicios: [otro] }]),
+    );
+    expect(
+      firmaRutina('Plan', 'alumno-1', [
+        { ...grupo, ejercicios: [base, otro] },
+      ]),
+    ).not.toBe(
+      firmaRutina('Plan', 'alumno-1', [
+        { ...grupo, ejercicios: [otro, base] },
+      ]),
     );
   });
 });
