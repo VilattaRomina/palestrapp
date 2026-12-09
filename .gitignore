@@ -5,6 +5,7 @@ coverage
 .env
 .env.*
 !.env.example
+!apps/web/.env.production
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
