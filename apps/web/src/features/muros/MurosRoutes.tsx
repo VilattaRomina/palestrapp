@@ -1,23 +1,8 @@
-import { lazy, Suspense } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { AlumnoLayout } from '@/components/layout/AlumnoLayout';
 import { ProfeLayout } from '@/components/layout/ProfeLayout';
 import { useSesion } from '@/features/auth/useSesion';
-import { MuroAlumnoPage } from '@/features/alumno/pages/MuroAlumnoPage';
-import { MurosAlumnoPage } from '@/features/alumno/pages/MurosAlumnoPage';
-
-const FotoBouldersAlumnoPage = lazy(async () => {
-  const modulo = await import('@/features/alumno/pages/FotoBouldersAlumnoPage');
-  return { default: modulo.FotoBouldersAlumnoPage };
-});
-
-function PaginaCargando() {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 p-4 text-foreground">
-      <p className="text-body text-muted-foreground">Cargando…</p>
-    </main>
-  );
-}
+import { destinoLegacyMuros } from './lib/legacyRoutes';
 
 export function MurosLayout() {
   const { usuario } = useSesion();
@@ -33,36 +18,23 @@ export function MurosLayout() {
 
 export function MurosIndexRoute() {
   const { usuario } = useSesion();
+  const destino = destinoLegacyMuros({ rol: usuario?.rol });
 
-  if (usuario?.rol === 'profe') {
-    return <Navigate to="/boulders" replace />;
-  }
-
-  return <MurosAlumnoPage />;
+  return destino ? <Navigate to={destino} replace /> : null;
 }
 
 export function MuroDetalleRoute() {
   const { usuario } = useSesion();
   const { muroId } = useParams<{ muroId: string }>();
+  const destino = destinoLegacyMuros({ rol: usuario?.rol, muroId });
 
-  if (usuario?.rol === 'profe') {
-    return <Navigate to={`/boulders/muros/${muroId ?? ''}`} replace />;
-  }
-
-  return <MuroAlumnoPage />;
+  return destino ? <Navigate to={destino} replace /> : null;
 }
 
 export function FotoBouldersRoute() {
   const { usuario } = useSesion();
   const { muroId } = useParams<{ muroId: string }>();
+  const destino = destinoLegacyMuros({ rol: usuario?.rol, muroId });
 
-  if (usuario?.rol === 'profe') {
-    return <Navigate to={`/boulders/muros/${muroId ?? ''}`} replace />;
-  }
-
-  return (
-    <Suspense fallback={<PaginaCargando />}>
-      <FotoBouldersAlumnoPage />
-    </Suspense>
-  );
+  return destino ? <Navigate to={destino} replace /> : null;
 }

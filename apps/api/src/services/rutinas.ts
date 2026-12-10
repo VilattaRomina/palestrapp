@@ -359,6 +359,23 @@ export async function duplicarRutina(
   return toRutinaDto(data);
 }
 
+export async function eliminarRutina(client: UserClient, id: string): Promise<void> {
+  const { data, error } = await client
+    .from('rutina')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar la rutina');
+  }
+
+  if (!data) {
+    throw new ApiError(404, 'RUTINA_NO_ENCONTRADA', 'No se encontró la rutina');
+  }
+}
+
 export async function asignarRutina(
   client: UserClient,
   input: AsignarRutinaRequest,

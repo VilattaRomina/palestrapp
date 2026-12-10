@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  desplazarVista,
   distanciaEntrePuntos,
   limitarVista,
   limitarZoom,
@@ -62,6 +63,27 @@ describe('zoomEnPunto', () => {
     expect(zoomEnPunto(VISTA_INICIAL, 0.5, { x: 100, y: 50 }, 200, 100)).toEqual(
       VISTA_INICIAL,
     );
+  });
+});
+
+describe('desplazarVista', () => {
+  it('mueve la vista respetando los bordes', () => {
+    const vista = { escala: 2, x: -100, y: -50 };
+
+    expect(desplazarVista(vista, 30, 20, 200, 100)).toEqual({
+      escala: 2,
+      x: -70,
+      y: -30,
+    });
+    expect(desplazarVista(vista, 500, 500, 200, 100)).toEqual({
+      escala: 2,
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it('no mueve la vista sin zoom', () => {
+    expect(desplazarVista(VISTA_INICIAL, 50, 50, 200, 100)).toEqual(VISTA_INICIAL);
   });
 });
 

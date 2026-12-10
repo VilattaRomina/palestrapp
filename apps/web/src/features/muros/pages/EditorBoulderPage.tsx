@@ -310,8 +310,8 @@ export function EditorBoulderPage() {
               <h2 className="text-subtitle">Marcadores</h2>
               <p className="mt-1 text-caption text-muted-foreground">
                 Arrastrá para mover, usá los tiradores para redimensionar y borrá el
-                marcador seleccionado. En el celular, pellizcá la imagen o usá los
-                controles de zoom.
+                marcador seleccionado. Con zoom, arrastrá la imagen para recorrerla; en
+                el celular también podés pellizcar o usar los controles de zoom.
               </p>
             </div>
 

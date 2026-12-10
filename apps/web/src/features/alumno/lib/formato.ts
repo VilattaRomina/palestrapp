@@ -1,19 +1,34 @@
+import {
+  formatDescanso,
+  formatRepeticiones,
+  formatSeries,
+  formatTiempo,
+} from '@/lib/descanso';
+
 interface EjercicioResumen {
   series: number;
   repeticiones?: number | undefined;
   duracionSegundos?: number | undefined;
+  descansoSegundos?: number | undefined;
 }
 
 export function resumenEjercicioAlumno(item: EjercicioResumen): string {
-  if (item.repeticiones !== undefined) {
-    return `${item.series} × ${item.repeticiones}`;
+  const metrica =
+    item.duracionSegundos !== undefined
+      ? formatTiempo(item.duracionSegundos)
+      : item.repeticiones !== undefined
+        ? formatRepeticiones(item.repeticiones)
+        : 'sin métrica';
+
+  return `${formatSeries(item.series)} · ${metrica} · ${formatDescanso(item.descansoSegundos)}`;
+}
+
+export function capitalizarInicial(texto: string): string {
+  if (texto.length === 0) {
+    return texto;
   }
 
-  if (item.duracionSegundos !== undefined) {
-    return `${item.series} × ${item.duracionSegundos} s`;
-  }
-
-  return item.series === 1 ? '1 serie' : `${item.series} series`;
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`;
 }
 
 export function finDePeriodo(periodo: string): string {

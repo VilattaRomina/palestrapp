@@ -1,4 +1,4 @@
-import { apiRequest } from './api/client';
+import { apiRequest, apiRequestVoid } from './api/client';
 import { ApiRequestError } from './api/errors';
 import {
   alumnosOpcionSchema,
@@ -84,6 +84,10 @@ export function duplicarRutina(
     method: 'POST',
     body: input,
   });
+}
+
+export function eliminarRutina(id: string): Promise<void> {
+  return apiRequestVoid(`/rutinas/${id}`, { method: 'DELETE' });
 }
 
 export function asignarRutina(

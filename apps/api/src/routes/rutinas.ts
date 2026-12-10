@@ -21,6 +21,7 @@ import {
   getRutinas,
   getRutinasConAlumno,
   guardarRutina,
+  eliminarRutina,
 } from '../services/rutinas';
 import type { ApiBindings } from '../types';
 
@@ -93,6 +94,13 @@ export function rutinasRoutes() {
     const rutina = await duplicarRutina(getUserClient(c), id, input);
 
     return c.json(rutina, 201);
+  });
+
+  app.delete('/:id', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    await eliminarRutina(getUserClient(c), id);
+
+    return c.body(null, 204);
   });
 
   app.post('/:id/asignar', requireRole('profe'), async (c) => {

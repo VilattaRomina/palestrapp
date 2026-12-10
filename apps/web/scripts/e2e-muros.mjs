@@ -194,6 +194,41 @@ async function main() {
     boulder = data;
   }
 
+  const { data: oculto, error: ocultoError } = await profe.rpc('guardar_boulder', {
+    p_boulder_id: null,
+    p_muro_foto_id: foto.id,
+    p_nombre: 'Boulder oculto E2E',
+    p_grado: '5',
+    p_marcadores: [],
+    p_fecha_vencimiento: null,
+  });
+
+  if (ocultoError) {
+    throw ocultoError;
+  }
+
+  const { error: ocultarError } = await profe
+    .from('boulder')
+    .update({ visible: false })
+    .eq('id', oculto.id);
+
+  if (ocultarError) {
+    throw ocultarError;
+  }
+
+  const { data: vencido, error: vencidoError } = await profe.rpc('guardar_boulder', {
+    p_boulder_id: null,
+    p_muro_foto_id: foto.id,
+    p_nombre: 'Boulder vencido E2E',
+    p_grado: '4',
+    p_marcadores: [],
+    p_fecha_vencimiento: '2020-01-01',
+  });
+
+  if (vencidoError) {
+    throw vencidoError;
+  }
+
   const { data: estado, error: estadoError } = await alumno
     .from('alumno_estado')
     .select('id, periodo_vigente, clases_restantes, estado_periodo_vigente, al_dia')
@@ -259,6 +294,20 @@ async function main() {
     throw bouldersAlumnoError;
   }
 
+  const idsOcultos = new Set([oculto.id, vencido.id]);
+
+  if (bouldersAlumno.some((item) => idsOcultos.has(item.id))) {
+    throw new Error('El alumno pudo leer un boulder oculto o vencido (inesperado)');
+  }
+
+  const { data: archivosAlumno, error: archivosAlumnoError } = await alumno.storage
+    .from('muros')
+    .list(muro.id);
+
+  if (!archivosAlumnoError && (archivosAlumno?.length ?? 0) > 0) {
+    throw new Error('El alumno pudo listar archivos del bucket (inesperado)');
+  }
+
   const { data: marcadoresAlumno, error: marcadoresAlumnoError } = await alumno
     .from('boulder_marcador')
     .select('id, tipo, x, y, rx, ry')
@@ -314,6 +363,7 @@ async function main() {
   console.log(`  alumno: ${estado.id}, ${estado.estado_periodo_vigente}, clases_restantes=${estado.clases_restantes}`);
   console.log(`  rutina: ${rutina.nombre}, items=${items.length}`);
   console.log(`  muros visibles: ${murosAlumno.length}, boulders visibles: ${bouldersAlumno.length}, marcadores: ${marcadoresAlumno.length}`);
+  console.log(`  oculto/vencido fuera de la lectura del alumno: ${oculto.id}, ${vencido.id}`);
   console.log(`  bloqueos: insert muro (${insertMuroError.message}), guardar_boulder (${rpcAlumnoError.message}), registrar_asistencia (${asistenciaError.message})`);
 }
 

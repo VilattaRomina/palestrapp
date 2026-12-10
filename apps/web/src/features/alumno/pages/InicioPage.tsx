@@ -1,10 +1,9 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
-import { useMurosResumen } from '@/features/muros/hooks/useMuros';
 import { useSesion } from '@/features/auth/useSesion';
-import { GrillaMuros } from '../components/GrillaMuros';
 import { TarjetaClases } from '../components/TarjetaClases';
 import { TarjetaPago } from '../components/TarjetaPago';
 import { TarjetaRutina } from '../components/TarjetaRutina';
@@ -17,14 +16,12 @@ export function InicioPage() {
   const estadoQuery = useMiEstado(usuario?.id);
   const estado = estadoQuery.data ?? null;
   const rutinaQuery = useMiRutina(estado?.id);
-  const murosQuery = useMurosResumen();
 
   if (!usuario) {
     return null;
   }
 
-  const muros = murosQuery.data ?? [];
-  const error = estadoQuery.error ?? rutinaQuery.error ?? murosQuery.error;
+  const error = estadoQuery.error ?? rutinaQuery.error;
 
   return (
     <Page>
@@ -65,29 +62,23 @@ export function InicioPage() {
         />
       )}
 
-      <section className="flex flex-col gap-3" aria-labelledby="muros-titulo">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="muros-titulo" className="text-subtitle">
-            Muros disponibles
-          </h2>
-          <Link
-            to="/muros"
-            className="text-label underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
-          >
-            Ver todos
-          </Link>
-        </div>
+      <section className="flex flex-col gap-3" aria-labelledby="boulders-titulo">
+        <h2 id="boulders-titulo" className="text-subtitle">
+          Boulders
+        </h2>
 
-        {murosQuery.isError ? null : murosQuery.isPending ? (
-          <p className="text-body text-muted-foreground">Cargando muros…</p>
-        ) : muros.length === 0 ? (
-          <EmptyState
-            title="Todavía no hay muros"
-            description="Cuando tu profe los cargue, van a aparecer acá."
-          />
-        ) : (
-          <GrillaMuros muros={muros} />
-        )}
+        <Link
+          to="/alumno/boulders"
+          className="flex min-h-touch items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3 transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-body font-medium">Boulders disponibles</span>
+            <span className="text-caption text-muted-foreground">
+              Mirá los boulders para probar en el muro.
+            </span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
       </section>
     </Page>
   );

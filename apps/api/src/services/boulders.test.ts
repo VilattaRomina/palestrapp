@@ -4,6 +4,7 @@ import type { UserClient } from '../lib/supabase';
 import {
   eliminarBoulder,
   getBoulder,
+  getBouldersDisponibles,
   getBoulders,
   getBouldersListado,
   guardarBoulder,
@@ -69,6 +70,46 @@ describe('getBoulders', () => {
     expect(resultado).toHaveLength(1);
     expect(resultado[0]).toMatchObject({ id: boulderId, grado: '6a' });
     expect(resultado[0]?.marcadores).toHaveLength(1);
+  });
+});
+
+describe('getBouldersDisponibles', () => {
+  it('filtra activos, visibles y no vencidos en una sola consulta ordenada por fecha desc', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [boulder], error: null });
+    const or = vi.fn(() => ({ order }));
+    const eqVisible = vi.fn(() => ({ or }));
+    const eqActivo = vi.fn(() => ({ eq: eqVisible }));
+    const select = vi.fn(() => ({ eq: eqActivo }));
+    const from = vi.fn(() => ({ select }));
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getBouldersDisponibles(client);
+
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledWith('boulder');
+    expect(select).toHaveBeenCalledWith('*');
+    expect(eqActivo).toHaveBeenCalledWith('activo', true);
+    expect(eqVisible).toHaveBeenCalledWith('visible', true);
+    expect(or).toHaveBeenCalledWith(expect.stringContaining('fecha_vencimiento.is.null'));
+    expect(or).toHaveBeenCalledWith(expect.stringContaining('fecha_vencimiento.gte.'));
+    expect(order).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]).toMatchObject({ id: boulderId, grado: '6a' });
+  });
+
+  it('lanza INTERNAL_ERROR si la consulta falla', async () => {
+    const order = vi.fn().mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const or = vi.fn(() => ({ order }));
+    const eqVisible = vi.fn(() => ({ or }));
+    const eqActivo = vi.fn(() => ({ eq: eqVisible }));
+    const select = vi.fn(() => ({ eq: eqActivo }));
+    const from = vi.fn(() => ({ select }));
+    const client = { from } as unknown as UserClient;
+
+    await expect(getBouldersDisponibles(client)).rejects.toMatchObject({
+      status: 500,
+      code: 'INTERNAL_ERROR',
+    });
   });
 });
 

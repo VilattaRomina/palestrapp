@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AlumnoLayout } from '@/components/layout/AlumnoLayout';
 import { ProfeLayout } from '@/components/layout/ProfeLayout';
+import { BouldersAlumnoPage } from '@/features/alumno/pages/BouldersAlumnoPage';
 import { InicioPage } from '@/features/alumno/pages/InicioPage';
 import { PerfilPage } from '@/features/alumno/pages/PerfilPage';
 import { RutinaPage } from '@/features/alumno/pages/RutinaPage';
@@ -38,6 +39,11 @@ const EditorBoulderPage = lazy(async () => {
 const BoulderDetallePage = lazy(async () => {
   const modulo = await import('@/features/muros/pages/BoulderDetallePage');
   return { default: modulo.BoulderDetallePage };
+});
+
+const BoulderAlumnoDetallePage = lazy(async () => {
+  const modulo = await import('@/features/alumno/pages/BoulderAlumnoDetallePage');
+  return { default: modulo.BoulderAlumnoDetallePage };
 });
 
 function PaginaSuspendida({ children }: { children: ReactNode }) {
@@ -120,8 +126,29 @@ const router = createBrowserRouter([
         element: <RutinaPage />,
       },
       {
+        path: 'alumno/boulders',
+        element: <BouldersAlumnoPage />,
+      },
+      {
         path: 'perfil',
         element: <PerfilPage />,
+      },
+    ],
+  },
+  {
+    element: (
+      <RequireRol rol="alumno">
+        <AlumnoLayout conNavegacion={false} />
+      </RequireRol>
+    ),
+    children: [
+      {
+        path: 'alumno/boulders/:boulderId',
+        element: (
+          <PaginaSuspendida>
+            <BoulderAlumnoDetallePage />
+          </PaginaSuspendida>
+        ),
       },
     ],
   },

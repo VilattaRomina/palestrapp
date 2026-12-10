@@ -11,6 +11,7 @@ import {
 import {
   eliminarBoulder,
   getBoulder,
+  getBouldersDisponibles,
   getBoulders,
   getBouldersListado,
   guardarBoulder,
@@ -23,6 +24,12 @@ export function bouldersRoutes() {
 
   app.get('/listado', requireRole('profe'), async (c) => {
     const boulders = await getBouldersListado(getUserClient(c));
+
+    return c.json(boulders);
+  });
+
+  app.get('/disponibles', requireRole('alumno'), async (c) => {
+    const boulders = await getBouldersDisponibles(getUserClient(c));
 
     return c.json(boulders);
   });

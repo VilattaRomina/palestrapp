@@ -4,6 +4,7 @@ import {
   filtrarBoulders,
   filtrarBouldersListado,
   filtrarPorEstado,
+  filtrarPorGrado,
   gradosDisponibles,
   murosDisponibles,
 } from './boulders';
@@ -57,6 +58,28 @@ describe('filtrarBoulders', () => {
       'Regleta',
       'Techo',
     ]);
+  });
+});
+
+describe('filtrarPorGrado', () => {
+  const recientes = [
+    { nombre: 'Uno', grado: '6a' as const },
+    { nombre: 'Dos', grado: '5' as const },
+    { nombre: 'Tres', grado: '6a' as const },
+  ];
+
+  it('filtra por grado preservando el orden recibido (más recientes primero)', () => {
+    expect(filtrarPorGrado(recientes, '6a').map((boulder) => boulder.nombre)).toEqual([
+      'Uno',
+      'Tres',
+    ]);
+  });
+
+  it('con todos devuelve una copia en el mismo orden', () => {
+    const resultado = filtrarPorGrado(recientes, 'todos');
+
+    expect(resultado.map((boulder) => boulder.nombre)).toEqual(['Uno', 'Dos', 'Tres']);
+    expect(resultado).not.toBe(recientes);
   });
 });
 

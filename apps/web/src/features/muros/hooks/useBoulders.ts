@@ -6,6 +6,7 @@ import { murosResumenQueryKey } from './useMuros';
 export const bouldersQueryKey = (muroFotoId: string) =>
   ['boulders', muroFotoId] as const;
 export const bouldersListadoQueryKey = ['boulders', 'listado'] as const;
+export const bouldersDisponiblesQueryKey = ['boulders', 'disponibles'] as const;
 export const boulderQueryKey = (id: string) => ['boulders', 'detalle', id] as const;
 
 export function useBoulders(muroFotoId: string | undefined) {
@@ -32,6 +33,13 @@ export function useBouldersListado(enabled = true) {
   });
 }
 
+export function useBouldersDisponibles() {
+  return useQuery({
+    queryKey: bouldersDisponiblesQueryKey,
+    queryFn: bouldersService.getBouldersDisponibles,
+  });
+}
+
 export function useGuardarBoulder() {
   const queryClient = useQueryClient();
 
@@ -42,6 +50,7 @@ export function useGuardarBoulder() {
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
       void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
+      void queryClient.invalidateQueries({ queryKey: bouldersDisponiblesQueryKey });
       void queryClient.invalidateQueries({ queryKey: boulderQueryKey(boulder.id) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },
@@ -65,6 +74,7 @@ export function useCambiarVisibilidadBoulder() {
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
       void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
+      void queryClient.invalidateQueries({ queryKey: bouldersDisponiblesQueryKey });
       void queryClient.invalidateQueries({ queryKey: boulderQueryKey(variables.id) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },
@@ -82,6 +92,7 @@ export function useEliminarBoulder() {
         queryKey: bouldersQueryKey(variables.muroFotoId),
       });
       void queryClient.invalidateQueries({ queryKey: bouldersListadoQueryKey });
+      void queryClient.invalidateQueries({ queryKey: bouldersDisponiblesQueryKey });
       void queryClient.invalidateQueries({ queryKey: boulderQueryKey(variables.id) });
       void queryClient.invalidateQueries({ queryKey: murosResumenQueryKey });
     },

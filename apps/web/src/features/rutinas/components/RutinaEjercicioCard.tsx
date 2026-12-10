@@ -1,13 +1,24 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { formatMinutos, parseDescansoMinutos } from '@/lib/descanso';
 import { cn } from '@/lib/utils';
 import type { BorradorEjercicio, BorradorGrupo } from '../lib/borrador';
 import { resumenEjercicio } from '../lib/resumen';
+
+const ATAJOS_DESCANSO = [
+  { etiqueta: '30 s', segundos: 30 },
+  { etiqueta: '1 min', segundos: 60 },
+  { etiqueta: '1 min 30 s', segundos: 90 },
+  { etiqueta: '2 min', segundos: 120 },
+  { etiqueta: '3 min', segundos: 180 },
+] as const;
 
 interface RutinaEjercicioCardProps {
   item: BorradorEjercicio;
@@ -27,6 +38,7 @@ interface RutinaEjercicioCardProps {
   onCambiarRepeticiones: (value: number) => void;
   onCambiarDuracion: (value: number) => void;
   onCambiarDescanso: (value: number | undefined) => void;
+  onDescansoInvalido: (invalido: boolean) => void;
   onCambiarNotas: (value: string) => void;
 }
 
@@ -48,9 +60,48 @@ export function RutinaEjercicioCard({
   onCambiarRepeticiones,
   onCambiarDuracion,
   onCambiarDescanso,
+  onDescansoInvalido,
   onCambiarNotas,
 }: RutinaEjercicioCardProps) {
   const idBase = `ejercicio-${item.id}`;
+  const [descansoTexto, setDescansoTexto] = useState(() =>
+    formatMinutos(item.descansoSegundos),
+  );
+  const [descansoError, setDescansoError] = useState<string | null>(null);
+
+  function aplicarDescanso(texto: string) {
+    setDescansoTexto(texto);
+    const resultado = parseDescansoMinutos(texto);
+
+    if (!resultado.ok) {
+      setDescansoError(resultado.error);
+      onDescansoInvalido(true);
+      return;
+    }
+
+    setDescansoError(null);
+    onDescansoInvalido(false);
+    onCambiarDescanso(resultado.segundos);
+  }
+
+  function usarAtajo(segundos: number) {
+    setDescansoTexto(formatMinutos(segundos));
+    setDescansoError(null);
+    onDescansoInvalido(false);
+    onCambiarDescanso(segundos);
+  }
+
+  function normalizarDescanso() {
+    if (descansoError !== null) {
+      return;
+    }
+
+    const resultado = parseDescansoMinutos(descansoTexto);
+
+    if (resultado.ok) {
+      setDescansoTexto(formatMinutos(resultado.segundos));
+    }
+  }
 
   return (
     <article
@@ -163,23 +214,46 @@ export function RutinaEjercicioCard({
               </div>
             )}
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${idBase}-descanso`}>Descanso (s)</Label>
-              <Input
-                id={`${idBase}-descanso`}
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={item.descansoSegundos ?? ''}
-                onChange={(event) =>
-                  onCambiarDescanso(
-                    event.currentTarget.value === ''
-                      ? undefined
-                      : Number(event.currentTarget.value),
-                  )
-                }
-              />
-            </div>
+            <Campo
+              id={`${idBase}-descanso`}
+              label="Descanso (min)"
+              error={descansoError ?? undefined}
+              descripcionExtra={`${idBase}-descanso-ayuda`}
+            >
+              {(a11y) => (
+                <div className="flex flex-col gap-2">
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="0"
+                    value={descansoTexto}
+                    onChange={(event) => aplicarDescanso(event.currentTarget.value)}
+                    onBlur={normalizarDescanso}
+                    {...a11y}
+                  />
+                  <p
+                    id={`${idBase}-descanso-ayuda`}
+                    className="text-caption text-muted-foreground"
+                  >
+                    Entre 0 y 15 minutos. Podés usar coma o punto.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {ATAJOS_DESCANSO.map((atajo) => (
+                      <Button
+                        key={atajo.segundos}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => usarAtajo(atajo.segundos)}
+                      >
+                        {atajo.etiqueta}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Campo>
           </div>
 
           <div className="flex flex-col gap-2">

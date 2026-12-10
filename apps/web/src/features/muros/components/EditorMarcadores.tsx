@@ -13,6 +13,7 @@ import type { HerramientaMarcador } from '../lib/editorMarcadores';
 import { useColoresMarcador } from '../lib/konvaTheme';
 import { limitarMarcador, normalizar } from '../lib/marcadores';
 import {
+  desplazarVista,
   distanciaEntrePuntos,
   puntoMedio,
   VISTA_INICIAL,
@@ -26,6 +27,7 @@ import {
 import { MarcadorShape } from './MarcadorShape';
 
 const ALTO_MAXIMO = 520;
+const UMBRAL_PANEO = 6;
 
 interface EditorMarcadoresProps {
   imagenUrl: string;
@@ -60,6 +62,11 @@ export function EditorMarcadores({
     distancia: number;
     vista: VistaZoom;
   } | null>(null);
+  const paneoRef = useRef<{
+    inicio: Punto;
+    vista: VistaZoom;
+    movido: boolean;
+  } | null>(null);
   const ignorarTapHastaRef = useRef(0);
 
   const esMover = herramienta === 'mover';
@@ -74,6 +81,7 @@ export function EditorMarcadores({
 
   useEffect(() => {
     pinchRef.current = null;
+    paneoRef.current = null;
     setVista(VISTA_INICIAL);
   }, [imagenUrl, anchoLienzo, altoLienzo]);
 
@@ -188,64 +196,107 @@ export function EditorMarcadores({
   function restablecerZoom() {
     setVista(VISTA_INICIAL);
     pinchRef.current = null;
+    paneoRef.current = null;
   }
 
   function iniciarToque(event: KonvaEventObject<TouchEvent>) {
     const stage = event.target.getStage();
     const pointers = stage?.getPointersPositions() ?? [];
 
-    if (pointers.length < 2) {
+    if (pointers.length >= 2) {
+      const [primero, segundo] = pointers;
+
+      if (!primero || !segundo) {
+        return;
+      }
+
+      paneoRef.current = null;
+      pinchRef.current = {
+        distancia: Math.max(1, distanciaEntrePuntos(primero, segundo)),
+        vista,
+      };
+      ignorarTapHastaRef.current = Date.now() + 500;
+      setInteractuando(true);
+      event.evt.preventDefault();
       return;
     }
 
-    const [primero, segundo] = pointers;
+    const [inicio] = pointers;
 
-    if (!primero || !segundo) {
-      return;
+    if (
+      inicio &&
+      stage &&
+      vista.escala > ZOOM_MIN &&
+      event.target === stage
+    ) {
+      paneoRef.current = { inicio, vista, movido: false };
+      setInteractuando(true);
     }
-
-    pinchRef.current = {
-      distancia: Math.max(1, distanciaEntrePuntos(primero, segundo)),
-      vista,
-    };
-    ignorarTapHastaRef.current = Date.now() + 500;
-    setInteractuando(true);
-    event.evt.preventDefault();
   }
 
   function moverToque(event: KonvaEventObject<TouchEvent>) {
-    const pinch = pinchRef.current;
     const stage = event.target.getStage();
 
-    if (!pinch || !dimensiones || !stage) {
+    if (!dimensiones || !stage) {
       return;
     }
 
     const pointers = stage.getPointersPositions();
+    const pinch = pinchRef.current;
 
-    if (pointers.length < 2) {
+    if (pinch) {
+      if (pointers.length < 2) {
+        return;
+      }
+
+      const [primero, segundo] = pointers;
+
+      if (!primero || !segundo) {
+        return;
+      }
+
+      const distancia = distanciaEntrePuntos(primero, segundo);
+      const escala = pinch.vista.escala * (distancia / pinch.distancia);
+
+      setVista(
+        zoomEnPunto(
+          pinch.vista,
+          escala,
+          puntoMedio(primero, segundo),
+          dimensiones.width,
+          dimensiones.height,
+        ),
+      );
+      ignorarTapHastaRef.current = Date.now() + 500;
+      event.evt.preventDefault();
       return;
     }
 
-    const [primero, segundo] = pointers;
+    const paneo = paneoRef.current;
+    const [actual] = pointers;
 
-    if (!primero || !segundo) {
+    if (!paneo || !actual) {
       return;
     }
 
-    const distancia = distanciaEntrePuntos(primero, segundo);
-    const escala = pinch.vista.escala * (distancia / pinch.distancia);
+    const dx = actual.x - paneo.inicio.x;
+    const dy = actual.y - paneo.inicio.y;
 
+    if (!paneo.movido && Math.hypot(dx, dy) < UMBRAL_PANEO) {
+      return;
+    }
+
+    paneo.movido = true;
     setVista(
-      zoomEnPunto(
-        pinch.vista,
-        escala,
-        puntoMedio(primero, segundo),
+      desplazarVista(
+        paneo.vista,
+        dx,
+        dy,
         dimensiones.width,
         dimensiones.height,
       ),
     );
-    ignorarTapHastaRef.current = Date.now() + 500;
+    ignorarTapHastaRef.current = Date.now() + 300;
     event.evt.preventDefault();
   }
 
@@ -255,8 +306,55 @@ export function EditorMarcadores({
     }
 
     if (event.evt.touches.length === 0) {
+      paneoRef.current = null;
       setInteractuando(false);
     }
+  }
+
+  function iniciarRaton(event: KonvaEventObject<MouseEvent>) {
+    const stage = event.target.getStage();
+    const inicio = stage?.getPointerPosition();
+
+    if (!inicio || vista.escala <= ZOOM_MIN || event.target !== stage) {
+      return;
+    }
+
+    paneoRef.current = { inicio, vista, movido: false };
+    setInteractuando(true);
+  }
+
+  function moverRaton(event: KonvaEventObject<MouseEvent>) {
+    const stage = event.target.getStage();
+    const actual = stage?.getPointerPosition();
+    const paneo = paneoRef.current;
+
+    if (!dimensiones || !actual || !paneo) {
+      return;
+    }
+
+    const dx = actual.x - paneo.inicio.x;
+    const dy = actual.y - paneo.inicio.y;
+
+    if (!paneo.movido && Math.hypot(dx, dy) < UMBRAL_PANEO) {
+      return;
+    }
+
+    paneo.movido = true;
+    setVista(
+      desplazarVista(
+        paneo.vista,
+        dx,
+        dy,
+        dimensiones.width,
+        dimensiones.height,
+      ),
+    );
+    ignorarTapHastaRef.current = Date.now() + 300;
+  }
+
+  function terminarRaton() {
+    paneoRef.current = null;
+    setInteractuando(false);
   }
 
   function rueda(event: KonvaEventObject<WheelEvent>) {
@@ -293,87 +391,96 @@ export function EditorMarcadores({
       style={{ touchAction: interactuando || vista.escala > ZOOM_MIN ? 'none' : 'pan-y' }}
     >
       {imagen && dimensiones ? (
-        <div className="relative overflow-hidden rounded-card border border-border bg-surface">
-          <Stage
-            width={dimensiones.width}
-            height={dimensiones.height}
-            x={vista.x}
-            y={vista.y}
-            scaleX={vista.escala}
-            scaleY={vista.escala}
-            listening={marcadoresVisibles}
-            onClick={tocarEscenario}
-            onTap={tocarEscenario}
-            onTouchStart={iniciarToque}
-            onTouchMove={moverToque}
-            onTouchEnd={terminarToque}
-            onTouchCancel={terminarToque}
-            onWheel={rueda}
-          >
-            <Layer>
-              <KonvaImage
-                image={imagen}
-                width={dimensiones.width}
-                height={dimensiones.height}
-                listening={false}
-              />
-              {marcadoresVisibles
-                ? marcadores.map((marcador, indice) => (
-                    <MarcadorShape
-                      key={indice}
-                      tipo={marcador.tipo}
-                      x={marcador.x * dimensiones.width}
-                      y={marcador.y * dimensiones.height}
-                      rx={marcador.rx * dimensiones.width}
-                      ry={marcador.ry * dimensiones.height}
-                      colores={colores}
-                      draggable={esMover}
-                      seleccionado={seleccionado === indice}
-                      registrarNodo={registrar(indice)}
-                      onSeleccionar={() => onTocarMarcador(indice)}
-                      onArrastrarInicio={() => {
-                        setInteractuando(true);
-                        onTocarMarcador(indice);
-                      }}
-                      onArrastrar={(x, y) => {
-                        setInteractuando(false);
-                        arrastrar(indice, x, y);
-                      }}
-                      onTransformar={(x, y, rx, ry) => {
-                        setInteractuando(false);
-                        transformar(indice, x, y, rx, ry);
-                      }}
-                    />
-                  ))
-                : null}
-              {esMover && marcadoresVisibles ? (
-                <Transformer
-                  ref={transformerRef}
-                  rotateEnabled={false}
-                  flipEnabled={false}
-                  keepRatio={false}
-                  anchorSize={colores.tiradorTamano}
-                  anchorCornerRadius={2}
-                  anchorFill={colores.fondo}
-                  anchorStroke={colores.contorno}
-                  borderStroke={colores.contorno}
-                  borderDash={[4, 4]}
-                  opacity={colores.tiradorOpacidad}
-                  onTransformStart={() => setInteractuando(true)}
-                  boundBoxFunc={(viejo, nuevo) =>
-                    nuevo.width < 16 || nuevo.height < 16 ? viejo : nuevo
-                  }
+        <>
+          <div className="overflow-hidden rounded-card border border-border bg-surface">
+            <Stage
+              width={dimensiones.width}
+              height={dimensiones.height}
+              x={vista.x}
+              y={vista.y}
+              scaleX={vista.escala}
+              scaleY={vista.escala}
+              listening={marcadoresVisibles}
+              onClick={tocarEscenario}
+              onTap={tocarEscenario}
+              onTouchStart={iniciarToque}
+              onTouchMove={moverToque}
+              onTouchEnd={terminarToque}
+              onTouchCancel={terminarToque}
+              onMouseDown={iniciarRaton}
+              onMouseMove={moverRaton}
+              onMouseUp={terminarRaton}
+              onMouseLeave={terminarRaton}
+              onWheel={rueda}
+            >
+              <Layer>
+                <KonvaImage
+                  image={imagen}
+                  width={dimensiones.width}
+                  height={dimensiones.height}
+                  listening={false}
                 />
-              ) : null}
-            </Layer>
-          </Stage>
+                {marcadoresVisibles
+                  ? marcadores.map((marcador, indice) => (
+                      <MarcadorShape
+                        key={indice}
+                        tipo={marcador.tipo}
+                        x={marcador.x * dimensiones.width}
+                        y={marcador.y * dimensiones.height}
+                        rx={marcador.rx * dimensiones.width}
+                        ry={marcador.ry * dimensiones.height}
+                        colores={colores}
+                        draggable={esMover}
+                        seleccionado={seleccionado === indice}
+                        registrarNodo={registrar(indice)}
+                        onSeleccionar={() => onTocarMarcador(indice)}
+                        onArrastrarInicio={() => {
+                          setInteractuando(true);
+                          onTocarMarcador(indice);
+                        }}
+                        onArrastrar={(x, y) => {
+                          setInteractuando(false);
+                          arrastrar(indice, x, y);
+                        }}
+                        onTransformar={(x, y, rx, ry) => {
+                          setInteractuando(false);
+                          transformar(indice, x, y, rx, ry);
+                        }}
+                      />
+                    ))
+                  : null}
+                {esMover && marcadoresVisibles ? (
+                  <Transformer
+                    ref={transformerRef}
+                    rotateEnabled={false}
+                    flipEnabled={false}
+                    keepRatio={false}
+                    anchorSize={colores.tiradorTamano}
+                    anchorCornerRadius={2}
+                    anchorFill={colores.fondo}
+                    anchorStroke={colores.contorno}
+                    borderStroke={colores.contorno}
+                    borderDash={[4, 4]}
+                    opacity={colores.tiradorOpacidad}
+                    onTransformStart={() => setInteractuando(true)}
+                    boundBoxFunc={(viejo, nuevo) =>
+                      nuevo.width < 16 || nuevo.height < 16 ? viejo : nuevo
+                    }
+                  />
+                ) : null}
+              </Layer>
+            </Stage>
+          </div>
 
-          <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded-field border border-border bg-background/95 p-1 shadow-sm backdrop-blur">
+          <div
+            className="mt-2 flex items-center justify-end gap-1"
+            role="group"
+            aria-label="Controles de zoom"
+          >
             <Button
               type="button"
               size="icon"
               variant="outline"
-              className="pointer-events-auto"
               aria-label="Alejar"
               onClick={() => aplicarZoom(vista.escala - ZOOM_PASO)}
               disabled={vista.escala <= ZOOM_MIN}
@@ -390,7 +497,6 @@ export function EditorMarcadores({
               type="button"
               size="icon"
               variant="outline"
-              className="pointer-events-auto"
               aria-label="Acercar"
               onClick={() => aplicarZoom(vista.escala + ZOOM_PASO)}
               disabled={vista.escala >= ZOOM_MAX}
@@ -401,7 +507,6 @@ export function EditorMarcadores({
               type="button"
               size="icon"
               variant="outline"
-              className="pointer-events-auto"
               aria-label="Restablecer zoom"
               onClick={restablecerZoom}
               disabled={vista.escala <= ZOOM_MIN}
@@ -409,7 +514,7 @@ export function EditorMarcadores({
               <RotateCcw className="size-5" aria-hidden="true" />
             </Button>
           </div>
-        </div>
+        </>
       ) : (
         <div className="flex min-h-48 items-center justify-center rounded-card border border-border bg-surface text-body text-muted-foreground">
           Cargando imagen…

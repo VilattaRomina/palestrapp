@@ -200,5 +200,6 @@ export const murosSchema = z.array(muroSchema);
 export const murosResumenSchema = z.array(muroResumenSchema);
 export const muroFotosSchema = z.array(muroFotoSchema);
 export const muroFotosGaleriaSchema = z.array(muroFotoGaleriaSchema);
+export const bouldersSchema = z.array(boulderSchema);
 export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);
 export const bouldersListadoSchema = z.array(boulderListadoSchema);

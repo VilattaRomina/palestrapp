@@ -59,12 +59,12 @@ export function useDarDeBajaAlumno() {
   return useMutation({
     mutationFn: (id: string) => alumnosService.darDeBajaAlumno(id),
     onSuccess: (_data, id) => {
-      toastExito('Alumno dado de baja');
+      toastExito('Alumno eliminado');
       void queryClient.invalidateQueries({ queryKey: alumnosQueryKey });
       void queryClient.invalidateQueries({ queryKey: alumnoQueryKey(id) });
     },
     onError: (error) => {
-      toastError(error, 'No se pudo dar de baja al alumno');
+      toastError(error, 'No se pudo eliminar al alumno');
     },
   });
 }

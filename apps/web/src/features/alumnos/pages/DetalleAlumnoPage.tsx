@@ -1,4 +1,4 @@
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
@@ -299,9 +299,9 @@ export function DetalleAlumnoPage() {
       <ConfirmacionDialog
         open={confirmandoBaja}
         onOpenChange={setConfirmandoBaja}
-        titulo={`Dar de baja a ${nombreCompleto(alumno)}`}
-        descripcion="Deja de aparecer en el listado. Sus pagos, asistencias y rutinas se conservan."
-        textoConfirmar="Dar de baja"
+        titulo={`Eliminar a ${nombreCompleto(alumno)}`}
+        descripcion="Se quitará del listado de alumnos. Sus pagos, asistencias y rutinas se conservan."
+        textoConfirmar="Eliminar"
         pendiente={darDeBaja.isPending}
         confirmar={() => {
           void confirmarBaja();
@@ -322,7 +322,8 @@ export function DetalleAlumnoPage() {
 
         {formulario !== 'datos' ? (
           <Button variant="outline" onClick={() => setConfirmandoBaja(true)}>
-            Dar de baja
+            <Trash2 className="size-4" aria-hidden="true" />
+            Eliminar alumno
           </Button>
         ) : null}
       </section>

@@ -1,18 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { finDePeriodo, proporcionClases, resumenEjercicioAlumno } from './formato';
+import {
+  capitalizarInicial,
+  finDePeriodo,
+  proporcionClases,
+  resumenEjercicioAlumno,
+} from './formato';
 
 describe('resumenEjercicioAlumno', () => {
-  it('muestra series por repeticiones', () => {
-    expect(resumenEjercicioAlumno({ series: 3, repeticiones: 8 })).toBe('3 × 8');
+  it('muestra series, repeticiones y descanso', () => {
+    expect(
+      resumenEjercicioAlumno({ series: 3, repeticiones: 8, descansoSegundos: 90 }),
+    ).toBe('3 series · 8 repeticiones · 1 min 30 s');
   });
 
-  it('muestra series por duración', () => {
-    expect(resumenEjercicioAlumno({ series: 4, duracionSegundos: 40 })).toBe('4 × 40 s');
+  it('muestra series, duración y descanso', () => {
+    expect(
+      resumenEjercicioAlumno({ series: 4, duracionSegundos: 40, descansoSegundos: 45 }),
+    ).toBe('4 series · 40 segundos · 45 s');
   });
 
-  it('muestra solo las series cuando no hay métrica', () => {
-    expect(resumenEjercicioAlumno({ series: 2 })).toBe('2 series');
-    expect(resumenEjercicioAlumno({ series: 1 })).toBe('1 serie');
+  it('indica cuando no hay descanso', () => {
+    expect(resumenEjercicioAlumno({ series: 2, repeticiones: 10 })).toBe(
+      '2 series · 10 repeticiones · Sin descanso indicado',
+    );
+  });
+
+  it('usa singular para una serie', () => {
+    expect(resumenEjercicioAlumno({ series: 1, repeticiones: 5 })).toBe(
+      '1 serie · 5 repeticiones · Sin descanso indicado',
+    );
+  });
+});
+
+describe('capitalizarInicial', () => {
+  it('capitaliza solo la primera letra', () => {
+    expect(capitalizarInicial('calentamiento')).toBe('Calentamiento');
+    expect(capitalizarInicial('movilidad de hombros')).toBe('Movilidad de hombros');
+  });
+
+  it('deja igual un texto vacío', () => {
+    expect(capitalizarInicial('')).toBe('');
   });
 });
 

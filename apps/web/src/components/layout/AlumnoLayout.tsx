@@ -6,7 +6,7 @@ import { BottomNav } from './BottomNav';
 const items = [
   { to: '/inicio', label: 'Inicio', icon: Home, end: true },
   { to: '/rutina', label: 'Rutina', icon: ClipboardList, end: true },
-  { to: '/muros', label: 'Muros', icon: Mountain, end: true },
+  { to: '/alumno/boulders', label: 'Boulders', icon: Mountain },
   { to: '/perfil', label: 'Perfil', icon: User, end: true },
 ];
 

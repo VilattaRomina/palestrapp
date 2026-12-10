@@ -71,6 +71,9 @@ export function ArmarRutinaPage() {
   const [pendienteReemplazo, setPendienteReemplazo] =
     useState<PendienteReemplazo | null>(null);
   const [duplicarAbierto, setDuplicarAbierto] = useState(false);
+  const [descansosInvalidos, setDescansosInvalidos] = useState<ReadonlySet<string>>(
+    () => new Set<string>(),
+  );
   const cargadoId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -90,6 +93,7 @@ export function ArmarRutinaPage() {
     setDestino(null);
     setPendienteReemplazo(null);
     setDuplicarAbierto(false);
+    setDescansosInvalidos(new Set<string>());
   }, [rutinaId]);
 
   useEffect(() => {
@@ -106,6 +110,7 @@ export function ArmarRutinaPage() {
     setLineaBase(
       firmaRutina(borrador.nombre, borrador.alumnoId, borrador.grupos),
     );
+    setDescansosInvalidos(new Set<string>());
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
 
@@ -150,6 +155,27 @@ export function ArmarRutinaPage() {
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
   const alumnoEnLista = alumnosQuery.data?.some((alumno) => alumno.id === alumnoId) ?? false;
+  const hayDescansoInvalido = grupos.some((grupo) =>
+    grupo.ejercicios.some((item) => descansosInvalidos.has(item.id)),
+  );
+
+  function marcarDescansoInvalido(itemId: string, invalido: boolean) {
+    setDescansosInvalidos((prev) => {
+      if (prev.has(itemId) === invalido) {
+        return prev;
+      }
+
+      const copia = new Set(prev);
+
+      if (invalido) {
+        copia.add(itemId);
+      } else {
+        copia.delete(itemId);
+      }
+
+      return copia;
+    });
+  }
 
   function actualizarGrupo(
     grupoId: string,
@@ -325,6 +351,11 @@ export function ArmarRutinaPage() {
   }
 
   function validarPayload(): GuardarRutinaInput | null {
+    if (hayDescansoInvalido) {
+      setError('Revisá el descanso marcado en rojo.');
+      return null;
+    }
+
     const payload = construirPayload();
 
     if (!payload) {
@@ -640,6 +671,9 @@ export function ArmarRutinaPage() {
                       }))
                     }
                     onCambiarDescanso={(value) => cambiarDescanso(grupo.id, item.id, value)}
+                    onDescansoInvalido={(invalido) =>
+                      marcarDescansoInvalido(item.id, invalido)
+                    }
                     onCambiarNotas={(value) => cambiarNotas(grupo.id, item.id, value)}
                   />
                 ))}

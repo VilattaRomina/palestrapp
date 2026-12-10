@@ -5,6 +5,7 @@ import {
   boulderSchema,
   bouldersConMarcadoresSchema,
   bouldersListadoSchema,
+  bouldersSchema,
 } from './api/schemas';
 import { guardarBoulderSchema, visibilidadBoulderSchema } from './muroSchemas';
 import { urlPublicaMuro } from './murosService';
@@ -55,6 +56,12 @@ export async function getBoulders(muroFotoId: string): Promise<BoulderConMarcado
     ...toBoulder(boulder),
     marcadores: boulder.marcadores,
   }));
+}
+
+export async function getBouldersDisponibles(): Promise<Boulder[]> {
+  const boulders = await apiRequest('/boulders/disponibles', bouldersSchema);
+
+  return boulders.map(toBoulder);
 }
 
 export async function getBouldersListado(): Promise<BoulderListado[]> {

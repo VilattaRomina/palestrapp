@@ -87,6 +87,23 @@ export async function getBoulders(
   }));
 }
 
+export async function getBouldersDisponibles(client: UserClient): Promise<BoulderDto[]> {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const { data, error } = await client
+    .from('boulder')
+    .select('*')
+    .eq('activo', true)
+    .eq('visible', true)
+    .or(`fecha_vencimiento.is.null,fecha_vencimiento.gte.${hoy}`)
+    .order('created_at', { ascending: false });
+
+  if (error || !data) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudieron cargar los boulders');
+  }
+
+  return data.map(toBoulderDto);
+}
+
 export async function getBouldersListado(client: UserClient): Promise<BoulderListadoDto[]> {
   const { data, error } = await client
     .from('boulder')

@@ -213,7 +213,7 @@ export async function darDeBajaAlumno(client: UserClient, id: string): Promise<v
     .maybeSingle();
 
   if (error) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo dar de baja al alumno');
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar al alumno');
   }
 
   if (!data) {

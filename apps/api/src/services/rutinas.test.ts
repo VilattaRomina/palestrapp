@@ -9,6 +9,7 @@ import type { UserClient } from '../lib/supabase';
 import {
   asignarRutina,
   duplicarRutina,
+  eliminarRutina,
   getAlumnosParaAsignar,
   getRutina,
   getRutinaEjercicios,
@@ -315,6 +316,36 @@ describe('duplicarRutina', () => {
       p_rutina_id: rutinaId,
       p_alumno_id: alumnoId,
       p_reemplazar_activa: true,
+    });
+  });
+});
+
+describe('eliminarRutina', () => {
+  function clienteDelete(resultado: { data: { id: string } | null; error: { message: string } | null }) {
+    const maybeSingle = vi.fn().mockResolvedValue(resultado);
+    const eq = vi.fn(() => ({ select: () => ({ maybeSingle }) }));
+    const del = vi.fn(() => ({ eq }));
+    const from = vi.fn(() => ({ delete: del }));
+    const client = { from } as unknown as UserClient;
+
+    return { client, from, eq };
+  }
+
+  it('elimina la rutina y confirma el id afectado', async () => {
+    const { client, from, eq } = clienteDelete({ data: { id: rutinaId }, error: null });
+
+    await expect(eliminarRutina(client, rutinaId)).resolves.toBeUndefined();
+
+    expect(from).toHaveBeenCalledWith('rutina');
+    expect(eq).toHaveBeenCalledWith('id', rutinaId);
+  });
+
+  it('devuelve 404 si la rutina no existe', async () => {
+    const { client } = clienteDelete({ data: null, error: null });
+
+    await expect(eliminarRutina(client, rutinaId)).rejects.toMatchObject({
+      status: 404,
+      code: 'RUTINA_NO_ENCONTRADA',
     });
   });
 });

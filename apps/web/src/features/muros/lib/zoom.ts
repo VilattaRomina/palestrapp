@@ -35,6 +35,24 @@ export function limitarVista(vista: VistaZoom, ancho: number, alto: number): Vis
   };
 }
 
+export function desplazarVista(
+  vista: VistaZoom,
+  dx: number,
+  dy: number,
+  ancho: number,
+  alto: number,
+): VistaZoom {
+  return limitarVista(
+    {
+      escala: vista.escala,
+      x: vista.x + dx,
+      y: vista.y + dy,
+    },
+    ancho,
+    alto,
+  );
+}
+
 export function zoomEnPunto(
   vista: VistaZoom,
   escala: number,
