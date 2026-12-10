@@ -84,23 +84,45 @@ function FormaMarcador({
     listening: false,
   };
 
+  if (tipo === 'salida') {
+    const cuadrado = {
+      x: -rx,
+      y: -ry,
+      width: rx * 2,
+      height: ry * 2,
+      strokeScaleEnabled: false,
+      listening: false,
+    };
+
+    return (
+      <>
+        <Rect
+          {...cuadrado}
+          stroke={colores.contorno}
+          strokeWidth={colores.grosorHalo}
+          opacity={colores.opacidadHalo}
+          fillEnabled={false}
+        />
+        <Rect
+          {...cuadrado}
+          fill={color}
+          opacity={colores.opacidadRelleno}
+          strokeEnabled={false}
+        />
+        <Rect
+          {...cuadrado}
+          stroke={color}
+          strokeWidth={colores.grosorTrazo}
+          fillEnabled={false}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <Halo rx={rx} ry={ry} colores={colores} />
       <Relleno tipo={tipo} rx={rx} ry={ry} colores={colores} />
-
-      {tipo === 'salida' ? (
-        <>
-          <Ellipse {...trazo} radiusX={rx} radiusY={ry} fillEnabled={false} />
-          <Halo rx={rx * 0.55} ry={ry * 0.55} colores={colores} />
-          <Ellipse
-            {...trazo}
-            radiusX={rx * 0.55}
-            radiusY={ry * 0.55}
-            fillEnabled={false}
-          />
-        </>
-      ) : null}
 
       {tipo === 'mano' ? (
         <Ellipse {...trazo} radiusX={rx} radiusY={ry} fillEnabled={false} />

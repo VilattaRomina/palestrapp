@@ -58,7 +58,7 @@ export function BoulderAlumnoDetallePage() {
         <Badge variant="filled">{boulder.grado}</Badge>
       </div>
 
-      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} />
+      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
 
       <LeyendaMarcadores />
     </Page>

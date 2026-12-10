@@ -131,7 +131,7 @@ export function BoulderDetallePage() {
         ) : null}
       </div>
 
-      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} />
+      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
 
       <LeyendaMarcadores />
 

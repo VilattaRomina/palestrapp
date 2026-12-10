@@ -7,6 +7,7 @@ import { MarcadorShape } from './MarcadorShape';
 const TAMANO = 44;
 const RADIO_X = 10;
 const RADIO_Y = 7;
+const RADIO_SALIDA = 9;
 const CENTRO_Y = 22;
 const CENTRO_Y_FINAL = 34;
 
@@ -18,6 +19,8 @@ interface MarcadorPreviewProps {
 
 export function MarcadorPreview({ tipo, colores, className }: MarcadorPreviewProps) {
   const centroY = tipo === 'final' ? CENTRO_Y_FINAL : CENTRO_Y;
+  const radioX = tipo === 'salida' ? RADIO_SALIDA : RADIO_X;
+  const radioY = tipo === 'salida' ? RADIO_SALIDA : RADIO_Y;
 
   return (
     <div className={cn('shrink-0', className)} aria-hidden="true">
@@ -27,8 +30,8 @@ export function MarcadorPreview({ tipo, colores, className }: MarcadorPreviewPro
             tipo={tipo}
             x={TAMANO / 2}
             y={centroY}
-            rx={RADIO_X}
-            ry={RADIO_Y}
+            rx={radioX}
+            ry={radioY}
             colores={colores}
           />
         </Layer>
