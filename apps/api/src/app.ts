@@ -26,7 +26,7 @@ export function createApp({ env, verifyJwt, admin }: ApiDependencies) {
   app.onError(onError);
   app.notFound(notFoundHandler);
   app.use('*', ...apiCors(env.CORS_ORIGIN));
-  app.route('/auth', authRoutes(admin));
+  app.route('/auth', authRoutes(admin, env));
   app.use('*', authenticate({ verifyJwt, admin, env }));
   app.route('/alumnos', alumnosRoutes(admin, env));
   app.route('/pagos', pagosRoutes());

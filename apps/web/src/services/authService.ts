@@ -29,6 +29,10 @@ function mensajeDeError(message: string): string {
     return 'Demasiados intentos. Probá de nuevo en unos minutos';
   }
 
+  if (normalizado.includes('captcha')) {
+    return 'No pudimos verificar la seguridad. Recargá la página e intentá de nuevo';
+  }
+
   return 'No se pudo iniciar sesión';
 }
 
@@ -37,6 +41,10 @@ function mensajeDeRecuperacion(message: string): string {
 
   if (normalizado.includes('rate limit') || normalizado.includes('too many requests')) {
     return 'Demasiados envíos. Probá de nuevo en unos minutos';
+  }
+
+  if (normalizado.includes('captcha')) {
+    return 'No pudimos verificar la seguridad. Recargá la página e intentá de nuevo';
   }
 
   return 'No se pudo enviar el email de recuperación';
@@ -76,9 +84,12 @@ export function onAuthStateChange(callback: (session: Session | null) => void): 
   };
 }
 
-export async function signIn(input: LoginInput): Promise<Session> {
+export async function signIn(input: LoginInput, captchaToken?: string): Promise<Session> {
   const parsed = loginSchema.parse(input);
-  const { data, error } = await supabase.auth.signInWithPassword(parsed);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    ...parsed,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
+  });
 
   if (error) {
     throw new Error(mensajeDeError(error.message));
@@ -122,9 +133,10 @@ export async function crearProfe(input: CrearProfeInput): Promise<Usuario> {
   });
 }
 
-export async function resetPassword(email: string): Promise<void> {
+export async function resetPassword(email: string, captchaToken?: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${window.location.origin}/restablecer-contrasena`,
+    ...(captchaToken ? { captchaToken } : {}),
   });
 
   if (!error) {

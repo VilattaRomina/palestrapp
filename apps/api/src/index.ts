@@ -8,13 +8,17 @@ const apps = new WeakMap<Env, ReturnType<typeof createApp>>();
 
 function getApp(env: Env): ReturnType<typeof createApp> {
   const parsed = parseEnv(env);
+  const appEnv: Env = {
+    ...parsed,
+    ...(env.AUTH_RATE_LIMITER ? { AUTH_RATE_LIMITER: env.AUTH_RATE_LIMITER } : {}),
+  };
   let app = apps.get(env);
 
   if (!app) {
     app = createApp({
-      env: parsed,
-      verifyJwt: createJwtVerifier(parsed),
-      admin: createAdminClient(parsed),
+      env: appEnv,
+      verifyJwt: createJwtVerifier(appEnv),
+      admin: createAdminClient(appEnv),
     });
     apps.set(env, app);
   }

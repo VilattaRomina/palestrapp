@@ -28,7 +28,8 @@ export function useCrearProfe() {
 
 export function useRecuperarPassword() {
   return useMutation({
-    mutationFn: (email: string) => authService.resetPassword(email),
+    mutationFn: (input: { email: string; captchaToken?: string }) =>
+      authService.resetPassword(input.email, input.captchaToken),
     onSuccess: () => {
       toastExito('Si existe una cuenta con ese email, te enviamos un link');
     },

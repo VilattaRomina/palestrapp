@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
+import { env } from '@/lib/env';
 import { loginSchema, type LoginInput } from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { PantallaCargando, PantallaError } from '../components/EstadoSesion';
 import { useSetup } from '../hooks/useAuth';
 import { destinoPorRol } from '../lib/acceso';
@@ -20,6 +22,9 @@ export function LoginPage() {
   const location = useLocation();
   const setup = useSetup();
   const [errorLogin, setErrorLogin] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const requiereTurnstile = Boolean(env.VITE_TURNSTILE_SITE_KEY);
 
   const mensaje = (location.state as { mensaje?: string } | null)?.mensaje ?? null;
 
@@ -35,10 +40,16 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     setErrorLogin(null);
 
+    if (requiereTurnstile && !captchaToken) {
+      setErrorLogin('Completá la verificación de seguridad para continuar');
+      return;
+    }
+
     try {
-      await iniciarSesion(values);
+      await iniciarSesion(values, captchaToken ?? undefined);
       await navigate('/', { replace: true });
     } catch (loginError) {
+      setTurnstileReset((valor) => valor + 1);
       setErrorLogin(
         loginError instanceof Error ? loginError.message : 'No se pudo iniciar sesión',
       );
@@ -81,6 +92,8 @@ export function LoginPage() {
             <PasswordInput autoComplete="current-password" {...a11y} {...register('password')} />
           )}
         </Campo>
+
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileReset} />
 
         {mensaje ? (
           <p role="status" className="text-body text-muted-foreground">

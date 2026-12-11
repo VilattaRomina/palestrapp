@@ -12,6 +12,7 @@ import {
 } from './api/schemas';
 import type { muroFotoGaleriaSchema } from './api/schemas';
 import { actualizarMuroSchema, crearMuroSchema } from './muroSchemas';
+import { urlFirmadaObligatoria, urlsFirmadasMuro } from './signedUrls';
 import { supabase } from './supabase';
 import type {
   GuardarMuroInput,
@@ -26,10 +27,7 @@ const BUCKET = 'muros';
 type MuroResponse = z.infer<typeof muroResponseSchema>;
 type MuroFotoResponse = z.infer<typeof muroFotoSchema>;
 type MuroFotoGaleriaResponse = z.infer<typeof muroFotoGaleriaSchema>;
-
-export function urlPublicaMuro(path: string): string {
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-}
+type UrlsFirmadas = Map<string, string>;
 
 function esNoEncontrado(error: unknown): boolean {
   return error instanceof ApiRequestError && error.status === 404;
@@ -46,23 +44,26 @@ function toMuro(dto: MuroResponse): Muro {
   };
 }
 
-function toMuroFoto(dto: MuroFotoResponse): MuroFoto {
+function toMuroFoto(dto: MuroFotoResponse, urls: UrlsFirmadas): MuroFoto {
   return {
     id: dto.id,
     muroId: dto.muroId,
     path: dto.path,
     thumbPath: dto.thumbPath,
     orden: dto.orden,
-    url: urlPublicaMuro(dto.path),
-    thumbUrl: urlPublicaMuro(dto.thumbPath),
+    url: urlFirmadaObligatoria(urls, dto.path),
+    thumbUrl: urlFirmadaObligatoria(urls, dto.thumbPath),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,
   };
 }
 
-function toMuroFotoGaleria(dto: MuroFotoGaleriaResponse): MuroFotoGaleria {
+function toMuroFotoGaleria(
+  dto: MuroFotoGaleriaResponse,
+  urls: UrlsFirmadas,
+): MuroFotoGaleria {
   return {
-    ...toMuroFoto(dto),
+    ...toMuroFoto(dto, urls),
     muroNombre: dto.muroNombre,
   };
 }
@@ -75,10 +76,14 @@ export async function getMuros(): Promise<Muro[]> {
 
 export async function getMurosResumen(): Promise<MuroResumen[]> {
   const muros = await apiRequest('/muros/resumen', murosResumenSchema);
+  const thumbs = muros.flatMap((muro) => (muro.thumbPath ? [muro.thumbPath] : []));
+  const urls = await urlsFirmadasMuro(thumbs);
 
   return muros.map((muro) => ({
     ...toMuro(muro),
-    ...(muro.thumbPath === undefined ? {} : { thumbUrl: urlPublicaMuro(muro.thumbPath) }),
+    ...(muro.thumbPath === undefined
+      ? {}
+      : { thumbUrl: urlFirmadaObligatoria(urls, muro.thumbPath) }),
     totalBoulders: muro.totalBoulders,
   }));
 }
@@ -120,14 +125,20 @@ export function darDeBajaMuro(id: string): Promise<void> {
 
 export async function getFotos(muroId: string): Promise<MuroFoto[]> {
   const fotos = await apiRequest(`/muros/${muroId}/fotos`, muroFotosSchema);
+  const urls = await urlsFirmadasMuro(
+    fotos.flatMap((foto) => [foto.path, foto.thumbPath]),
+  );
 
-  return fotos.map(toMuroFoto);
+  return fotos.map((foto) => toMuroFoto(foto, urls));
 }
 
 export async function getFotosGaleria(): Promise<MuroFotoGaleria[]> {
   const fotos = await apiRequest('/muros/fotos', muroFotosGaleriaSchema);
+  const urls = await urlsFirmadasMuro(
+    fotos.flatMap((foto) => [foto.path, foto.thumbPath]),
+  );
 
-  return fotos.map(toMuroFotoGaleria);
+  return fotos.map((foto) => toMuroFotoGaleria(foto, urls));
 }
 
 export async function subirFoto(muroId: string, archivo: File): Promise<MuroFoto> {
@@ -155,12 +166,13 @@ export async function subirFoto(muroId: string, archivo: File): Promise<MuroFoto
   }
 
   try {
+    const urls = await urlsFirmadasMuro([path, thumbPath]);
     const foto = await apiRequest(`/muros/${muroId}/fotos`, muroFotoSchema, {
       method: 'POST',
       body: { path, thumbPath },
     });
 
-    return toMuroFoto(foto);
+    return toMuroFoto(foto, urls);
   } catch (error) {
     await supabase.storage.from(BUCKET).remove([path, thumbPath]);
     throw error;

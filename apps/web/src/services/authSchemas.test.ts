@@ -63,15 +63,15 @@ describe('crearProfeSchema', () => {
     expect(result.error?.issues[0]?.path).toEqual(['confirmacion']);
   });
 
-  it('rechaza una contraseña de menos de 12 caracteres', () => {
+  it('rechaza una contraseña de menos de 8 caracteres', () => {
     const resultado = crearProfeSchema.safeParse({
       ...valido,
-      password: 'corta123456',
-      confirmacion: 'corta123456',
+      password: 'corta12',
+      confirmacion: 'corta12',
     });
 
     expect(resultado.success).toBe(false);
-    expect(resultado.error?.issues[0]?.message).toBe('Mínimo 12 caracteres');
+    expect(resultado.error?.issues[0]?.message).toBe('Mínimo 8 caracteres');
   });
 
   it('rechaza un nombre vacío', () => {
@@ -103,17 +103,17 @@ describe('restablecerSchema', () => {
     expect(result.error?.issues[0]?.path).toEqual(['confirmacion']);
   });
 
-  it('rechaza una contraseña de 11 caracteres', () => {
+  it('rechaza una contraseña de 7 caracteres', () => {
     const resultado = restablecerSchema.safeParse({
-      password: 'nuevaclave1',
-      confirmacion: 'nuevaclave1',
+      password: 'nueva12',
+      confirmacion: 'nueva12',
     });
 
     expect(resultado.success).toBe(false);
-    expect(resultado.error?.issues[0]?.message).toBe('Mínimo 12 caracteres');
+    expect(resultado.error?.issues[0]?.message).toBe('Mínimo 8 caracteres');
   });
 
-  it('acepta exactamente 12 caracteres', () => {
-    expect(restablecerSchema.safeParse({ password: 'abcdef123456', confirmacion: 'abcdef123456' }).success).toBe(true);
+  it('acepta exactamente 8 caracteres', () => {
+    expect(restablecerSchema.safeParse({ password: 'abcdef12', confirmacion: 'abcdef12' }).success).toBe(true);
   });
 });

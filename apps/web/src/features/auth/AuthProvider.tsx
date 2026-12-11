@@ -98,8 +98,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const error =
     sessionError ?? (accesoQuery.error instanceof Error ? accesoQuery.error : null);
 
-  const iniciarSesion = useCallback(async (input: LoginInput) => {
-    const nuevaSesion = await authService.signIn(input);
+  const iniciarSesion = useCallback(async (input: LoginInput, captchaToken?: string) => {
+    const nuevaSesion = await authService.signIn(input, captchaToken);
     setSessionError(null);
     setSession(nuevaSesion);
   }, []);

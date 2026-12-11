@@ -7,6 +7,7 @@ export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'UNAUTHENTICATED'
   | 'FORBIDDEN'
+  | 'TOO_MANY_REQUESTS'
   | 'ORIGIN_NOT_ALLOWED'
   | 'NOT_FOUND'
   | 'INTERNAL_ERROR'

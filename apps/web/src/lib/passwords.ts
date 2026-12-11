@@ -1,4 +1,4 @@
-export const LONGITUD_MINIMA_PASSWORD = 12;
+export const LONGITUD_MINIMA_PASSWORD = 8;
 
 export type NivelFuerzaPassword = 'debil' | 'aceptable' | 'fuerte';
 
@@ -20,7 +20,7 @@ function contarClases(password: string): number {
 
 /**
  * Evalúa la fortaleza de una contraseña de forma pura.
- * Reglas: longitud >= 12 suma un punto, longitud >= 16 suma otro,
+ * Reglas: longitud >= 8 suma un punto, longitud >= 16 suma otro,
  * tres o más clases de caracteres suma un tercero.
  * 0–1 punto = débil, 2 = aceptable, 3 = fuerte.
  */

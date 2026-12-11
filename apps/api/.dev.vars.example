@@ -2,7 +2,9 @@ SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
 SUPABASE_ANON_KEY=YOUR_ANON_KEY
 # Orígenes permitidos: lista separada por comas. Cada entrada es una URL
-# exacta o un patrón de subdominio (cubre las previews de Cloudflare Pages).
-CORS_ORIGIN=https://YOUR_FRONTEND.pages.dev,https://*.YOUR_FRONTEND.pages.dev
-FRONTEND_URL=https://YOUR_FRONTEND.pages.dev
+# https exacta o un patrón de subdominio acotado al proyecto (por ejemplo,
+# https://*.palestrapp-7o3.pages.dev). No uses wildcards amplios como
+# https://*.pages.dev. En desarrollo local se permite http://localhost:5175.
+CORS_ORIGIN=https://palestrapp-7o3.pages.dev,https://*.palestrapp-7o3.pages.dev
+FRONTEND_URL=https://palestrapp-7o3.pages.dev
 INVITACION_ENVIA_EMAIL=false

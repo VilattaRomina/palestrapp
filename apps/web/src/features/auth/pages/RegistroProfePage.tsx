@@ -9,6 +9,7 @@ import { Campo } from '@/components/ui/campo';
 import { FuerzaPassword } from '@/components/ui/fuerza-password';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
+import { env } from '@/lib/env';
 import { crearProfeSchema, type CrearProfeInput } from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
 import { PantallaCargando } from '../components/EstadoSesion';
@@ -48,6 +49,14 @@ export function RegistroProfePage() {
     }
 
     reset(values);
+
+    if (env.VITE_TURNSTILE_SITE_KEY) {
+      await navigate('/login', {
+        replace: true,
+        state: { mensaje: 'Cuenta creada. Iniciá sesión con tu nueva contraseña.' },
+      });
+      return;
+    }
 
     try {
       await iniciarSesion({ email: values.email, password: values.password });

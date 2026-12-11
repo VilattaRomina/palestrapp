@@ -8,7 +8,7 @@ export interface SesionContextValue {
   estado: EstadoSesion;
   usuario: Usuario | null;
   error: Error | null;
-  iniciarSesion: (input: LoginInput) => Promise<void>;
+  iniciarSesion: (input: LoginInput, captchaToken?: string) => Promise<void>;
   cerrarSesion: () => Promise<void>;
   reintentar: () => void;
 }

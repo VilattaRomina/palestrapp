@@ -21,6 +21,12 @@ export function coincideOrigen(origin: string, permitido: string): boolean {
     return false;
   }
 
+  const etiquetas = dominio.split('.');
+
+  if (etiquetas.length < 3 || !etiquetas.every((etiqueta) => etiqueta.length > 0)) {
+    return false;
+  }
+
   try {
     const url = new URL(origin);
 

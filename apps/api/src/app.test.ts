@@ -18,17 +18,29 @@ const env: Env = {
   INVITACION_ENVIA_EMAIL: 'false',
 };
 
-function crearApp(rol: Rol) {
+function crearApp(
+  rol: Rol,
+  opciones: { alumnoActivo?: boolean; env?: Partial<Env> } = {},
+) {
   const verifyJwt: JwtVerifier = vi.fn(() => Promise.resolve({ sub: userId }));
-  const maybeSingle = vi.fn().mockResolvedValue({
+  const usuarioMaybeSingle = vi.fn().mockResolvedValue({
     data: { rol, email: `${rol}@example.com` },
     error: null,
   });
-  const eq = vi.fn(() => ({ maybeSingle }));
-  const from = vi.fn(() => ({ select: () => ({ eq }) }));
+  const alumnoMaybeSingle = vi.fn().mockResolvedValue({
+    data: { activo: opciones.alumnoActivo ?? true },
+    error: null,
+  });
+  const from = vi.fn((tabla: string) => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: tabla === 'alumno' ? alumnoMaybeSingle : usuarioMaybeSingle,
+      }),
+    }),
+  }));
   const admin = { from } as unknown as AdminClient;
 
-  return createApp({ env, verifyJwt, admin });
+  return createApp({ env: { ...env, ...opciones.env }, verifyJwt, admin });
 }
 
 function headers(token?: string) {
@@ -76,6 +88,39 @@ describe('rutas de la API', () => {
 
     expect(respuesta.status).toBe(401);
     expect(await respuesta.json()).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+  });
+
+  it('rechaza a un alumno inactivo aunque tenga JWT válido', async () => {
+    const respuesta = await crearApp('alumno', { alumnoActivo: false }).request(
+      '/boulders/disponibles',
+      { headers: headers('token') },
+    );
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({
+      error: { code: 'FORBIDDEN', message: 'El alumno no está activo' },
+    });
+  });
+
+  it('limita los intentos contra las rutas públicas de auth', async () => {
+    const limit = vi.fn<(opciones: { key: string }) => Promise<{ success: boolean }>>();
+    limit.mockResolvedValue({ success: false });
+    const respuesta = await crearApp('profe', {
+      env: { AUTH_RATE_LIMITER: { limit } },
+    }).request('/auth/profe', {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: 'Profe',
+        email: 'profe@example.com',
+        password: 'secreto-12345',
+      }),
+    });
+
+    expect(respuesta.status).toBe(429);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'TOO_MANY_REQUESTS' } });
+    expect(limit).toHaveBeenCalledTimes(1);
+    expect(limit.mock.calls[0]?.[0].key.startsWith('auth:')).toBe(true);
   });
 
   it('valida el query antes de consultar los pagos', async () => {

@@ -18,6 +18,11 @@ export interface Env {
   FRONTEND_URL: string;
   /** 'true' | 'false': envía la invitación por email vía Supabase (requiere SMTP propio). */
   INVITACION_ENVIA_EMAIL: 'true' | 'false';
+  /**
+   * Binding de rate limiting de Cloudflare. En tests y en `parseEnv` puede no
+   * estar; en producción `wrangler.toml` lo define.
+   */
+  AUTH_RATE_LIMITER?: RateLimit;
 }
 
 export interface AuthContext {

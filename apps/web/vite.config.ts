@@ -12,13 +12,40 @@ export default defineConfig(({ mode }) => {
 
   if (mode === 'production') {
     const apiUrl = env.VITE_API_URL;
+    const supabaseUrl = env.VITE_SUPABASE_URL;
+    const anonKey = env.VITE_SUPABASE_ANON_KEY;
 
-    if (!apiUrl) {
-      throw new Error('VITE_API_URL es obligatoria para el build de producción');
+    if (!apiUrl || !supabaseUrl || !anonKey) {
+      throw new Error(
+        'VITE_API_URL, VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY son obligatorias para el build de producción',
+      );
     }
 
-    if (/localhost|127\.0\.0\.1/.test(apiUrl)) {
-      throw new Error('VITE_API_URL no puede apuntar a localhost en el build de producción');
+    if (!apiUrl.startsWith('https://') || !supabaseUrl.startsWith('https://')) {
+      throw new Error('Las URLs de la API y Supabase deben usar https en producción');
+    }
+
+    if (/localhost|127\.0\.0\.1/.test(apiUrl) || /localhost|127\.0\.0\.1/.test(supabaseUrl)) {
+      throw new Error('El build de producción no puede apuntar a localhost');
+    }
+
+    const normalizarUrl = (valor: string) => {
+      try {
+        return new URL(valor).origin;
+      } catch {
+        return valor;
+      }
+    };
+
+    if (!process.env.VITE_SUPABASE_URL) {
+      const envDesarrollo = loadEnv('development', rootDir, '');
+      const supabaseDev = envDesarrollo.VITE_SUPABASE_URL;
+
+      if (supabaseDev && normalizarUrl(supabaseDev) === normalizarUrl(supabaseUrl)) {
+        throw new Error(
+          'VITE_SUPABASE_URL apunta al mismo proyecto que desarrollo. Configurá el proyecto de producción en .env.production o en el entorno de CI',
+        );
+      }
     }
   }
 

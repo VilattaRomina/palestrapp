@@ -78,7 +78,7 @@ export function RestablecerContrasenaPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-subtitle">Nueva contraseña</h1>
           <p className="text-caption text-muted-foreground">
-            Elegí una contraseña de al menos 12 caracteres.
+            Elegí una contraseña de al menos 8 caracteres.
           </p>
         </div>
 

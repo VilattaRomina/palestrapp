@@ -8,7 +8,7 @@ import {
   bouldersSchema,
 } from './api/schemas';
 import { guardarBoulderSchema, visibilidadBoulderSchema } from './muroSchemas';
-import { urlPublicaMuro } from './murosService';
+import { urlFirmadaObligatoria, urlsFirmadasMuro } from './signedUrls';
 import type {
   Boulder,
   BoulderConMarcadores,
@@ -17,7 +17,7 @@ import type {
 } from './types';
 
 type BoulderResponse = z.infer<typeof boulderSchema>;
-type BoulderListadoResponse = z.infer<typeof bouldersListadoSchema>[number];
+type BoulderListadoResponse = z.infer<typeof boulderListadoSchema>;
 
 function toBoulder(dto: BoulderResponse): Boulder {
   return {
@@ -33,15 +33,18 @@ function toBoulder(dto: BoulderResponse): Boulder {
   };
 }
 
-function toBoulderListado(dto: BoulderListadoResponse): BoulderListado {
+function toBoulderListado(
+  dto: BoulderListadoResponse,
+  urls: Map<string, string>,
+): BoulderListado {
   return {
     ...toBoulder(dto),
     marcadores: dto.marcadores,
     muroId: dto.muroId,
     muroNombre: dto.muroNombre,
     fotoOrden: dto.fotoOrden,
-    url: urlPublicaMuro(dto.path),
-    thumbUrl: urlPublicaMuro(dto.thumbPath),
+    url: urlFirmadaObligatoria(urls, dto.path),
+    thumbUrl: urlFirmadaObligatoria(urls, dto.thumbPath),
   };
 }
 
@@ -66,14 +69,18 @@ export async function getBouldersDisponibles(): Promise<Boulder[]> {
 
 export async function getBouldersListado(): Promise<BoulderListado[]> {
   const boulders = await apiRequest('/boulders/listado', bouldersListadoSchema);
+  const urls = await urlsFirmadasMuro(
+    boulders.flatMap((boulder) => [boulder.path, boulder.thumbPath]),
+  );
 
-  return boulders.map(toBoulderListado);
+  return boulders.map((boulder) => toBoulderListado(boulder, urls));
 }
 
 export async function getBoulder(id: string): Promise<BoulderListado> {
   const boulder = await apiRequest(`/boulders/${id}`, boulderListadoSchema);
+  const urls = await urlsFirmadasMuro([boulder.path, boulder.thumbPath]);
 
-  return toBoulderListado(boulder);
+  return toBoulderListado(boulder, urls);
 }
 
 export async function guardarBoulder(input: GuardarBoulderInput): Promise<Boulder> {

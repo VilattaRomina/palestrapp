@@ -13,3 +13,6 @@ coverage
 .DS_Store
 .wrangler/
 pnpm-debug.log*
+
+# Supabase CLI local state
+supabase/.temp/

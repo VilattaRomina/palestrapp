@@ -35,6 +35,22 @@ export function authenticate({ verifyJwt, admin, env }: Dependencies): Middlewar
       throw new ApiError(403, 'FORBIDDEN', 'El usuario no tiene un rol válido');
     }
 
+    if (data.rol === 'alumno') {
+      const { data: alumno, error: alumnoError } = await admin
+        .from('alumno')
+        .select('activo')
+        .eq('usuario_id', claims.sub)
+        .maybeSingle();
+
+      if (alumnoError) {
+        throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo verificar el acceso del alumno');
+      }
+
+      if (!alumno?.activo) {
+        throw new ApiError(403, 'FORBIDDEN', 'El alumno no está activo');
+      }
+    }
+
     const auth: AuthContext = {
       userId: claims.sub,
       email: data.email,

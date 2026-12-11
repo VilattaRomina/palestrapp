@@ -25,16 +25,22 @@ describe('parseEnv', () => {
     expect(env.CORS_ORIGIN).toEqual(['https://app.example.com', 'https://preview.example.com']);
   });
 
-  it('acepta un patrón de subdominio', () => {
-    const env = parseEnv({ ...base, CORS_ORIGIN: 'https://*.example.pages.dev' });
+  it('acepta un patrón de subdominio acotado al proyecto', () => {
+    const env = parseEnv({ ...base, CORS_ORIGIN: 'https://*.palestrapp.pages.dev' });
 
-    expect(env.CORS_ORIGIN).toEqual(['https://*.example.pages.dev']);
+    expect(env.CORS_ORIGIN).toEqual(['https://*.palestrapp.pages.dev']);
   });
 
-  it('acepta orígenes http (desarrollo local)', () => {
+  it('acepta orígenes http solo para localhost', () => {
     const env = parseEnv({ ...base, CORS_ORIGIN: 'http://localhost:5175' });
 
     expect(env.CORS_ORIGIN).toEqual(['http://localhost:5175']);
+    expect(() => parseEnv({ ...base, CORS_ORIGIN: 'http://app.example.com' })).toThrow();
+  });
+
+  it('rechaza wildcards amplios sobre dominios públicos compartidos', () => {
+    expect(() => parseEnv({ ...base, CORS_ORIGIN: 'https://*.pages.dev' })).toThrow();
+    expect(() => parseEnv({ ...base, CORS_ORIGIN: 'http://*.palestrapp.pages.dev' })).toThrow();
   });
 
   it('rechaza CORS_ORIGIN vacío', () => {

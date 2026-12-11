@@ -6,17 +6,22 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
+import { env } from '@/lib/env';
 import {
   olvideContrasenaSchema,
   type OlvideContrasenaInput,
 } from '@/services/authSchemas';
 import { AuthShell } from '../components/AuthShell';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { useRecuperarPassword } from '../hooks/useAuth';
 
 export function OlvideContrasenaPage() {
   const recuperar = useRecuperarPassword();
   const [enviado, setEnviado] = useState(false);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const requiereTurnstile = Boolean(env.VITE_TURNSTILE_SITE_KEY);
 
   const {
     register,
@@ -30,10 +35,19 @@ export function OlvideContrasenaPage() {
   const onSubmit = handleSubmit(async (values) => {
     setErrorAccion(null);
 
+    if (requiereTurnstile && !captchaToken) {
+      setErrorAccion('Completá la verificación de seguridad para continuar');
+      return;
+    }
+
     try {
-      await recuperar.mutateAsync(values.email);
+      await recuperar.mutateAsync({
+        email: values.email,
+        ...(captchaToken ? { captchaToken } : {}),
+      });
       setEnviado(true);
     } catch (envioError) {
+      setTurnstileReset((valor) => valor + 1);
       setErrorAccion(
         envioError instanceof Error ? envioError.message : 'No se pudo enviar el email',
       );
@@ -72,6 +86,8 @@ export function OlvideContrasenaPage() {
             <Input type="email" autoComplete="email" placeholder="tu@email.com" {...a11y} {...register('email')} />
           )}
         </Campo>
+
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileReset} />
 
         {errorAccion ? (
           <div

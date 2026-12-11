@@ -82,7 +82,7 @@ export function CrearContrasenaPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-subtitle">Crear contraseña</h1>
           <p className="text-caption text-muted-foreground">
-            Definí tu contraseña para empezar a usar la app. Mínimo 12 caracteres.
+            Definí tu contraseña para empezar a usar la app. Mínimo 8 caracteres.
           </p>
         </div>
 
