@@ -27,7 +27,7 @@ Una funcionalidad por vez, en el orden del plan por fases del spec. Antes de imp
 
 ## Comandos
 
-Requiere Node >= 22.12 y pnpm 11.
+Requiere Node >= 22.13 y pnpm 11.
 
 - `pnpm install`: instala el workspace.
 - `pnpm dev`: levanta `apps/web`.
