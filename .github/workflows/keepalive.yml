@@ -1,0 +1,27 @@
+name: Keepalive Supabase
+
+on:
+  schedule:
+    - cron: '0 4 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping a Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Keepalive omitido: faltan SUPABASE_URL o SUPABASE_ANON_KEY."
+            exit 0
+          fi
+
+          curl --fail --silent --show-error --max-time 20 \
+            "$SUPABASE_URL/rest/v1/usuario?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY"
