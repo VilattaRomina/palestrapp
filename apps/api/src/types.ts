@@ -110,6 +110,9 @@ export interface EjercicioDto {
   nombre: string;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
+  esBase: boolean;
+  activo: boolean;
+  rutinasCount: number;
   createdAt: string;
   updatedAt: string;
 }

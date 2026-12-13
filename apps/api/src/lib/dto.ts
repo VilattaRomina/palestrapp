@@ -101,12 +101,18 @@ export function toPagoDto(row: PagoRow): PagoDto {
   };
 }
 
-export function toEjercicioDto(row: EjercicioRow): EjercicioDto {
+export function toEjercicioDto(
+  row: EjercicioRow,
+  rutinasCount = 0,
+): EjercicioDto {
   return {
     id: row.id,
     nombre: row.nombre,
     categoria: row.categoria,
     medida: row.medida,
+    esBase: row.es_base,
+    activo: row.activo,
+    rutinasCount,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

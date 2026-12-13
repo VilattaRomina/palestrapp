@@ -160,6 +160,46 @@ describe('rutas de la API', () => {
     expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
   });
 
+  it('impide que un alumno cree ejercicios', async () => {
+    const respuesta = await crearApp('alumno').request('/ejercicios', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Prueba', categoria: 'fuerza', medida: 'repeticiones' }),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('impide que un alumno edite o elimine ejercicios', async () => {
+    const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const edit = await crearApp('alumno').request(`/ejercicios/${id}`, {
+      method: 'PATCH',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: 'Prueba', categoria: 'fuerza', medida: 'repeticiones' }),
+    });
+    const del = await crearApp('alumno').request(`/ejercicios/${id}`, {
+      method: 'DELETE',
+      headers: headers('token'),
+    });
+
+    expect(edit.status).toBe(403);
+    expect(await edit.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(del.status).toBe(403);
+    expect(await del.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al crear un ejercicio', async () => {
+    const respuesta = await crearApp('profe').request('/ejercicios', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre: '', categoria: 'otra', medida: 'ninguna' }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
   it('valida el cuerpo al guardar una rutina', async () => {
     const respuesta = await crearApp('profe').request('/rutinas', {
       method: 'POST',

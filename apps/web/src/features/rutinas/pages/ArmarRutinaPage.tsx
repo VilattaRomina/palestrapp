@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Button } from '@/components/ui/button';
@@ -146,6 +147,7 @@ export function ArmarRutinaPage() {
   } · ${totalEjercicios} ${totalEjercicios === 1 ? 'ejercicio' : 'ejercicios'}`;
   const ejerciciosDisponibles = (ejerciciosQuery.data ?? []).filter(
     (ejercicio) =>
+      ejercicio.activo &&
       !grupos.some((grupo) =>
         grupo.ejercicios.some((item) => item.ejercicioId === ejercicio.id),
       ),
@@ -289,8 +291,17 @@ export function ArmarRutinaPage() {
     setExpandidoId(item.id);
   }
 
-  function agregarLibre(grupoId: string, nombreLibre: string) {
-    const item = crearBorradorLibre(nombreLibre);
+  function agregarLibre(
+    grupoId: string,
+    nombreLibre: string,
+    categoria: CategoriaEjercicio,
+    medida: MedidaEjercicio,
+    guardarEnBiblioteca: boolean,
+  ) {
+    const item = {
+      ...crearBorradorLibre(nombreLibre, categoria, medida),
+      guardarEnBiblioteca,
+    };
 
     actualizarGrupo(grupoId, (grupo) => ({
       ...grupo,
@@ -634,7 +645,15 @@ export function ArmarRutinaPage() {
                 onDuplicar={() => copiarGrupo(grupo.id)}
                 onEliminar={() => borrarGrupo(grupo.id)}
                 onAgregarEjercicio={(ejercicio) => agregarEjercicio(grupo.id, ejercicio)}
-                onAgregarLibre={(nombreLibre) => agregarLibre(grupo.id, nombreLibre)}
+                onAgregarLibre={(nombreLibre, categoria, medida, guardarEnBiblioteca) =>
+                  agregarLibre(
+                    grupo.id,
+                    nombreLibre,
+                    categoria,
+                    medida,
+                    guardarEnBiblioteca,
+                  )
+                }
               >
                 {grupo.ejercicios.map((item, itemIndex) => (
                   <RutinaEjercicioCard
@@ -675,6 +694,24 @@ export function ArmarRutinaPage() {
                       marcarDescansoInvalido(item.id, invalido)
                     }
                     onCambiarNotas={(value) => cambiarNotas(grupo.id, item.id, value)}
+                    onCambiarGuardarEnBiblioteca={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        guardarEnBiblioteca: value,
+                      }))
+                    }
+                    onCambiarCategoria={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        categoria: value,
+                      }))
+                    }
+                    onCambiarMedida={(value) =>
+                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
+                        ...actual,
+                        medida: value,
+                      }))
+                    }
                   />
                 ))}
               </RutinaGrupoCard>

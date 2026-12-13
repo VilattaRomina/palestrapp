@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toastError, toastExito } from '@/lib/toast';
 import * as rutinasService from '@/services/rutinasService';
+import { ejerciciosQueryKey } from './useEjercicios';
 import type { GuardarRutinaInput } from '@/services/types';
 
 export const rutinasQueryKey = ['rutinas'] as const;
@@ -37,6 +38,7 @@ export function useGuardarRutina() {
     onSuccess: (rutina) => {
       void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
       void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(rutina.id) });
+      void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
     },
   });
 }
@@ -56,6 +58,7 @@ export function useDuplicarRutina() {
     }) => rutinasService.duplicarRutina(id, { alumnoId, reemplazarActiva: reemplazarActiva ?? false }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
     },
   });
 }
@@ -69,6 +72,7 @@ export function useEliminarRutina() {
       toastExito('Rutina eliminada');
       void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
       void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(id) });
+      void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
     },
     onError: (error) => {
       toastError(error, 'No se pudo eliminar la rutina');

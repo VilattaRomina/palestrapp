@@ -29,6 +29,7 @@ import { AlumnosListPage } from '@/features/alumnos/pages/AlumnosListPage';
 import { AltaAlumnoPage } from '@/features/alumnos/pages/AltaAlumnoPage';
 import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
 import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
+import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
 import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
 
 const EditorBoulderPage = lazy(async () => {
@@ -188,6 +189,10 @@ const router = createBrowserRouter([
       </RequireRol>
     ),
     children: [
+      {
+        path: 'rutinas/biblioteca',
+        element: <BibliotecaEjerciciosPage />,
+      },
       {
         path: 'rutinas/nueva',
         element: <ArmarRutinaPage />,

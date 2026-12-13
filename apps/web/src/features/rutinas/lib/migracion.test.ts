@@ -19,6 +19,10 @@ const migracionReemplazo = path.resolve(
   process.cwd(),
   '../../supabase/migrations/202612090004_rutina_reemplazo_activa.sql',
 );
+const migracionBiblioteca = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612130001_ejercicio_biblioteca.sql',
+);
 
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
@@ -182,6 +186,10 @@ const preEstado = `
 
   insert into storage.buckets (id, name) values ('ejercicios', 'Ejercicios');
   insert into storage.objects (bucket_id, name) values ('ejercicios', 'referencia.mp4');
+
+  grant usage on schema public to authenticated, anon, service_role;
+  grant select, insert, update, delete on all tables in schema public to authenticated;
+  grant execute on all functions in schema public to authenticated;
 `;
 
 describe('migraciones de rutinas y catálogo', () => {
@@ -194,6 +202,7 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(await readFile(migracionCatalogo, 'utf8'));
     await db.exec(await readFile(migracionApellido, 'utf8'));
     await db.exec(await readFile(migracionReemplazo, 'utf8'));
+    await db.exec(await readFile(migracionBiblioteca, 'utf8'));
     await db.exec(`
       create or replace function auth.uid()
       returns uuid
@@ -279,16 +288,23 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(sobrante.rows[0]?.total).toBe(0);
   });
 
-  it('elimina las columnas de biblioteca editable', async () => {
+  it('agrega las columnas de biblioteca y conserva el catálogo base', async () => {
     const columnas = await db.query<{ column_name: string }>(
       `select column_name
        from information_schema.columns
        where table_schema = 'public'
          and table_name = 'ejercicio'
-         and column_name in ('activo', 'es_base', 'imagen_url')`,
+         and column_name in ('activo', 'es_base', 'imagen_url')
+       order by column_name`,
+    );
+    const base = await db.query<{ total: number }>(
+      `select count(*)::int as total
+       from public.ejercicio
+       where es_base and activo`,
     );
 
-    expect(columnas.rows).toEqual([]);
+    expect(columnas.rows.map((fila) => fila.column_name)).toEqual(['activo', 'es_base']);
+    expect(base.rows[0]?.total).toBe(60);
   });
 
   it('acepta las categorías nuevas y rechaza las inválidas', async () => {
@@ -321,7 +337,7 @@ describe('migraciones de rutinas y catálogo', () => {
     );
 
     expect(grupoRls.rows[0]?.relrowsecurity).toBe(true);
-    expect(policies.rows[0]?.total).toBe(1);
+    expect(policies.rows[0]?.total).toBe(4);
   });
 
   it('recrea las RPC con grupos y conserva duplicar_rutina', async () => {
@@ -441,6 +457,59 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(origen.rows[0]?.activa).toBe(true);
   });
 
+  it('crea y vincula un ejercicio propio al guardar un libre en la biblioteca', async () => {
+    const nuevoUsuarioId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const nuevoAlumnoId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+    await db.query(`insert into public.usuario (id, rol, nombre) values ($1, 'alumno', 'Nuevo')`, [
+      nuevoUsuarioId,
+    ]);
+    await db.query(`insert into public.alumno (id, usuario_id) values ($1, $2)`, [
+      nuevoAlumnoId,
+      nuevoUsuarioId,
+    ]);
+
+    const grupos = JSON.stringify([
+      {
+        titulo: 'Libre',
+        ejercicios: [
+          {
+            nombreLibre: 'Escalada con mochila',
+            guardarEnBiblioteca: true,
+            categoria: 'escalada',
+            medida: 'tiempo',
+            series: 2,
+            duracionSegundos: 60,
+          },
+        ],
+      },
+    ]);
+    const guardada = await db.query<{ id: string }>(
+      `select id
+       from public.guardar_rutina(null, $1, 'Libre', $2::jsonb, false)`,
+      [nuevoAlumnoId, grupos],
+    );
+    const item = await db.query<{
+      nombre_libre: string | null;
+      nombre: string;
+      es_base: boolean;
+      activo: boolean;
+    }>(
+      `select re.nombre_libre, e.nombre, e.es_base, e.activo
+       from public.rutina_ejercicio re
+       join public.ejercicio e on e.id = re.ejercicio_id
+       where re.rutina_id = $1`,
+      [guardada.rows[0]?.id],
+    );
+
+    expect(item.rows[0]).toMatchObject({
+      nombre_libre: null,
+      nombre: 'Escalada con mochila',
+      es_base: false,
+      activo: true,
+    });
+  });
+
   it('quita las policies de media de ejercicios', async () => {
     const policies = await db.query<{ total: number }>(
       `select count(*)::int as total
@@ -451,5 +520,96 @@ describe('migraciones de rutinas y catálogo', () => {
     );
 
     expect(policies.rows[0]?.total).toBe(0);
+  });
+
+  it('habilita RLS en ejercicio con lectura compartida y escritura solo del profe', async () => {
+    const rls = await db.query<{ relrowsecurity: boolean }>(
+      `select c.relrowsecurity
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relname = 'ejercicio'`,
+    );
+    const policies = await db.query<{
+      policyname: string;
+      cmd: string;
+      roles: string[];
+      qual: string | null;
+      with_check: string | null;
+    }>(
+      `select policyname, cmd, roles, qual, with_check
+       from pg_policies
+       where schemaname = 'public' and tablename = 'ejercicio'
+       order by policyname`,
+    );
+
+    expect(rls.rows[0]?.relrowsecurity).toBe(true);
+    expect(policies.rows.map((fila) => fila.policyname)).toEqual([
+      'ejercicio_delete_profe',
+      'ejercicio_insert_profe',
+      'ejercicio_select_catalogo',
+      'ejercicio_update_profe',
+    ]);
+
+    const select = policies.rows.find((fila) => fila.cmd === 'SELECT');
+    const insert = policies.rows.find((fila) => fila.cmd === 'INSERT');
+    const update = policies.rows.find((fila) => fila.cmd === 'UPDATE');
+    const del = policies.rows.find((fila) => fila.cmd === 'DELETE');
+
+    expect(select?.qual).toContain('current_rol()');
+    expect(insert?.with_check).toContain('es_base = false');
+    expect(update?.with_check).toContain('es_base = false');
+    expect(del?.qual).toContain('es_base = false');
+  });
+
+  it('protege los ejercicios base con el trigger y deja editar los propios', async () => {
+    await db.query(`alter table public.ejercicio disable row level security`);
+    await db.query(`set role authenticated`);
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [usuarioId]);
+
+    try {
+      await expect(
+        db.query(`update public.ejercicio set nombre = 'Dominadas X' where id = $1`, [
+          dominadasId,
+        ]),
+      ).rejects.toThrow('EJERCICIO_BASE_FIJO');
+
+      await expect(
+        db.query(`delete from public.ejercicio where id = $1`, [dominadasId]),
+      ).rejects.toThrow('EJERCICIO_BASE_FIJO');
+
+      await expect(
+        db.query(`update public.ejercicio set es_base = false where id = $1`, [dominadasId]),
+      ).rejects.toThrow('EJERCICIO_BASE_FIJO');
+
+      const creado = await db.query<{ id: string }>(
+        `insert into public.ejercicio (nombre, categoria, medida, es_base, activo)
+         values ('Propio del trigger', 'fuerza', 'repeticiones', false, true)
+         returning id`,
+      );
+      const propioId = creado.rows[0]?.id;
+
+      await expect(
+        db.query(`update public.ejercicio set nombre = 'Propio renombrado' where id = $1`, [
+          propioId,
+        ]),
+      ).resolves.toBeDefined();
+
+      await expect(
+        db.query(`delete from public.ejercicio where id = $1`, [propioId]),
+      ).resolves.toBeDefined();
+    } finally {
+      await db.query(`reset role`);
+      await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+      await db.query(`alter table public.ejercicio enable row level security`);
+    }
+  });
+
+  it('permite duplicar nombres porque se quitó el índice único', async () => {
+    await expect(
+      db.query(
+        `insert into public.ejercicio (nombre, categoria, medida, es_base)
+         values ('Dominadas', 'fuerza', 'repeticiones', false)`,
+      ),
+    ).resolves.toBeDefined();
   });
 });

@@ -1,3 +1,9 @@
+import {
+  CATEGORIAS_EJERCICIO,
+  MEDIDAS_EJERCICIO,
+  type CategoriaEjercicio,
+  type MedidaEjercicio,
+} from '@pale/shared';
 import { ArrowDown, ArrowUp, Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
@@ -5,10 +11,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { Ejercicio } from '@/services/types';
 import type { BorradorGrupo } from '../lib/borrador';
-import { agruparPorCategoria, coincideBusqueda } from '../lib/categorias';
+import {
+  agruparPorCategoria,
+  coincideBusqueda,
+  etiquetaCategoria,
+  etiquetaMedida,
+} from '../lib/categorias';
 
 interface RutinaGrupoCardProps {
   grupo: BorradorGrupo;
@@ -23,7 +35,12 @@ interface RutinaGrupoCardProps {
   onDuplicar: () => void;
   onEliminar: () => void;
   onAgregarEjercicio: (ejercicio: Ejercicio) => void;
-  onAgregarLibre: (nombre: string) => void;
+  onAgregarLibre: (
+    nombre: string,
+    categoria: CategoriaEjercicio,
+    medida: MedidaEjercicio,
+    guardarEnBiblioteca: boolean,
+  ) => void;
   children: ReactNode;
 }
 
@@ -47,6 +64,10 @@ export function RutinaGrupoCard({
   const [seleccionado, setSeleccionado] = useState('');
   const [mostrarLibre, setMostrarLibre] = useState(false);
   const [nombreLibre, setNombreLibre] = useState('');
+  const [categoriaLibre, setCategoriaLibre] =
+    useState<CategoriaEjercicio>('escalada');
+  const [medidaLibre, setMedidaLibre] = useState<MedidaEjercicio>('repeticiones');
+  const [guardarLibre, setGuardarLibre] = useState(true);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
 
   const idBase = `grupo-${grupo.id}`;
@@ -74,7 +95,7 @@ export function RutinaGrupoCard({
       return;
     }
 
-    onAgregarLibre(nombre);
+    onAgregarLibre(nombre, categoriaLibre, medidaLibre, guardarLibre);
     setNombreLibre('');
     setMostrarLibre(false);
   }
@@ -228,15 +249,70 @@ export function RutinaGrupoCard({
         </div>
 
         {mostrarLibre ? (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${idBase}-libre`}>Nombre del ejercicio libre</Label>
-            <Input
-              id={`${idBase}-libre`}
-              value={nombreLibre}
-              maxLength={80}
-              placeholder="Ej. Escalada con mochila"
-              onChange={(event) => setNombreLibre(event.currentTarget.value)}
-            />
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${idBase}-libre`}>Nombre del ejercicio libre</Label>
+              <Input
+                id={`${idBase}-libre`}
+                value={nombreLibre}
+                maxLength={80}
+                placeholder="Ej. Escalada con mochila"
+                onChange={(event) => setNombreLibre(event.currentTarget.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={`${idBase}-libre-categoria`}>Categoría</Label>
+                <Select
+                  id={`${idBase}-libre-categoria`}
+                  value={categoriaLibre}
+                  onChange={(event) =>
+                    setCategoriaLibre(event.currentTarget.value as CategoriaEjercicio)
+                  }
+                >
+                  {CATEGORIAS_EJERCICIO.map((categoria) => (
+                    <option key={categoria} value={categoria}>
+                      {etiquetaCategoria(categoria)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={`${idBase}-libre-medida`}>Medida</Label>
+                <Select
+                  id={`${idBase}-libre-medida`}
+                  value={medidaLibre}
+                  onChange={(event) =>
+                    setMedidaLibre(event.currentTarget.value as MedidaEjercicio)
+                  }
+                >
+                  {MEDIDAS_EJERCICIO.map((medida) => (
+                    <option key={medida} value={medida}>
+                      {etiquetaMedida(medida)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Switch
+                id={`${idBase}-libre-guardar`}
+                checked={guardarLibre}
+                onCheckedChange={setGuardarLibre}
+              />
+              <div className="flex flex-col">
+                <Label htmlFor={`${idBase}-libre-guardar`}>
+                  Guardar en mi biblioteca
+                </Label>
+                <p className="text-caption text-muted-foreground">
+                  Se agrega a tus ejercicios al guardar la rutina.
+                </p>
+              </div>
+            </div>
+
             <div className="flex gap-2">
               <Button
                 type="button"

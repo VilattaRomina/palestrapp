@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
@@ -37,11 +37,18 @@ export function RutinasListPage() {
         title="Rutinas"
         subtitle={`${rutinas.length} en total`}
         actions={
-          <Button asChild size="icon" aria-label="Nueva rutina">
-            <Link to="/rutinas/nueva">
-              <Plus className="size-5" aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline" size="icon" aria-label="Biblioteca de ejercicios">
+              <Link to="/rutinas/biblioteca">
+                <BookOpen className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild size="icon" aria-label="Nueva rutina">
+              <Link to="/rutinas/nueva">
+                <Plus className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         }
       />
 

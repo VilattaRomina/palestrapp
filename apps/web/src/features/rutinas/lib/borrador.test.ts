@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RutinaDetalle, RutinaEjercicio } from '@/services/types';
 import {
   aInputGrupo,
+  crearBorradorLibre,
   desdeRutinaEjercicio,
   desdeRutinaDetalle,
   firmaRutina,
@@ -26,6 +27,16 @@ const grupo: BorradorGrupo = {
 };
 
 describe('borrador de rutina', () => {
+  it('crea un libre con guardado en biblioteca activado por defecto', () => {
+    expect(crearBorradorLibre('Escalada con mochila')).toMatchObject({
+      ejercicioId: null,
+      nombreLibre: 'Escalada con mochila',
+      guardarEnBiblioteca: true,
+      categoria: 'escalada',
+      medida: 'repeticiones',
+    });
+  });
+
   it('convierte un grupo de repeticiones al input', () => {
     expect(
       aInputGrupo({
@@ -94,6 +105,39 @@ describe('borrador de rutina', () => {
           nombreLibre: 'Escalada con mochila',
           series: 3,
           repeticiones: 6,
+        },
+      ],
+    });
+  });
+
+  it('incluye categoría y medida cuando el libre se guarda en la biblioteca', () => {
+    expect(
+      aInputGrupo({
+        ...grupo,
+        ejercicios: [
+          {
+            ...base,
+            ejercicioId: null,
+            nombreLibre: 'Escalada con mochila',
+            ejercicioNombre: 'Escalada con mochila',
+            guardarEnBiblioteca: true,
+            categoria: 'escalada',
+            medida: 'tiempo',
+            metrica: 'duracion',
+            duracionSegundos: 60,
+          },
+        ],
+      }),
+    ).toEqual({
+      titulo: 'Fuerza',
+      ejercicios: [
+        {
+          nombreLibre: 'Escalada con mochila',
+          guardarEnBiblioteca: true,
+          categoria: 'escalada',
+          medida: 'tiempo',
+          series: 3,
+          duracionSegundos: 60,
         },
       ],
     });

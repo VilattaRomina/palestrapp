@@ -54,6 +54,8 @@ const ejercicio: EjercicioRow = {
   nombre: 'Dominadas',
   categoria: 'fuerza',
   medida: 'repeticiones',
+  es_base: true,
+  activo: true,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -227,6 +229,9 @@ describe('guardarRutina', () => {
             {
               ejercicioId,
               nombreLibre: null,
+              guardarEnBiblioteca: false,
+              categoria: null,
+              medida: null,
               series: 3,
               repeticiones: 8,
               duracionSegundos: null,
@@ -271,10 +276,53 @@ describe('guardarRutina', () => {
               expect.objectContaining({
                 ejercicioId: null,
                 nombreLibre: 'Escalada con mochila',
+                guardarEnBiblioteca: false,
                 duracionSegundos: 60,
               }),
             ],
           },
+        ],
+      }),
+    );
+  });
+
+  it('envía categoría y medida cuando el libre se guarda en la biblioteca', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    await guardarRutina(client, {
+      alumnoId,
+      nombre: 'Libre',
+      grupos: [
+        {
+          titulo: 'Extra',
+          ejercicios: [
+            {
+              nombreLibre: 'Escalada con mochila',
+              guardarEnBiblioteca: true,
+              categoria: 'escalada',
+              medida: 'tiempo',
+              series: 2,
+              duracionSegundos: 60,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(rpc).toHaveBeenCalledWith(
+      'guardar_rutina',
+      expect.objectContaining({
+        p_grupos: [
+          expect.objectContaining({
+            ejercicios: [
+              expect.objectContaining({
+                nombreLibre: 'Escalada con mochila',
+                guardarEnBiblioteca: true,
+                categoria: 'escalada',
+                medida: 'tiempo',
+              }),
+            ],
+          }),
         ],
       }),
     );

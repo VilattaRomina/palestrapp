@@ -72,6 +72,9 @@ export const ejercicioSchema = z.object({
   nombre: z.string(),
   categoria: z.enum(CATEGORIAS_EJERCICIO),
   medida: z.enum(MEDIDAS_EJERCICIO),
+  esBase: z.boolean(),
+  activo: z.boolean(),
+  rutinasCount: z.number().int(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });

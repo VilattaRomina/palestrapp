@@ -125,9 +125,20 @@ export interface Ejercicio {
   nombre: string;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
+  esBase: boolean;
+  activo: boolean;
+  rutinasCount: number;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
+
+export interface CrearEjercicioInput {
+  nombre: string;
+  categoria: CategoriaEjercicio;
+  medida: MedidaEjercicio;
+}
+
+export type ActualizarEjercicioInput = CrearEjercicioInput;
 
 export interface RutinaGrupo {
   id: string;
@@ -159,6 +170,9 @@ export interface RutinaEjercicio {
 export interface RutinaEjercicioInput {
   ejercicioId?: string | undefined;
   nombreLibre?: string | undefined;
+  guardarEnBiblioteca?: boolean | undefined;
+  categoria?: CategoriaEjercicio | undefined;
+  medida?: MedidaEjercicio | undefined;
   series: number;
   repeticiones?: number | undefined;
   duracionSegundos?: number | undefined;

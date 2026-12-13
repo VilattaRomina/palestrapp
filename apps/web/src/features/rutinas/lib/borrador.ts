@@ -1,4 +1,8 @@
 import type {
+  CategoriaEjercicio,
+  MedidaEjercicio,
+} from '@pale/shared';
+import type {
   Ejercicio,
   RutinaDetalle,
   RutinaEjercicio,
@@ -13,6 +17,9 @@ export interface BorradorEjercicio {
   ejercicioId: string | null;
   nombreLibre?: string;
   ejercicioNombre: string;
+  guardarEnBiblioteca?: boolean;
+  categoria?: CategoriaEjercicio;
+  medida?: MedidaEjercicio;
   series: number;
   metrica: Metrica;
   repeticiones?: number;
@@ -47,12 +54,19 @@ export function crearBorradorEjercicio(ejercicio: Ejercicio): BorradorEjercicio 
   };
 }
 
-export function crearBorradorLibre(nombre: string): BorradorEjercicio {
+export function crearBorradorLibre(
+  nombre: string,
+  categoria: CategoriaEjercicio = 'escalada',
+  medida: MedidaEjercicio = 'repeticiones',
+): BorradorEjercicio {
   return {
     id: crypto.randomUUID(),
     ejercicioId: null,
     nombreLibre: nombre,
     ejercicioNombre: nombre,
+    guardarEnBiblioteca: true,
+    categoria,
+    medida,
     series: 3,
     metrica: 'repeticiones',
     repeticiones: 10,
@@ -65,6 +79,13 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorEjercicio {
     ejercicioId: item.ejercicioId,
     ...(item.nombreLibre === undefined ? {} : { nombreLibre: item.nombreLibre }),
     ejercicioNombre: item.ejercicioNombre,
+    ...(item.ejercicioId === null
+      ? {
+          guardarEnBiblioteca: false,
+          categoria: 'escalada' as const,
+          medida: 'repeticiones' as const,
+        }
+      : {}),
     series: item.series,
     metrica: item.duracionSegundos !== undefined ? 'duracion' : 'repeticiones',
     ...(item.repeticiones === undefined ? {} : { repeticiones: item.repeticiones }),
@@ -116,6 +137,9 @@ export function firmaRutina(
         item.duracionSegundos ?? null,
         item.descansoSegundos ?? null,
         item.notas ?? '',
+        item.guardarEnBiblioteca ?? false,
+        item.categoria ?? '',
+        item.medida ?? '',
       ]),
     ]),
   ]);
@@ -132,7 +156,16 @@ function aInput(item: BorradorEjercicio): RutinaEjercicioInput {
 
   const origen =
     item.ejercicioId === null
-      ? { nombreLibre: (item.nombreLibre ?? item.ejercicioNombre).trim() }
+      ? {
+          nombreLibre: (item.nombreLibre ?? item.ejercicioNombre).trim(),
+          ...(item.guardarEnBiblioteca
+            ? {
+                guardarEnBiblioteca: true,
+                categoria: item.categoria ?? 'escalada',
+                medida: item.medida ?? 'repeticiones',
+              }
+            : {}),
+        }
       : { ejercicioId: item.ejercicioId };
 
   return item.metrica === 'repeticiones'

@@ -8,6 +8,9 @@ function ejercicio(nombre: string, categoria: Ejercicio['categoria']): Ejercicio
     nombre,
     categoria,
     medida: 'repeticiones',
+    esBase: false,
+    activo: true,
+    rutinasCount: 0,
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',
   };

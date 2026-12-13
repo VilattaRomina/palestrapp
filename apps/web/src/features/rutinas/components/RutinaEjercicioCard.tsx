@@ -1,3 +1,9 @@
+import {
+  CATEGORIAS_EJERCICIO,
+  MEDIDAS_EJERCICIO,
+  type CategoriaEjercicio,
+  type MedidaEjercicio,
+} from '@pale/shared';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -6,10 +12,12 @@ import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMinutos, parseDescansoMinutos } from '@/lib/descanso';
 import { cn } from '@/lib/utils';
 import type { BorradorEjercicio, BorradorGrupo } from '../lib/borrador';
+import { etiquetaCategoria, etiquetaMedida } from '../lib/categorias';
 import { resumenEjercicio } from '../lib/resumen';
 
 const ATAJOS_DESCANSO = [
@@ -40,6 +48,9 @@ interface RutinaEjercicioCardProps {
   onCambiarDescanso: (value: number | undefined) => void;
   onDescansoInvalido: (invalido: boolean) => void;
   onCambiarNotas: (value: string) => void;
+  onCambiarGuardarEnBiblioteca: (value: boolean) => void;
+  onCambiarCategoria: (value: CategoriaEjercicio) => void;
+  onCambiarMedida: (value: MedidaEjercicio) => void;
 }
 
 export function RutinaEjercicioCard({
@@ -62,6 +73,9 @@ export function RutinaEjercicioCard({
   onCambiarDescanso,
   onDescansoInvalido,
   onCambiarNotas,
+  onCambiarGuardarEnBiblioteca,
+  onCambiarCategoria,
+  onCambiarMedida,
 }: RutinaEjercicioCardProps) {
   const idBase = `ejercicio-${item.id}`;
   const [descansoTexto, setDescansoTexto] = useState(() =>
@@ -255,6 +269,64 @@ export function RutinaEjercicioCard({
               )}
             </Campo>
           </div>
+
+          {item.ejercicioId === null ? (
+            <div className="flex flex-col gap-3 rounded-card border border-border p-3">
+              <div className="flex items-center gap-3">
+                <Switch
+                  id={`${idBase}-guardar`}
+                  checked={item.guardarEnBiblioteca ?? false}
+                  onCheckedChange={onCambiarGuardarEnBiblioteca}
+                />
+                <div className="flex flex-col">
+                  <Label htmlFor={`${idBase}-guardar`}>Guardar en mi biblioteca</Label>
+                  <p className="text-caption text-muted-foreground">
+                    Al guardar la rutina, se crea como ejercicio propio.
+                  </p>
+                </div>
+              </div>
+
+              {item.guardarEnBiblioteca ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`${idBase}-categoria`}>Categoría</Label>
+                    <Select
+                      id={`${idBase}-categoria`}
+                      value={item.categoria ?? 'escalada'}
+                      onChange={(event) =>
+                        onCambiarCategoria(
+                          event.currentTarget.value as CategoriaEjercicio,
+                        )
+                      }
+                    >
+                      {CATEGORIAS_EJERCICIO.map((categoria) => (
+                        <option key={categoria} value={categoria}>
+                          {etiquetaCategoria(categoria)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={`${idBase}-medida`}>Medida</Label>
+                    <Select
+                      id={`${idBase}-medida`}
+                      value={item.medida ?? 'repeticiones'}
+                      onChange={(event) =>
+                        onCambiarMedida(event.currentTarget.value as MedidaEjercicio)
+                      }
+                    >
+                      {MEDIDAS_EJERCICIO.map((medida) => (
+                        <option key={medida} value={medida}>
+                          {etiquetaMedida(medida)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${idBase}-grupo`}>Grupo</Label>

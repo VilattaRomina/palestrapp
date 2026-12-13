@@ -1,9 +1,13 @@
+import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 export const rutinaEjercicioInputSchema = z
   .object({
     ejercicioId: z.uuid().optional(),
     nombreLibre: z.string().trim().min(1).max(80).optional(),
+    guardarEnBiblioteca: z.boolean().optional(),
+    categoria: z.enum(CATEGORIAS_EJERCICIO).optional(),
+    medida: z.enum(MEDIDAS_EJERCICIO).optional(),
     series: z.number().int().positive(),
     repeticiones: z.number().int().positive().optional(),
     duracionSegundos: z.number().int().positive().optional(),
@@ -13,6 +17,16 @@ export const rutinaEjercicioInputSchema = z
   .refine(
     (item) => (item.ejercicioId !== undefined) !== (item.nombreLibre !== undefined),
     { message: 'Indicá un ejercicio del catálogo o un nombre libre, pero no ambos' },
+  )
+  .refine(
+    (item) =>
+      !item.guardarEnBiblioteca ||
+      item.ejercicioId !== undefined ||
+      (item.categoria !== undefined && item.medida !== undefined),
+    {
+      message: 'Elegí categoría y medida para guardar el ejercicio libre en la biblioteca',
+      path: ['categoria'],
+    },
   )
   .refine(
     (item) => (item.repeticiones !== undefined) !== (item.duracionSegundos !== undefined),

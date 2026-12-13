@@ -310,6 +310,9 @@ export async function guardarRutina(
     ejercicios: grupo.ejercicios.map((item) => ({
       ejercicioId: item.ejercicioId ?? null,
       nombreLibre: item.nombreLibre ?? null,
+      guardarEnBiblioteca: item.guardarEnBiblioteca ?? false,
+      categoria: item.categoria ?? null,
+      medida: item.medida ?? null,
       series: item.series,
       repeticiones: item.repeticiones ?? null,
       duracionSegundos: item.duracionSegundos ?? null,

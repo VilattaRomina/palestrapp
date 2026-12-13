@@ -126,6 +126,8 @@ export type EjercicioRow = {
   nombre: string;
   categoria: CategoriaEjercicio;
   medida: MedidaEjercicio;
+  es_base: boolean;
+  activo: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -135,6 +137,8 @@ type EjercicioInsert = {
   nombre: string;
   categoria?: CategoriaEjercicio;
   medida?: MedidaEjercicio;
+  es_base?: boolean;
+  activo?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -143,6 +147,8 @@ type EjercicioUpdate = {
   nombre?: string;
   categoria?: CategoriaEjercicio;
   medida?: MedidaEjercicio;
+  es_base?: boolean;
+  activo?: boolean;
   updated_at?: string;
 };
 
