@@ -329,7 +329,6 @@ export async function guardarRutina(
     p_rutina_id: input.id ?? null,
     p_alumno_id: input.alumnoId,
     p_nombre: input.nombre,
-    p_etiqueta: input.etiqueta ?? null,
     p_grupos: grupos,
   });
 

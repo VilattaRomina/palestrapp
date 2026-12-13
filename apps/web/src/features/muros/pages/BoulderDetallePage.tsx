@@ -10,7 +10,6 @@ import { toastError, toastExito } from '@/lib/toast';
 import { BoulderCanvas } from '../components/BoulderCanvas';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
 import {
   useBoulder,
@@ -132,8 +131,6 @@ export function BoulderDetallePage() {
       </div>
 
       <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
-
-      <LeyendaMarcadores />
 
       <div className="flex flex-wrap gap-2">
         <Button asChild>

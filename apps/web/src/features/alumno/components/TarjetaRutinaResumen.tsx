@@ -2,18 +2,14 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import type { RutinaResumen } from '@/services/types';
-import { etiquetaRutina } from '@/features/rutinas/lib/etiquetas';
 
 interface TarjetaRutinaResumenProps {
   rutina: RutinaResumen;
 }
 
 export function TarjetaRutinaResumen({ rutina }: TarjetaRutinaResumenProps) {
-  const ejercicios =
+  const detalle =
     rutina.ejerciciosCount === 1 ? '1 ejercicio' : `${rutina.ejerciciosCount} ejercicios`;
-  const detalle = [rutina.etiqueta ? etiquetaRutina(rutina.etiqueta) : null, ejercicios]
-    .filter((parte) => parte !== null)
-    .join(' · ');
 
   return (
     <Card>

@@ -1,9 +1,8 @@
-import { CATEGORIAS_EJERCICIO, ETIQUETAS_RUTINA, MEDIDAS_EJERCICIO } from '@pale/shared';
+import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 const categoriaSchema = z.enum(CATEGORIAS_EJERCICIO);
 const medidaSchema = z.enum(MEDIDAS_EJERCICIO);
-const etiquetaSchema = z.enum(ETIQUETAS_RUTINA);
 
 export const crearEjercicioSchema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
@@ -67,7 +66,6 @@ export const guardarRutinaSchema = z
     id: z.uuid().optional(),
     alumnoId: z.uuid(),
     nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(120),
-    etiqueta: etiquetaSchema.nullable().optional(),
     grupos: z.array(rutinaGrupoInputSchema).min(1, 'Agregá al menos un grupo'),
   })
   .refine(({ grupos }) => grupos.some((grupo) => grupo.ejercicios.length > 0), {

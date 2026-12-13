@@ -15,7 +15,6 @@ import { EditorMarcadores } from '../components/EditorMarcadores';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { GradoSelect } from '../components/GradoSelect';
-import { LeyendaMarcadores } from '../components/LeyendaMarcadores';
 import { PageHeader } from '../components/PageHeader';
 import { SelectorFoto } from '../components/SelectorFoto';
 import { useBoulder, useGuardarBoulder } from '../hooks/useBoulders';
@@ -322,7 +321,6 @@ export function EditorBoulderPage() {
               onOcultarMarcadores={() => setOcultandoMarcadores(true)}
               onMostrarMarcadores={() => setOcultandoMarcadores(false)}
             />
-            <LeyendaMarcadores />
 
             <div className="flex gap-2">
               <Button

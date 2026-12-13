@@ -28,6 +28,11 @@ const migracionVarias = path.resolve(
   '../../supabase/migrations/202612130002_rutinas_varias_por_alumno.sql',
 );
 
+const migracionSinEtiqueta = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612130003_rutina_sin_etiqueta.sql',
+);
+
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
 const rutinaUno = '33333333-3333-4333-8333-333333333333';
@@ -238,6 +243,7 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(await readFile(migracionReemplazo, 'utf8'));
     await db.exec(await readFile(migracionBiblioteca, 'utf8'));
     await db.exec(await readFile(migracionVarias, 'utf8'));
+    await db.exec(await readFile(migracionSinEtiqueta, 'utf8'));
     await db.exec(`
       create or replace function auth.uid()
       returns uuid
@@ -375,7 +381,7 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(policies.rows[0]?.total).toBe(4);
   });
 
-  it('recrea las RPC con grupos y etiqueta, sin reemplazo forzado', async () => {
+  it('recrea las RPC con grupos y sin etiqueta, sin reemplazo forzado', async () => {
     const rpc = await db.query<{ proargnames: string[] }>(
       `select proargnames
        from pg_proc
@@ -400,7 +406,6 @@ describe('migraciones de rutinas y catálogo', () => {
       'p_rutina_id',
       'p_alumno_id',
       'p_nombre',
-      'p_etiqueta',
       'p_grupos',
     ]);
     expect(duplicar.rows[0]?.total).toBe(1);
@@ -434,7 +439,7 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(rpc.rows[0]?.total).toBe(1);
   });
 
-  it('permite varias rutinas activas y guarda la etiqueta', async () => {
+  it('permite varias rutinas activas por alumno', async () => {
     const nuevosGrupos = JSON.stringify([
       {
         titulo: 'Nuevo bloque',
@@ -442,9 +447,9 @@ describe('migraciones de rutinas y catálogo', () => {
       },
     ]);
 
-    const guardada = await db.query<{ id: string; activa: boolean; etiqueta: string | null }>(
-      `select id, activa, etiqueta
-       from public.guardar_rutina(null, $1, 'Nueva', 'fuerza', $2::jsonb)`,
+    const guardada = await db.query<{ id: string; activa: boolean }>(
+      `select id, activa
+       from public.guardar_rutina(null, $1, 'Nueva', $2::jsonb)`,
       [alumnoId, nuevosGrupos],
     );
     rutinaNuevaId = guardada.rows[0]?.id ?? '';
@@ -457,23 +462,15 @@ describe('migraciones de rutinas y catálogo', () => {
     );
 
     expect(guardada.rows[0]?.activa).toBe(true);
-    expect(guardada.rows[0]?.etiqueta).toBe('fuerza');
     expect(activas.rows[0]?.total).toBe(3);
 
     const editada = await db.query<{ activa: boolean }>(
       `select activa
-       from public.guardar_rutina($1, $2, 'Rutina dos editada', null, $3::jsonb)`,
+       from public.guardar_rutina($1, $2, 'Rutina dos editada', $3::jsonb)`,
       [rutinaDos, alumnoId, nuevosGrupos],
     );
 
     expect(editada.rows[0]?.activa).toBe(true);
-
-    await expect(
-      db.query(`select public.guardar_rutina(null, $1, 'Inválida', 'invalida', $2::jsonb)`, [
-        alumnoId,
-        nuevosGrupos,
-      ]),
-    ).rejects.toThrow('RUTINA_INVALIDA');
   });
 
   it('solo deja ver al alumno sus rutinas activas', async () => {
@@ -512,28 +509,24 @@ describe('migraciones de rutinas y catálogo', () => {
       otroAlumnoId,
       otroUsuarioId,
     ]);
-    await db.query(
-      `update public.rutina set activa = true, etiqueta = 'general' where id = $1`,
-      [rutinaUno],
-    );
+    await db.query(`update public.rutina set activa = true where id = $1`, [rutinaUno]);
 
-    const copia = await db.query<{ alumno_id: string; nombre: string; etiqueta: string | null; activa: boolean }>(
-      `select alumno_id, nombre, etiqueta, activa
+    const copia = await db.query<{ alumno_id: string; nombre: string; activa: boolean }>(
+      `select alumno_id, nombre, activa
        from public.duplicar_rutina($1, $2)`,
       [rutinaUno, otroAlumnoId],
     );
-    const origen = await db.query<{ activa: boolean; etiqueta: string | null }>(
-      `select activa, etiqueta from public.rutina where id = $1`,
+    const origen = await db.query<{ activa: boolean }>(
+      `select activa from public.rutina where id = $1`,
       [rutinaUno],
     );
 
     expect(copia.rows[0]).toMatchObject({
       alumno_id: otroAlumnoId,
       nombre: 'Rutina uno (copia)',
-      etiqueta: 'general',
       activa: true,
     });
-    expect(origen.rows[0]).toMatchObject({ activa: true, etiqueta: 'general' });
+    expect(origen.rows[0]).toMatchObject({ activa: true });
   });
 
   it('crea y vincula un ejercicio propio al guardar un libre en la biblioteca', async () => {
@@ -565,7 +558,7 @@ describe('migraciones de rutinas y catálogo', () => {
     ]);
     const guardada = await db.query<{ id: string }>(
       `select id
-       from public.guardar_rutina(null, $1, 'Libre', null, $2::jsonb)`,
+       from public.guardar_rutina(null, $1, 'Libre', $2::jsonb)`,
       [nuevoAlumnoId, grupos],
     );
     const item = await db.query<{

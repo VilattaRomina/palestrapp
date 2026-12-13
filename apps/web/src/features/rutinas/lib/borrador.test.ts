@@ -189,7 +189,6 @@ describe('borrador de rutina', () => {
         id: 'rutina-1',
         alumnoId: 'alumno-1',
         nombre: 'Plan',
-        etiqueta: 'general',
         activa: true,
         createdAt: '2026-11-23T10:00:00.000Z',
         updatedAt: '2026-11-23T10:00:00.000Z',
@@ -210,7 +209,6 @@ describe('borrador de rutina', () => {
     expect(desdeRutinaDetalle(detalle)).toMatchObject({
       nombre: 'Plan',
       alumnoId: 'alumno-1',
-      etiqueta: 'general',
       grupos: [{ titulo: 'Fuerza', ejercicios: [{ id: 'item-1', ejercicioId }] }],
     });
   });
@@ -218,14 +216,14 @@ describe('borrador de rutina', () => {
 
 describe('firmaRutina', () => {
   it('no cambia cuando el borrador se edita y se vuelve al estado original', () => {
-    const original = firmaRutina('Plan semanal', 'alumno-1', null, [
+    const original = firmaRutina('Plan semanal', 'alumno-1', [
       { ...grupo, ejercicios: [{ ...base, repeticiones: 10 }] },
     ]);
 
-    const editado = firmaRutina('Plan semanal', 'alumno-1', null, [
+    const editado = firmaRutina('Plan semanal', 'alumno-1', [
       { ...grupo, ejercicios: [{ ...base, repeticiones: 12 }] },
     ]);
-    const vuelto = firmaRutina('Plan semanal', 'alumno-1', null, [
+    const vuelto = firmaRutina('Plan semanal', 'alumno-1', [
       { ...grupo, ejercicios: [{ ...base, repeticiones: 10 }] },
     ]);
 
@@ -236,15 +234,15 @@ describe('firmaRutina', () => {
   it('detecta cambios en el orden de los grupos y ejercicios', () => {
     const otro = { ...base, id: 'otro', ejercicioId: '00000000-0000-4000-8000-000000000002' };
 
-    expect(firmaRutina('Plan', 'alumno-1', null, [grupo])).not.toBe(
-      firmaRutina('Plan', 'alumno-1', null, [grupo, { ...grupo, id: 'g2', ejercicios: [otro] }]),
+    expect(firmaRutina('Plan', 'alumno-1', [grupo])).not.toBe(
+      firmaRutina('Plan', 'alumno-1', [grupo, { ...grupo, id: 'g2', ejercicios: [otro] }]),
     );
     expect(
-      firmaRutina('Plan', 'alumno-1', null, [
+      firmaRutina('Plan', 'alumno-1', [
         { ...grupo, ejercicios: [base, otro] },
       ]),
     ).not.toBe(
-      firmaRutina('Plan', 'alumno-1', null, [
+      firmaRutina('Plan', 'alumno-1', [
         { ...grupo, ejercicios: [otro, base] },
       ]),
     );

@@ -27,7 +27,6 @@ const rutina: RutinaRow = {
   id: rutinaId,
   alumno_id: alumnoId,
   nombre: 'Fuerza',
-  etiqueta: null,
   activa: true,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
@@ -112,7 +111,6 @@ describe('getRutinas', () => {
       ...rutina,
       id: 'e5a7c9b1-2d4f-4e6a-8c0b-1f3e5d7a9b2c',
       nombre: 'Muro',
-      etiqueta: 'muro',
     };
     const inIds = vi.fn().mockResolvedValue({
       data: [
@@ -140,8 +138,7 @@ describe('getRutinas', () => {
       expect.objectContaining({
         id: segundaRutina.id,
         nombre: 'Muro',
-        etiqueta: 'muro',
-        ejerciciosCount: 1,
+          ejerciciosCount: 1,
       }),
     ]);
   });
@@ -249,7 +246,6 @@ describe('guardarRutina', () => {
       p_rutina_id: null,
       p_alumno_id: alumnoId,
       p_nombre: 'Fuerza',
-      p_etiqueta: null,
       p_grupos: [
         {
           titulo: 'Fuerza',
@@ -272,17 +268,6 @@ describe('guardarRutina', () => {
       ],
     });
     expect(resultado.activa).toBe(true);
-  });
-
-  it('envía la etiqueta cuando tiene', async () => {
-    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
-
-    await guardarRutina(client, { ...input, etiqueta: 'fuerza' });
-
-    expect(rpc).toHaveBeenCalledWith(
-      'guardar_rutina',
-      expect.objectContaining({ p_etiqueta: 'fuerza' }),
-    );
   });
 
   it('envía el nombre libre cuando no hay ejercicio del catálogo', async () => {

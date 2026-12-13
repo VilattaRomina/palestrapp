@@ -1,4 +1,4 @@
-import { CATEGORIAS_EJERCICIO, ETIQUETAS_RUTINA, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
+import { CATEGORIAS_EJERCICIO, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 export const usuarioSchema = z.object({
@@ -83,7 +83,6 @@ export const rutinaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),
   nombre: z.string(),
-  etiqueta: z.enum(ETIQUETAS_RUTINA).nullable(),
   activa: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),

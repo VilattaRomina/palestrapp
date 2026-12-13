@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { PageHeader } from '@/features/muros/components/PageHeader';
-import { etiquetaRutina } from '@/features/rutinas/lib/etiquetas';
 import { TarjetaRutina } from '../components/TarjetaRutina';
 import { useMiRutinaDetalle } from '../hooks/useMisRutinas';
 import { esRutinaNoEncontrada } from '../lib/rutinas';
@@ -70,11 +69,7 @@ export function RutinaDetallePage() {
 
   return (
     <Page>
-      <PageHeader
-        title={rutina.rutina.nombre}
-        subtitle={rutina.rutina.etiqueta ? etiquetaRutina(rutina.rutina.etiqueta) : undefined}
-        backTo="/rutina"
-      />
+      <PageHeader title={rutina.rutina.nombre} backTo="/rutina" />
       <TarjetaRutina rutina={rutina} mostrarNotas />
     </Page>
   );

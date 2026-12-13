@@ -11,7 +11,6 @@ import {
   useEliminarRutina,
   useRutinas,
 } from '@/features/rutinas/hooks/useRutinas';
-import { etiquetaRutina } from '@/features/rutinas/lib/etiquetas';
 import type { RutinaResumen } from '@/services/types';
 import { DialogoAgregarRutina } from './DialogoAgregarRutina';
 import { DialogoCopiarRutina } from './DialogoCopiarRutina';
@@ -109,14 +108,9 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="text-body font-medium break-words">{rutina.nombre}</span>
                   <span className="text-caption text-muted-foreground">
-                    {[
-                      rutina.etiqueta ? etiquetaRutina(rutina.etiqueta) : null,
-                      rutina.ejerciciosCount === 1
-                        ? '1 ejercicio'
-                        : `${rutina.ejerciciosCount} ejercicios`,
-                    ]
-                      .filter((parte) => parte !== null)
-                      .join(' · ')}
+                    {rutina.ejerciciosCount === 1
+                      ? '1 ejercicio'
+                      : `${rutina.ejerciciosCount} ejercicios`}
                   </span>
                 </div>
                 <Badge variant={rutina.activa ? 'filled' : 'muted'}>

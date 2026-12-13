@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { CategoriaEjercicio, EtiquetaRutina, MedidaEjercicio } from '@pale/shared';
+import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +33,7 @@ import {
   type BorradorEjercicio,
   type BorradorGrupo,
 } from '../lib/borrador';
-import { esEtiquetaRutina, OPCIONES_ETIQUETA_RUTINA } from '../lib/etiquetas';
+
 import { mensajeError } from '../lib/errores';
 import { nombreCompleto } from '@/features/alumnos/lib/formato';
 import {
@@ -60,12 +60,12 @@ export function ArmarRutinaPage() {
 
   const [nombre, setNombre] = useState('');
   const [alumnoId, setAlumnoId] = useState('');
-  const [etiqueta, setEtiqueta] = useState<EtiquetaRutina | null>(null);
+
   const [grupos, setGrupos] = useState<BorradorGrupo[]>(() => [crearBorradorGrupo()]);
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lineaBase, setLineaBase] = useState(() =>
-    firmaRutina('', '', null, [crearBorradorGrupo()]),
+    firmaRutina('', '', [crearBorradorGrupo()]),
   );
   const [destino, setDestino] = useState<string | null>(null);
   const [duplicarAbierto, setDuplicarAbierto] = useState(false);
@@ -84,11 +84,10 @@ export function ArmarRutinaPage() {
     cargadoId.current = null;
     setNombre('');
     setAlumnoId(alumnoIdInicial ?? '');
-    setEtiqueta(null);
     setGrupos(inicial);
     setExpandidoId(null);
     setError(null);
-    setLineaBase(firmaRutina('', alumnoIdInicial ?? '', null, inicial));
+    setLineaBase(firmaRutina('', alumnoIdInicial ?? '', inicial));
     setDestino(null);
     setDuplicarAbierto(false);
     setDescansosInvalidos(new Set<string>());
@@ -103,12 +102,9 @@ export function ArmarRutinaPage() {
 
     setNombre(borrador.nombre);
     setAlumnoId(borrador.alumnoId);
-    setEtiqueta(borrador.etiqueta);
     setGrupos(borrador.grupos);
     setExpandidoId(borrador.grupos.flatMap((grupo) => grupo.ejercicios)[0]?.id ?? null);
-    setLineaBase(
-      firmaRutina(borrador.nombre, borrador.alumnoId, borrador.etiqueta, borrador.grupos),
-    );
+    setLineaBase(firmaRutina(borrador.nombre, borrador.alumnoId, borrador.grupos));
     setDescansosInvalidos(new Set<string>());
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
@@ -122,7 +118,7 @@ export function ArmarRutinaPage() {
     setAlumnoId(primero);
 
     if (contarEjercicios(grupos) === 0 && nombre.trim() === '') {
-      setLineaBase(firmaRutina('', primero, null, grupos));
+      setLineaBase(firmaRutina('', primero, grupos));
     }
   }, [alumnosQuery.data, alumnoId, esNueva, grupos, nombre]);
 
@@ -150,7 +146,7 @@ export function ArmarRutinaPage() {
         grupo.ejercicios.some((item) => item.ejercicioId === ejercicio.id),
       ),
   );
-  const firmaActual = firmaRutina(nombre, alumnoId, etiqueta, grupos);
+  const firmaActual = firmaRutina(nombre, alumnoId, grupos);
   const sucio = firmaActual !== lineaBase;
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
@@ -355,7 +351,6 @@ export function ArmarRutinaPage() {
       ...(rutinaId ? { id: rutinaId } : {}),
       alumnoId,
       nombre: nombre.trim(),
-      etiqueta,
       grupos: grupos.map(aInputGrupo),
     };
   }
@@ -471,27 +466,6 @@ export function ArmarRutinaPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="etiqueta-rutina">Etiqueta</Label>
-              <Select
-                id="etiqueta-rutina"
-                value={etiqueta ?? ''}
-                onChange={(event) => {
-                  const valor = event.currentTarget.value;
-                  setEtiqueta(esEtiquetaRutina(valor) ? valor : null);
-                }}
-              >
-                <option value="">Sin etiqueta</option>
-                {OPCIONES_ETIQUETA_RUTINA.map((opcion) => (
-                  <option key={opcion.value} value={opcion.value}>
-                    {opcion.label}
-                  </option>
-                ))}
-              </Select>
-              <p className="text-caption text-muted-foreground">
-                Opcional. Sirve para ordenar las rutinas del alumno.
-              </p>
-            </div>
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="alumno-rutina">Alumno</Label>

@@ -1,8 +1,4 @@
-import type {
-  CategoriaEjercicio,
-  EtiquetaRutina,
-  MedidaEjercicio,
-} from '@pale/shared';
+import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import type {
   Ejercicio,
   RutinaDetalle,
@@ -103,13 +99,11 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorEjercicio {
 export function desdeRutinaDetalle(detalle: RutinaDetalle): {
   nombre: string;
   alumnoId: string;
-  etiqueta: EtiquetaRutina | null;
   grupos: BorradorGrupo[];
 } {
   return {
     nombre: detalle.rutina.nombre,
     alumnoId: detalle.rutina.alumnoId,
-    etiqueta: detalle.rutina.etiqueta,
     grupos: detalle.grupos.map((grupo) => ({
       id: grupo.id,
       titulo: grupo.titulo,
@@ -124,13 +118,11 @@ export function desdeRutinaDetalle(detalle: RutinaDetalle): {
 export function firmaRutina(
   nombre: string,
   alumnoId: string,
-  etiqueta: EtiquetaRutina | null,
   grupos: BorradorGrupo[],
 ): string {
   return JSON.stringify([
     nombre,
     alumnoId,
-    etiqueta ?? '',
     grupos.map((grupo) => [
       grupo.titulo,
       grupo.nota ?? '',

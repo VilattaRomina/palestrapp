@@ -7,7 +7,6 @@ function rutina(id: string, nombre: string): RutinaResumen {
     id,
     alumnoId: 'a1',
     nombre,
-    etiqueta: null,
     activa: true,
     ejerciciosCount: 3,
     createdAt: '2026-12-13T10:00:00.000Z',

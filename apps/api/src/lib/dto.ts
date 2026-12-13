@@ -124,7 +124,6 @@ export function toRutinaDto(row: RutinaRow): RutinaDto {
     id: row.id,
     alumnoId: row.alumno_id,
     nombre: row.nombre,
-    etiqueta: row.etiqueta,
     activa: row.activa,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
