@@ -1,4 +1,4 @@
-import { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from '@pale/shared';
+import { CATEGORIAS_EJERCICIO, ETIQUETAS_RUTINA, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 export const rutinaEjercicioInputSchema = z
@@ -44,8 +44,8 @@ export const guardarRutinaSchema = z
     id: z.uuid().optional(),
     alumnoId: z.uuid(),
     nombre: z.string().trim().min(1).max(120),
+    etiqueta: z.enum(ETIQUETAS_RUTINA).nullable().optional(),
     grupos: z.array(rutinaGrupoInputSchema).min(1),
-    reemplazarActiva: z.boolean().optional(),
   })
   .refine(({ grupos }) => grupos.some((grupo) => grupo.ejercicios.length > 0), {
     message: 'Agregá al menos un ejercicio',
@@ -56,17 +56,21 @@ export type GuardarRutinaRequest = z.infer<typeof guardarRutinaSchema>;
 
 export const duplicarRutinaSchema = z.object({
   alumnoId: z.uuid(),
-  reemplazarActiva: z.boolean().optional(),
 });
 
 export type DuplicarRutinaRequest = z.infer<typeof duplicarRutinaSchema>;
 
 export const asignarRutinaSchema = z.object({
   alumnoId: z.uuid(),
-  reemplazarActiva: z.boolean().optional(),
 });
 
 export type AsignarRutinaRequest = z.infer<typeof asignarRutinaSchema>;
+
+export const actualizarRutinaActivaSchema = z.object({
+  activa: z.boolean(),
+});
+
+export type ActualizarRutinaActivaRequest = z.infer<typeof actualizarRutinaActivaSchema>;
 
 export const rutinasQuerySchema = z.object({
   alumnoId: z.uuid(),

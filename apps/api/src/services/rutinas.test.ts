@@ -7,12 +7,14 @@ import type {
 import { describe, expect, it, vi } from 'vitest';
 import type { UserClient } from '../lib/supabase';
 import {
+  actualizarRutinaActiva,
   asignarRutina,
   duplicarRutina,
   eliminarRutina,
   getAlumnosParaAsignar,
   getRutina,
   getRutinaEjercicios,
+  getRutinas,
   guardarRutina,
 } from './rutinas';
 
@@ -25,11 +27,11 @@ const rutina: RutinaRow = {
   id: rutinaId,
   alumno_id: alumnoId,
   nombre: 'Fuerza',
+  etiqueta: null,
   activa: true,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
-
 
 const alumnoEstado: AlumnoEstadoRow = {
   id: alumnoId,
@@ -84,36 +86,63 @@ function clienteConRpc(resultado: unknown) {
 }
 
 describe('getAlumnosParaAsignar', () => {
-  it('filtra alumnos activos y devuelve sus datos y rutina activa', async () => {
-    const alumnoEq = vi.fn(() => ({
-      order: vi.fn().mockResolvedValue({ data: [alumnoEstado], error: null }),
-    }));
-    const rutinaEq = vi.fn().mockResolvedValue({
-      data: [{ id: rutinaId, alumno_id: alumnoId, nombre: 'Fuerza' }],
-      error: null,
-    });
-    const from = vi.fn((tabla: string) => {
-      if (tabla === 'alumno_estado') {
-        return { select: () => ({ eq: alumnoEq }) };
-      }
-
-      return { select: () => ({ eq: rutinaEq }) };
-    });
+  it('filtra alumnos activos y devuelve sus datos', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [alumnoEstado], error: null });
+    const eq = vi.fn(() => ({ order }));
+    const from = vi.fn(() => ({ select: () => ({ eq }) }));
     const client = { from } as unknown as UserClient;
 
     const resultado = await getAlumnosParaAsignar(client);
 
-    expect(alumnoEq).toHaveBeenCalledWith('activo', true);
-    expect(rutinaEq).toHaveBeenCalledWith('activa', true);
+    expect(eq).toHaveBeenCalledWith('activo', true);
     expect(resultado).toEqual([
       {
         id: alumnoId,
         nombre: 'Ana',
         apellido: 'Pérez',
         email: 'ana@example.com',
-        rutinaActivaId: rutinaId,
-        rutinaActivaNombre: 'Fuerza',
       },
+    ]);
+  });
+});
+
+describe('getRutinas', () => {
+  it('cuenta los ejercicios de cada rutina', async () => {
+    const segundaRutina: RutinaRow = {
+      ...rutina,
+      id: 'e5a7c9b1-2d4f-4e6a-8c0b-1f3e5d7a9b2c',
+      nombre: 'Muro',
+      etiqueta: 'muro',
+    };
+    const inIds = vi.fn().mockResolvedValue({
+      data: [
+        { rutina_id: rutinaId },
+        { rutina_id: rutinaId },
+        { rutina_id: segundaRutina.id },
+      ],
+      error: null,
+    });
+    const selectItems = vi.fn(() => ({ in: inIds }));
+    const order = vi.fn().mockResolvedValue({ data: [rutina, segundaRutina], error: null });
+    const eq = vi.fn(() => ({ order }));
+    const selectRutinas = vi.fn(() => ({ eq }));
+    const from = vi.fn((tabla: string) =>
+      tabla === 'rutina' ? { select: selectRutinas } : { select: selectItems },
+    );
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getRutinas(client, alumnoId);
+
+    expect(eq).toHaveBeenCalledWith('alumno_id', alumnoId);
+    expect(inIds).toHaveBeenCalledWith('rutina_id', [rutina.id, segundaRutina.id]);
+    expect(resultado).toEqual([
+      expect.objectContaining({ id: rutinaId, nombre: 'Fuerza', ejerciciosCount: 2 }),
+      expect.objectContaining({
+        id: segundaRutina.id,
+        nombre: 'Muro',
+        etiqueta: 'muro',
+        ejerciciosCount: 1,
+      }),
     ]);
   });
 });
@@ -220,7 +249,7 @@ describe('guardarRutina', () => {
       p_rutina_id: null,
       p_alumno_id: alumnoId,
       p_nombre: 'Fuerza',
-      p_reemplazar_activa: false,
+      p_etiqueta: null,
       p_grupos: [
         {
           titulo: 'Fuerza',
@@ -243,6 +272,17 @@ describe('guardarRutina', () => {
       ],
     });
     expect(resultado.activa).toBe(true);
+  });
+
+  it('envía la etiqueta cuando tiene', async () => {
+    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+
+    await guardarRutina(client, { ...input, etiqueta: 'fuerza' });
+
+    expect(rpc).toHaveBeenCalledWith(
+      'guardar_rutina',
+      expect.objectContaining({ p_etiqueta: 'fuerza' }),
+    );
   });
 
   it('envía el nombre libre cuando no hay ejercicio del catálogo', async () => {
@@ -334,7 +374,6 @@ describe('guardarRutina', () => {
     ['RUTINA_NO_ENCONTRADA', 404],
     ['GRUPO_REQUERIDO', 400],
     ['EJERCICIOS_REQUERIDOS', 400],
-    ['RUTINA_ACTIVA_EXISTENTE', 409],
   ] as const)('traduce el error %s a %i', async (code, status) => {
     const { client } = clienteConRpc({ data: null, error: { message: code } });
 
@@ -351,19 +390,15 @@ describe('duplicarRutina', () => {
     expect(rpc).toHaveBeenCalledWith('duplicar_rutina', {
       p_rutina_id: rutinaId,
       p_alumno_id: alumnoId,
-      p_reemplazar_activa: false,
     });
   });
 
-  it('envía la confirmación de reemplazo cuando se pide', async () => {
-    const { client, rpc } = clienteConRpc({ data: rutina, error: null });
+  it('traduce FORBIDDEN a 403', async () => {
+    const { client } = clienteConRpc({ data: null, error: { message: 'FORBIDDEN' } });
 
-    await duplicarRutina(client, rutinaId, { alumnoId, reemplazarActiva: true });
-
-    expect(rpc).toHaveBeenCalledWith('duplicar_rutina', {
-      p_rutina_id: rutinaId,
-      p_alumno_id: alumnoId,
-      p_reemplazar_activa: true,
+    await expect(duplicarRutina(client, rutinaId, { alumnoId })).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
     });
   });
 });
@@ -407,19 +442,49 @@ describe('asignarRutina', () => {
     expect(rpc).toHaveBeenCalledWith('asignar_rutina', {
       p_rutina_id: rutinaId,
       p_alumno_id: alumnoId,
-      p_reemplazar_activa: false,
     });
   });
 
-  it('traduce el conflicto de rutina activa a 409', async () => {
-    const { client } = clienteConRpc({
-      data: null,
-      error: { message: 'RUTINA_ACTIVA_EXISTENTE' },
-    });
+  it('traduce FORBIDDEN a 403', async () => {
+    const { client } = clienteConRpc({ data: null, error: { message: 'FORBIDDEN' } });
 
     await expect(asignarRutina(client, { alumnoId }, rutinaId)).rejects.toMatchObject({
-      status: 409,
-      code: 'RUTINA_ACTIVA_EXISTENTE',
+      status: 403,
+      code: 'FORBIDDEN',
     });
+  });
+});
+
+describe('actualizarRutinaActiva', () => {
+  function clienteUpdate(
+    resultado: { data: RutinaRow | null; error: { message: string } | null },
+  ) {
+    const maybeSingle = vi.fn().mockResolvedValue(resultado);
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    const from = vi.fn(() => ({ update }));
+    const client = { from } as unknown as UserClient;
+
+    return { client, update, eq };
+  }
+
+  it('actualiza el flag activa y devuelve la rutina', async () => {
+    const inactiva: RutinaRow = { ...rutina, activa: false };
+    const { client, update, eq } = clienteUpdate({ data: inactiva, error: null });
+
+    const resultado = await actualizarRutinaActiva(client, rutinaId, { activa: false });
+
+    expect(update).toHaveBeenCalledWith({ activa: false });
+    expect(eq).toHaveBeenCalledWith('id', rutinaId);
+    expect(resultado).toMatchObject({ id: rutinaId, activa: false });
+  });
+
+  it('devuelve 404 si la rutina no existe', async () => {
+    const { client } = clienteUpdate({ data: null, error: null });
+
+    await expect(
+      actualizarRutinaActiva(client, rutinaId, { activa: true }),
+    ).rejects.toMatchObject({ status: 404, code: 'RUTINA_NO_ENCONTRADA' });
   });
 });

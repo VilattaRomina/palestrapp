@@ -8,10 +8,17 @@ export const rutinasQueryKey = ['rutinas'] as const;
 export const rutinaQueryKey = (id: string) => ['rutinas', id] as const;
 export const alumnosParaAsignarQueryKey = ['rutinas', 'alumnos'] as const;
 
-export function useRutinas() {
+function invalidarRutinas(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
+  void queryClient.invalidateQueries({ queryKey: ['alumnos'] });
+  void queryClient.invalidateQueries({ queryKey: ['alumno'] });
+}
+
+export function useRutinas(opciones?: { enabled?: boolean }) {
   return useQuery({
     queryKey: rutinasQueryKey,
     queryFn: rutinasService.getRutinasConAlumno,
+    enabled: opciones?.enabled ?? true,
   });
 }
 
@@ -36,7 +43,7 @@ export function useGuardarRutina() {
   return useMutation({
     mutationFn: (input: GuardarRutinaInput) => rutinasService.guardarRutina(input),
     onSuccess: (rutina) => {
-      void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
+      invalidarRutinas(queryClient);
       void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(rutina.id) });
       void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
     },
@@ -47,18 +54,11 @@ export function useDuplicarRutina() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      id,
-      alumnoId,
-      reemplazarActiva,
-    }: {
-      id: string;
-      alumnoId: string;
-      reemplazarActiva?: boolean;
-    }) => rutinasService.duplicarRutina(id, { alumnoId, reemplazarActiva: reemplazarActiva ?? false }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
-      void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
+    mutationFn: ({ id, alumnoId }: { id: string; alumnoId: string }) =>
+      rutinasService.duplicarRutina(id, { alumnoId }),
+    onSuccess: (rutina) => {
+      invalidarRutinas(queryClient);
+      void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(rutina.id) });
     },
   });
 }
@@ -70,7 +70,7 @@ export function useEliminarRutina() {
     mutationFn: (id: string) => rutinasService.eliminarRutina(id),
     onSuccess: (_data, id) => {
       toastExito('Rutina eliminada');
-      void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
+      invalidarRutinas(queryClient);
       void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(id) });
       void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
     },
@@ -80,21 +80,31 @@ export function useEliminarRutina() {
   });
 }
 
+export function useActualizarRutinaActiva() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, activa }: { id: string; activa: boolean }) =>
+      rutinasService.actualizarRutinaActiva(id, activa),
+    onSuccess: (rutina) => {
+      toastExito(rutina.activa ? 'Rutina activada' : 'Rutina desactivada');
+      invalidarRutinas(queryClient);
+      void queryClient.invalidateQueries({ queryKey: rutinaQueryKey(rutina.id) });
+    },
+    onError: (error) => {
+      toastError(error, 'No se pudo actualizar la rutina');
+    },
+  });
+}
+
 export function useAsignarRutina() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      alumnoId,
-      rutinaId,
-      reemplazarActiva,
-    }: {
-      alumnoId: string;
-      rutinaId: string;
-      reemplazarActiva?: boolean;
-    }) => rutinasService.asignarRutina(alumnoId, rutinaId, reemplazarActiva),
+    mutationFn: ({ alumnoId, rutinaId }: { alumnoId: string; rutinaId: string }) =>
+      rutinasService.asignarRutina(alumnoId, rutinaId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rutinasQueryKey });
+      invalidarRutinas(queryClient);
     },
   });
 }

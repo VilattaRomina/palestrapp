@@ -5,12 +5,14 @@ import { parseJson, parseParam, parseQuery } from '../lib/validation';
 import { requireRole } from '../middleware/requireRole';
 import { idParamSchema } from '../schemas/comun';
 import {
+  actualizarRutinaActivaSchema,
   asignarRutinaSchema,
   duplicarRutinaSchema,
   guardarRutinaSchema,
   rutinasQuerySchema,
 } from '../schemas/rutinas';
 import {
+  actualizarRutinaActiva,
   asignarRutina,
   duplicarRutina,
   getAlumnosParaAsignar,
@@ -60,7 +62,7 @@ export function rutinasRoutes() {
     return c.json(rutinas);
   });
 
-  app.get('/:id/detalle', requireRole('profe'), async (c) => {
+  app.get('/:id/detalle', requireRole('profe', 'alumno'), async (c) => {
     const id = parseParam(c, 'id', idParamSchema);
     const detalle = await getRutinaDetalle(getUserClient(c), id);
 
@@ -101,6 +103,14 @@ export function rutinasRoutes() {
     await eliminarRutina(getUserClient(c), id);
 
     return c.body(null, 204);
+  });
+
+  app.patch('/:id', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const input = await parseJson(c, actualizarRutinaActivaSchema);
+    const rutina = await actualizarRutinaActiva(getUserClient(c), id, input);
+
+    return c.json(rutina);
   });
 
   app.post('/:id/asignar', requireRole('profe'), async (c) => {

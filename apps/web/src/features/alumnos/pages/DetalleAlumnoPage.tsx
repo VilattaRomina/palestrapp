@@ -13,6 +13,7 @@ import { FormularioPago } from '../components/FormularioPago';
 import { LinkInvitacion } from '../components/LinkInvitacion';
 import { PageContainer } from '../components/PageContainer';
 import { PageHeader } from '../components/PageHeader';
+import { SeccionRutinas } from '../components/SeccionRutinas';
 import {
   useAlumno,
   useDarDeBajaAlumno,
@@ -20,7 +21,6 @@ import {
 } from '../hooks/useAlumnos';
 import { useAsistencias, useEliminarAsistencia } from '../hooks/useAsistencia';
 import { usePagos } from '../hooks/usePagos';
-import { useRutinaAsignada } from '../hooks/useRutinaAsignada';
 import { mensajeError } from '../lib/errores';
 import {
   formatoFechaAsistencia,
@@ -39,7 +39,6 @@ export function DetalleAlumnoPage() {
   const alumnoQuery = useAlumno(alumnoId);
   const pagosQuery = usePagos(alumnoId);
   const asistenciasQuery = useAsistencias(alumnoId);
-  const rutinaQuery = useRutinaAsignada(alumnoId);
   const darDeBaja = useDarDeBajaAlumno();
   const regenerarInvitacion = useRegenerarInvitacion();
   const eliminarAsistencia = useEliminarAsistencia();
@@ -146,8 +145,6 @@ export function DetalleAlumnoPage() {
       </PageContainer>
     );
   }
-
-  const rutinaAsignada = rutinaQuery.data;
 
   return (
     <PageContainer>
@@ -382,11 +379,7 @@ export function DetalleAlumnoPage() {
         )}
       </section>
 
-      <Button asChild variant="outline" className="w-full">
-        <Link to={rutinaAsignada ? `/rutinas/${rutinaAsignada.id}` : '/rutinas'}>
-          Ver rutina asignada
-        </Link>
-      </Button>
+      <SeccionRutinas alumnoId={alumno.id} />
     </PageContainer>
   );
 }

@@ -90,7 +90,7 @@ export function RutinasListPage() {
                   </span>
                 </span>
                 <Badge variant={rutina.activa ? 'filled' : 'outline'}>
-                  {rutina.activa ? 'Activa' : 'Borrador'}
+                  {rutina.activa ? 'Activa' : 'Inactiva'}
                 </Badge>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>

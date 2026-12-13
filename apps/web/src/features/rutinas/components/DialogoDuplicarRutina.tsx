@@ -30,7 +30,6 @@ export function DialogoDuplicarRutina({
   pendiente = false,
 }: DialogoDuplicarRutinaProps) {
   const [alumnoId, setAlumnoId] = useState('');
-  const seleccionado = alumnos.find((alumno) => alumno.id === alumnoId);
 
   useEffect(() => {
     if (open) {
@@ -64,13 +63,6 @@ export function DialogoDuplicarRutina({
               </option>
             ))}
           </Select>
-
-          {seleccionado?.rutinaActivaNombre ? (
-            <p className="text-caption text-muted-foreground">
-              Este alumno ya tiene la rutina activa “{seleccionado.rutinaActivaNombre}”.
-              Después vas a poder confirmar el reemplazo.
-            </p>
-          ) : null}
         </div>
 
         <AlertDialogFooter>

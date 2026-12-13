@@ -6,6 +6,7 @@ import { BouldersAlumnoPage } from '@/features/alumno/pages/BouldersAlumnoPage';
 import { InicioPage } from '@/features/alumno/pages/InicioPage';
 import { PerfilPage } from '@/features/alumno/pages/PerfilPage';
 import { RutinaPage } from '@/features/alumno/pages/RutinaPage';
+import { RutinaDetallePage } from '@/features/alumno/pages/RutinaDetallePage';
 import { CrearContrasenaPage } from '@/features/auth/pages/CrearContrasenaPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { OlvideContrasenaPage } from '@/features/auth/pages/OlvideContrasenaPage';
@@ -125,6 +126,10 @@ const router = createBrowserRouter([
       {
         path: 'rutina',
         element: <RutinaPage />,
+      },
+      {
+        path: 'rutina/:rutinaId',
+        element: <RutinaDetallePage />,
       },
       {
         path: 'alumno/boulders',

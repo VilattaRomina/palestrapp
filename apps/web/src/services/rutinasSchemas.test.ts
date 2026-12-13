@@ -131,6 +131,16 @@ describe('guardarRutinaSchema', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('acepta la etiqueta opcional y rechaza una desconocida', () => {
+    expect(guardarRutinaSchema.safeParse({ ...rutina, etiqueta: 'fuerza' }).success).toBe(
+      true,
+    );
+    expect(guardarRutinaSchema.safeParse({ ...rutina, etiqueta: null }).success).toBe(true);
+    expect(
+      guardarRutinaSchema.safeParse({ ...rutina, etiqueta: 'colgantes' }).success,
+    ).toBe(false);
+  });
 });
 
 describe('rutinaGrupoInputSchema', () => {

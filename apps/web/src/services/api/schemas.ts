@@ -1,4 +1,4 @@
-import { CATEGORIAS_EJERCICIO, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
+import { CATEGORIAS_EJERCICIO, ETIQUETAS_RUTINA, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
 import { z } from 'zod';
 
 export const usuarioSchema = z.object({
@@ -83,9 +83,14 @@ export const rutinaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),
   nombre: z.string(),
+  etiqueta: z.enum(ETIQUETAS_RUTINA).nullable(),
   activa: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const rutinaResumenSchema = rutinaSchema.extend({
+  ejerciciosCount: z.number().int(),
 });
 
 export const rutinaGrupoSchema = z.object({
@@ -131,12 +136,11 @@ export const alumnoOpcionSchema = z.object({
   nombre: z.string(),
   apellido: z.string(),
   email: z.email(),
-  rutinaActivaId: z.uuid().nullable(),
-  rutinaActivaNombre: z.string().nullable(),
 });
 
 export const ejerciciosSchema = z.array(ejercicioSchema);
 export const rutinasSchema = z.array(rutinaSchema);
+export const rutinasResumenSchema = z.array(rutinaResumenSchema);
 export const rutinasConAlumnoSchema = z.array(rutinaConAlumnoSchema);
 export const rutinasEjerciciosSchema = z.array(rutinaEjercicioSchema);
 export const alumnosOpcionSchema = z.array(alumnoOpcionSchema);

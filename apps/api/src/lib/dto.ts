@@ -31,6 +31,7 @@ import type {
   RutinaDto,
   RutinaEjercicioDto,
   RutinaGrupoDto,
+  RutinaResumenDto,
   UsuarioDto,
 } from '../types';
 
@@ -123,9 +124,20 @@ export function toRutinaDto(row: RutinaRow): RutinaDto {
     id: row.id,
     alumnoId: row.alumno_id,
     nombre: row.nombre,
+    etiqueta: row.etiqueta,
     activa: row.activa,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export function toRutinaResumenDto(
+  row: RutinaRow,
+  ejerciciosCount: number,
+): RutinaResumenDto {
+  return {
+    ...toRutinaDto(row),
+    ejerciciosCount,
   };
 }
 
@@ -163,17 +175,12 @@ export function toRutinaEjercicioDto(
   };
 }
 
-export function toAlumnoOpcionDto(
-  row: AlumnoEstadoRow,
-  rutinaActiva: { id: string; nombre: string } | null,
-): AlumnoOpcionDto {
+export function toAlumnoOpcionDto(row: AlumnoEstadoRow): AlumnoOpcionDto {
   return {
     id: row.id,
     nombre: row.nombre,
     apellido: row.apellido,
     email: row.email,
-    rutinaActivaId: rutinaActiva?.id ?? null,
-    rutinaActivaNombre: rutinaActiva?.nombre ?? null,
   };
 }
 

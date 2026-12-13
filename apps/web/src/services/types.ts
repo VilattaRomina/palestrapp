@@ -1,5 +1,6 @@
 import type {
   CategoriaEjercicio,
+  EtiquetaRutina,
   Grado,
   MedidaEjercicio,
   Rol,
@@ -190,9 +191,14 @@ export interface Rutina {
   id: string;
   alumnoId: string;
   nombre: string;
+  etiqueta: EtiquetaRutina | null;
   activa: boolean;
   createdAt: IsoDate;
   updatedAt: IsoDate;
+}
+
+export interface RutinaResumen extends Rutina {
+  ejerciciosCount: number;
 }
 
 export interface RutinaConAlumno extends Rutina {
@@ -210,8 +216,8 @@ export interface GuardarRutinaInput {
   id?: string;
   alumnoId: string;
   nombre: string;
+  etiqueta?: EtiquetaRutina | null;
   grupos: RutinaGrupoInput[];
-  reemplazarActiva?: boolean;
 }
 
 export interface AlumnoOpcion {
@@ -219,8 +225,6 @@ export interface AlumnoOpcion {
   nombre: string;
   apellido: string;
   email: string;
-  rutinaActivaId: string | null;
-  rutinaActivaNombre: string | null;
 }
 
 export interface Muro {

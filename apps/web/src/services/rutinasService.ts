@@ -6,7 +6,7 @@ import {
   rutinaSchema,
   rutinasEjerciciosSchema,
   rutinasConAlumnoSchema,
-  rutinasSchema,
+  rutinasResumenSchema,
 } from './api/schemas';
 import { guardarRutinaSchema } from './rutinasSchemas';
 import type {
@@ -16,6 +16,7 @@ import type {
   RutinaConAlumno,
   RutinaDetalle,
   RutinaEjercicio,
+  RutinaResumen,
 } from './types';
 
 function esNoEncontrado(error: unknown): boolean {
@@ -26,9 +27,9 @@ export function getAlumnosParaAsignar(): Promise<AlumnoOpcion[]> {
   return apiRequest('/rutinas/alumnos-para-asignar', alumnosOpcionSchema);
 }
 
-export function getRutinas(alumnoId: string): Promise<Rutina[]> {
+export function getRutinas(alumnoId: string): Promise<RutinaResumen[]> {
   const query = encodeURIComponent(alumnoId);
-  return apiRequest(`/rutinas?alumnoId=${query}`, rutinasSchema);
+  return apiRequest(`/rutinas?alumnoId=${query}`, rutinasResumenSchema);
 }
 
 export function getRutinasConAlumno(): Promise<RutinaConAlumno[]> {
@@ -78,7 +79,7 @@ export function guardarRutina(input: GuardarRutinaInput): Promise<Rutina> {
 
 export function duplicarRutina(
   id: string,
-  input: { alumnoId: string; reemplazarActiva?: boolean },
+  input: { alumnoId: string },
 ): Promise<Rutina> {
   return apiRequest(`/rutinas/${id}/duplicar`, rutinaSchema, {
     method: 'POST',
@@ -90,13 +91,19 @@ export function eliminarRutina(id: string): Promise<void> {
   return apiRequestVoid(`/rutinas/${id}`, { method: 'DELETE' });
 }
 
+export function actualizarRutinaActiva(id: string, activa: boolean): Promise<Rutina> {
+  return apiRequest(`/rutinas/${id}`, rutinaSchema, {
+    method: 'PATCH',
+    body: { activa },
+  });
+}
+
 export function asignarRutina(
   alumnoId: string,
   rutinaId: string,
-  reemplazarActiva = false,
 ): Promise<Rutina> {
   return apiRequest(`/rutinas/${rutinaId}/asignar`, rutinaSchema, {
     method: 'POST',
-    body: { alumnoId, reemplazarActiva },
+    body: { alumnoId },
   });
 }

@@ -23,6 +23,10 @@ const migracionBiblioteca = path.resolve(
   process.cwd(),
   '../../supabase/migrations/202612130001_ejercicio_biblioteca.sql',
 );
+const migracionVarias = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612130002_rutinas_varias_por_alumno.sql',
+);
 
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
@@ -140,6 +144,35 @@ const preEstado = `
       check (num_nonnulls(repeticiones, duracion_segundos) = 1)
   );
 
+  alter table public.rutina enable row level security;
+  alter table public.rutina_ejercicio enable row level security;
+
+  create policy rutina_select_alumno on public.rutina
+  for select to authenticated
+  using (
+    activa
+    and alumno_id in (
+      select a.id
+      from public.alumno a
+      where a.usuario_id = (select auth.uid())
+        and a.activo
+    )
+  );
+
+  create policy rutina_ejercicio_select_alumno on public.rutina_ejercicio
+  for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.rutina r
+      join public.alumno a on a.id = r.alumno_id
+      where r.id = rutina_ejercicio.rutina_id
+        and r.activa
+        and a.usuario_id = (select auth.uid())
+        and a.activo
+    )
+  );
+
   create table storage.buckets (
     id text primary key,
     name text not null
@@ -194,6 +227,7 @@ const preEstado = `
 
 describe('migraciones de rutinas y catálogo', () => {
   let db: PGlite;
+  let rutinaNuevaId: string;
 
   beforeAll(async () => {
     db = new PGlite();
@@ -203,6 +237,7 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(await readFile(migracionApellido, 'utf8'));
     await db.exec(await readFile(migracionReemplazo, 'utf8'));
     await db.exec(await readFile(migracionBiblioteca, 'utf8'));
+    await db.exec(await readFile(migracionVarias, 'utf8'));
     await db.exec(`
       create or replace function auth.uid()
       returns uuid
@@ -340,7 +375,7 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(policies.rows[0]?.total).toBe(4);
   });
 
-  it('recrea las RPC con grupos y conserva duplicar_rutina', async () => {
+  it('recrea las RPC con grupos y etiqueta, sin reemplazo forzado', async () => {
     const rpc = await db.query<{ proargnames: string[] }>(
       `select proargnames
        from pg_proc
@@ -353,11 +388,6 @@ describe('migraciones de rutinas y catálogo', () => {
        where pronamespace = 'public'::regnamespace
          and proname = 'duplicar_rutina'`,
     );
-
-    expect(rpc.rows[0]?.proargnames).toContain('p_grupos');
-    expect(rpc.rows[0]?.proargnames).toContain('p_reemplazar_activa');
-    expect(duplicar.rows[0]?.total).toBe(1);
-
     const duplicarArgs = await db.query<{ proargnames: string[] }>(
       `select proargnames
        from pg_proc
@@ -365,10 +395,18 @@ describe('migraciones de rutinas y catálogo', () => {
          and proname = 'duplicar_rutina'`,
     );
 
+    expect(rpc.rows).toHaveLength(1);
+    expect(rpc.rows[0]?.proargnames).toEqual([
+      'p_rutina_id',
+      'p_alumno_id',
+      'p_nombre',
+      'p_etiqueta',
+      'p_grupos',
+    ]);
+    expect(duplicar.rows[0]?.total).toBe(1);
     expect(duplicarArgs.rows[0]?.proargnames).toEqual([
       'p_rutina_id',
       'p_alumno_id',
-      'p_reemplazar_activa',
     ]);
   });
 
@@ -396,7 +434,7 @@ describe('migraciones de rutinas y catálogo', () => {
     expect(rpc.rows[0]?.total).toBe(1);
   });
 
-  it('exige confirmación para reemplazar una rutina activa', async () => {
+  it('permite varias rutinas activas y guarda la etiqueta', async () => {
     const nuevosGrupos = JSON.stringify([
       {
         titulo: 'Nuevo bloque',
@@ -404,18 +442,13 @@ describe('migraciones de rutinas y catálogo', () => {
       },
     ]);
 
-    await expect(
-      db.query(`select public.guardar_rutina(null, $1, 'Nueva', $2::jsonb, false)`, [
-        alumnoId,
-        nuevosGrupos,
-      ]),
-    ).rejects.toThrow('RUTINA_ACTIVA_EXISTENTE');
-
-    const guardada = await db.query<{ id: string; activa: boolean }>(
-      `select id, activa
-       from public.guardar_rutina(null, $1, 'Nueva', $2::jsonb, true)`,
+    const guardada = await db.query<{ id: string; activa: boolean; etiqueta: string | null }>(
+      `select id, activa, etiqueta
+       from public.guardar_rutina(null, $1, 'Nueva', 'fuerza', $2::jsonb)`,
       [alumnoId, nuevosGrupos],
     );
+    rutinaNuevaId = guardada.rows[0]?.id ?? '';
+
     const activas = await db.query<{ total: number }>(
       `select count(*)::int as total
        from public.rutina
@@ -424,7 +457,48 @@ describe('migraciones de rutinas y catálogo', () => {
     );
 
     expect(guardada.rows[0]?.activa).toBe(true);
-    expect(activas.rows[0]?.total).toBe(1);
+    expect(guardada.rows[0]?.etiqueta).toBe('fuerza');
+    expect(activas.rows[0]?.total).toBe(3);
+
+    const editada = await db.query<{ activa: boolean }>(
+      `select activa
+       from public.guardar_rutina($1, $2, 'Rutina dos editada', null, $3::jsonb)`,
+      [rutinaDos, alumnoId, nuevosGrupos],
+    );
+
+    expect(editada.rows[0]?.activa).toBe(true);
+
+    await expect(
+      db.query(`select public.guardar_rutina(null, $1, 'Inválida', 'invalida', $2::jsonb)`, [
+        alumnoId,
+        nuevosGrupos,
+      ]),
+    ).rejects.toThrow('RUTINA_INVALIDA');
+  });
+
+  it('solo deja ver al alumno sus rutinas activas', async () => {
+    await db.query(`update public.rutina set activa = false where id = $1`, [rutinaUno]);
+
+    await db.query(`set role authenticated`);
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [usuarioId]);
+
+    try {
+      const visibles = await db.query<{ id: string }>(
+        `select id from public.rutina order by id`,
+      );
+      const visiblesIds = visibles.rows.map((fila) => fila.id).sort();
+
+      expect(visiblesIds).toEqual([rutinaDos, rutinaNuevaId].sort());
+
+      const items = await db.query<{ total: number }>(
+        `select count(*)::int as total from public.rutina_ejercicio`,
+      );
+
+      expect(items.rows[0]?.total).toBe(2);
+    } finally {
+      await db.query(`reset role`);
+      await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [usuarioId]);
+    }
   });
 
   it('duplica a otro alumno sin tocar la rutina original', async () => {
@@ -438,23 +512,28 @@ describe('migraciones de rutinas y catálogo', () => {
       otroAlumnoId,
       otroUsuarioId,
     ]);
-    await db.query(`update public.rutina set activa = true where id = $1`, [rutinaUno]);
+    await db.query(
+      `update public.rutina set activa = true, etiqueta = 'general' where id = $1`,
+      [rutinaUno],
+    );
 
-    const copia = await db.query<{ alumno_id: string; nombre: string }>(
-      `select alumno_id, nombre
-       from public.duplicar_rutina($1, $2, false)`,
+    const copia = await db.query<{ alumno_id: string; nombre: string; etiqueta: string | null; activa: boolean }>(
+      `select alumno_id, nombre, etiqueta, activa
+       from public.duplicar_rutina($1, $2)`,
       [rutinaUno, otroAlumnoId],
     );
-    const origen = await db.query<{ activa: boolean }>(
-      `select activa from public.rutina where id = $1`,
+    const origen = await db.query<{ activa: boolean; etiqueta: string | null }>(
+      `select activa, etiqueta from public.rutina where id = $1`,
       [rutinaUno],
     );
 
     expect(copia.rows[0]).toMatchObject({
       alumno_id: otroAlumnoId,
       nombre: 'Rutina uno (copia)',
+      etiqueta: 'general',
+      activa: true,
     });
-    expect(origen.rows[0]?.activa).toBe(true);
+    expect(origen.rows[0]).toMatchObject({ activa: true, etiqueta: 'general' });
   });
 
   it('crea y vincula un ejercicio propio al guardar un libre en la biblioteca', async () => {
@@ -486,7 +565,7 @@ describe('migraciones de rutinas y catálogo', () => {
     ]);
     const guardada = await db.query<{ id: string }>(
       `select id
-       from public.guardar_rutina(null, $1, 'Libre', $2::jsonb, false)`,
+       from public.guardar_rutina(null, $1, 'Libre', null, $2::jsonb)`,
       [nuevoAlumnoId, grupos],
     );
     const item = await db.query<{

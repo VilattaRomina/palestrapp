@@ -1,4 +1,5 @@
 import type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
+import type { EtiquetaRutina } from './rutinas';
 
 export type Json =
   | string
@@ -156,6 +157,7 @@ export type RutinaRow = {
   id: string;
   alumno_id: string;
   nombre: string;
+  etiqueta: EtiquetaRutina | null;
   activa: boolean;
   created_at: string;
   updated_at: string;
@@ -165,6 +167,7 @@ type RutinaInsert = {
   id?: string;
   alumno_id: string;
   nombre: string;
+  etiqueta?: EtiquetaRutina | null;
   activa?: boolean;
   created_at?: string;
   updated_at?: string;
@@ -173,6 +176,7 @@ type RutinaInsert = {
 type RutinaUpdate = {
   alumno_id?: string;
   nombre?: string;
+  etiqueta?: EtiquetaRutina | null;
   activa?: boolean;
   updated_at?: string;
 };
@@ -503,8 +507,8 @@ export interface Database {
           p_rutina_id: string | null;
           p_alumno_id: string;
           p_nombre: string;
+          p_etiqueta: string | null;
           p_grupos: Json;
-          p_reemplazar_activa?: boolean;
         };
         Returns: RutinaRow;
       };
@@ -512,7 +516,6 @@ export interface Database {
         Args: {
           p_rutina_id: string;
           p_alumno_id: string;
-          p_reemplazar_activa?: boolean;
         };
         Returns: RutinaRow;
       };
@@ -520,7 +523,6 @@ export interface Database {
         Args: {
           p_rutina_id: string;
           p_alumno_id: string;
-          p_reemplazar_activa?: boolean;
         };
         Returns: RutinaRow;
       };

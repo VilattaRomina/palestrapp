@@ -1,6 +1,7 @@
 import type {
   CategoriaEjercicio,
   EstadoPago,
+  EtiquetaRutina,
   Grado,
   MedidaEjercicio,
   Rol,
@@ -121,9 +122,14 @@ export interface RutinaDto {
   id: string;
   alumnoId: string;
   nombre: string;
+  etiqueta: EtiquetaRutina | null;
   activa: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RutinaResumenDto extends RutinaDto {
+  ejerciciosCount: number;
 }
 
 export interface RutinaGrupoDto {
@@ -169,8 +175,6 @@ export interface AlumnoOpcionDto {
   nombre: string;
   apellido: string;
   email: string;
-  rutinaActivaId: string | null;
-  rutinaActivaNombre: string | null;
 }
 
 export interface MuroDto {
