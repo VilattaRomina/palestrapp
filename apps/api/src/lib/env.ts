@@ -110,7 +110,6 @@ const envSchema = z.object({
     .transform((valor) => valor.split(',').map((origen) => origen.trim()).filter(Boolean))
     .pipe(z.array(origenPermitidoSchema).min(1, 'CORS_ORIGIN no puede estar vacío')),
   FRONTEND_URL: frontendUrlSchema,
-  INVITACION_ENVIA_EMAIL: z.enum(['true', 'false']).default('false'),
 });
 
 export function parseEnv(raw: unknown): Env {

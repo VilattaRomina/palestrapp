@@ -30,6 +30,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isDirty },
   } = useForm<ActualizarPagoForm>({
     resolver: zodResolver(actualizarPagoSchema),
@@ -48,6 +49,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
         await registrarPago.mutateAsync({ ...input, alumnoId });
       }
 
+      reset(input);
       onGuardado();
     } catch (error) {
       setErrorAccion(mensajeError(error));
@@ -141,7 +143,7 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
         }}
       />
 
-      <AvisoCambiosSinGuardar sucio={isDirty} />
+      <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />
     </form>
   );
 }

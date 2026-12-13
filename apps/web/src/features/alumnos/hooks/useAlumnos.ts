@@ -53,6 +53,18 @@ export function useActualizarAlumno() {
   });
 }
 
+export function useRegenerarInvitacion() {
+  return useMutation({
+    mutationFn: (id: string) => alumnosService.regenerarInvitacion(id),
+    onSuccess: () => {
+      toastExito('Link generado');
+    },
+    onError: (error) => {
+      toastError(error, 'No se pudo generar el link');
+    },
+  });
+}
+
 export function useDarDeBajaAlumno() {
   const queryClient = useQueryClient();
 

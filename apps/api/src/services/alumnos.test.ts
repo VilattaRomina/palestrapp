@@ -9,6 +9,7 @@ import {
   darDeBajaAlumno,
   getAlumno,
   getAlumnos,
+  regenerarInvitacion,
 } from './alumnos';
 
 const userId = '7d2f8b3a-0c4e-4e51-9d2a-6f1b8c3e4a55';
@@ -47,43 +48,53 @@ const input = {
 
 const opciones = {
   frontendUrl: 'http://localhost:5175',
-  enviarEmailInvitacion: false,
 };
 
 const linkEsperado =
-  'https://proyecto.supabase.co/auth/v1/verify?token=abc123&type=invite&redirect_to=http://localhost:5175/crear-contrasena';
+  'http://localhost:5175/crear-contrasena?token_hash=abc123&type=invite';
+
+const linkRecuperacionEsperado =
+  'http://localhost:5175/restablecer-contrasena?token_hash=recovery123&type=recovery';
 
 interface Opciones {
   usuarioExistente?: boolean;
   fallaAlumno?: boolean;
-  fallaLink?: boolean;
+  cuentaConfirmada?: boolean;
 }
 
 function crearAdmin({
   usuarioExistente = false,
   fallaAlumno = false,
-  fallaLink = false,
+  cuentaConfirmada = false,
 }: Opciones = {}) {
-  const generateLink = vi.fn().mockResolvedValue(
-    fallaLink
-      ? {
-          data: null,
-          error: {
-            code: 'email_exists',
-            message: 'A user with this email address has already been registered',
-          },
-        }
-      : {
-          data: {
-            properties: { action_link: linkEsperado },
-            user: { id: userId },
-          },
-          error: null,
+  const generateLink = vi.fn(({ type }: { type: string }) => {
+    if (type === 'recovery') {
+      return Promise.resolve({
+        data: {
+          properties: { hashed_token: 'recovery123', action_link: 'https://no-se-usa' },
+          user: { id: userId },
         },
-  );
-  const inviteUserByEmail = vi.fn().mockResolvedValue({
-    data: { user: { id: userId } },
-    error: null,
+        error: null,
+      });
+    }
+
+    if (cuentaConfirmada) {
+      return Promise.resolve({
+        data: null,
+        error: {
+          code: 'email_exists',
+          message: 'A user with this email address has already been registered',
+        },
+      });
+    }
+
+    return Promise.resolve({
+      data: {
+        properties: { hashed_token: 'abc123', action_link: 'https://no-se-usa' },
+        user: { id: userId },
+      },
+      error: null,
+    });
   });
   const deleteUser = vi.fn().mockResolvedValue({ error: null });
 
@@ -102,6 +113,16 @@ function crearAdmin({
       };
     }
 
+    if (tabla === 'alumno_estado') {
+      return {
+        select: () => ({
+          eq: () => ({
+            maybeSingle: vi.fn().mockResolvedValue({ data: { email: input.email }, error: null }),
+          }),
+        }),
+      };
+    }
+
     return {
       insert: () => ({
         select: () => ({
@@ -117,24 +138,19 @@ function crearAdmin({
 
   const admin = {
     from,
-    auth: { admin: { generateLink, inviteUserByEmail, deleteUser } },
+    auth: { admin: { generateLink, deleteUser } },
   } as unknown as AdminClient;
 
-  return { admin, generateLink, inviteUserByEmail, deleteUser };
+  return { admin, generateLink, deleteUser };
 }
 
 describe('crearAlumno', () => {
-  it('crea el usuario con un link de invitación y lo devuelve', async () => {
-    const { admin, generateLink, inviteUserByEmail, deleteUser } = crearAdmin();
+  it('crea el usuario con un link propio que incluye el token hash', async () => {
+    const { admin, generateLink, deleteUser } = crearAdmin();
 
     const resultado = await crearAlumno(admin, input, opciones);
 
-    expect(generateLink).toHaveBeenCalledWith({
-      type: 'invite',
-      email: input.email,
-      options: { redirectTo: 'http://localhost:5175/crear-contrasena' },
-    });
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
+    expect(generateLink).toHaveBeenCalledWith({ type: 'invite', email: input.email });
     expect(resultado.linkInvitacion).toBe(linkEsperado);
     expect(resultado.alumno).toMatchObject({
       id: alumnoId,
@@ -153,22 +169,17 @@ describe('crearAlumno', () => {
 
     await crearAlumno(admin, parseado, opciones);
 
-    expect(generateLink).toHaveBeenCalledWith({
-      type: 'invite',
-      email: input.email,
-      options: { redirectTo: 'http://localhost:5175/crear-contrasena' },
-    });
+    expect(generateLink).toHaveBeenCalledWith({ type: 'invite', email: input.email });
   });
 
   it('rechaza emails ya existentes sin tocar Auth', async () => {
-    const { admin, generateLink, inviteUserByEmail } = crearAdmin({ usuarioExistente: true });
+    const { admin, generateLink } = crearAdmin({ usuarioExistente: true });
 
     await expect(crearAlumno(admin, input, opciones)).rejects.toMatchObject({
       status: 409,
       code: 'USUARIO_YA_EXISTE',
     });
     expect(generateLink).not.toHaveBeenCalled();
-    expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
   it('revierte el usuario de Auth si falla el alta del alumno', async () => {
@@ -178,40 +189,46 @@ describe('crearAlumno', () => {
     expect(deleteUser).toHaveBeenCalledWith(userId);
   });
 
-  it('devuelve un error claro si el email ya existe en Auth', async () => {
-    const { admin } = crearAdmin({ fallaLink: true });
+  it('usa un link de recuperación si la cuenta ya está confirmada', async () => {
+    const { admin } = crearAdmin({ cuentaConfirmada: true });
 
-    await expect(crearAlumno(admin, input, opciones)).rejects.toMatchObject({
-      status: 409,
-      code: 'USUARIO_YA_EXISTE',
-    });
+    const resultado = await crearAlumno(admin, input, opciones);
+
+    expect(resultado.linkInvitacion).toBe(linkRecuperacionEsperado);
+  });
+});
+
+describe('regenerarInvitacion', () => {
+  it('genera un link nuevo para un alumno existente', async () => {
+    const { admin } = crearAdmin();
+
+    const resultado = await regenerarInvitacion(admin, alumnoId, opciones);
+
+    expect(resultado.linkInvitacion).toBe(linkEsperado);
   });
 
-  it('con el flag activo envía la invitación por email antes de generar el link', async () => {
-    const { admin, generateLink, inviteUserByEmail } = crearAdmin();
+  it('hace fallback a recuperación si la cuenta ya está confirmada', async () => {
+    const { admin } = crearAdmin({ cuentaConfirmada: true });
 
-    await crearAlumno(admin, input, { ...opciones, enviarEmailInvitacion: true });
+    const resultado = await regenerarInvitacion(admin, alumnoId, opciones);
 
-    expect(inviteUserByEmail).toHaveBeenCalledWith(input.email, {
-      redirectTo: 'http://localhost:5175/crear-contrasena',
-    });
-    expect(inviteUserByEmail.mock.invocationCallOrder[0]).toBeLessThan(
-      generateLink.mock.invocationCallOrder[0] ?? 0,
-    );
+    expect(resultado.linkInvitacion).toBe(linkRecuperacionEsperado);
   });
 
-  it('propaga el error del envío por email cuando el flag está activo', async () => {
-    const { admin, inviteUserByEmail } = crearAdmin();
-    inviteUserByEmail.mockResolvedValueOnce({
-      data: null,
-      error: { code: 'over_email_send_rate_limit', message: 'Rate limit exceeded' },
-    });
+  it('devuelve ALUMNO_NO_ENCONTRADO si no existe', async () => {
+    const { admin } = crearAdmin();
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        }),
+      }),
+    }));
+    const adminSinAlumno = { ...admin, from } as unknown as AdminClient;
 
     await expect(
-      crearAlumno(admin, input, { ...opciones, enviarEmailInvitacion: true }),
-    ).rejects.toMatchObject({
-      status: 500,
-    });
+      regenerarInvitacion(adminSinAlumno, alumnoId, opciones),
+    ).rejects.toMatchObject({ status: 404, code: 'ALUMNO_NO_ENCONTRADO' });
   });
 });
 

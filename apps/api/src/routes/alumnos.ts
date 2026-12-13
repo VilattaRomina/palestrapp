@@ -17,6 +17,7 @@ import {
   getAlumnoEstadoPorUsuario,
   getAlumnos,
   opcionesDesdeEnv,
+  regenerarInvitacion,
 } from '../services/alumnos';
 import type { ApiBindings, Env } from '../types';
 
@@ -43,6 +44,13 @@ export function alumnosRoutes(admin: AdminClient, env: Env) {
     const estado = await getAlumnoEstadoPorUsuario(getUserClient(c), usuarioId);
 
     return c.json(estado);
+  });
+
+  app.post('/:id/invitacion', requireRole('profe'), async (c) => {
+    const id = parseParam(c, 'id', idParamSchema);
+    const resultado = await regenerarInvitacion(admin, id, opcionesDesdeEnv(env));
+
+    return c.json(resultado);
   });
 
   app.get('/:id', requireRole('profe'), async (c) => {

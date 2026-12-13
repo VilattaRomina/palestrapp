@@ -7,6 +7,7 @@ import {
   type LoginInput,
   type RestablecerInput,
 } from './authSchemas';
+import type { TipoEnlace } from '@/lib/enlace';
 import { apiRequestPublic } from './api/client';
 import { setupSchema, usuarioSchema } from './api/schemas';
 import { supabase } from './supabase';
@@ -58,7 +59,7 @@ function mensajeDePassword(message: string): string {
   }
 
   if (normalizado.includes('session') || normalizado.includes('expired')) {
-    return 'El link de recuperación expiró. Pedí uno nuevo';
+    return 'El enlace expiró. Pedí uno nuevo';
   }
 
   return 'No se pudo actualizar la contraseña';
@@ -131,6 +132,22 @@ export async function crearProfe(input: CrearProfeInput): Promise<Usuario> {
       password: resultado.data.password,
     },
   });
+}
+
+/**
+ * Verifica el token del enlace (invitación o recuperación) y deja una sesión
+ * temporal. Se llama solo cuando la persona toca "Continuar", nunca al cargar
+ * la página.
+ */
+export async function verificarEnlace(tokenHash: string, tipo: TipoEnlace): Promise<void> {
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: tipo,
+  });
+
+  if (error) {
+    throw error;
+  }
 }
 
 export async function resetPassword(email: string, captchaToken?: string): Promise<void> {

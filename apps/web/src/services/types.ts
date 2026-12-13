@@ -66,6 +66,11 @@ export interface AlumnoInvitacion {
   linkInvitacion: string;
 }
 
+export interface RegenerarInvitacion {
+  /** Link nuevo para que el alumno cree o restablezca su contraseña. */
+  linkInvitacion: string;
+}
+
 export interface ActualizarAlumnoInput {
   nombre: string;
   apellido: string;

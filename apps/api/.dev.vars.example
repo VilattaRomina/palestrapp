@@ -7,4 +7,3 @@ SUPABASE_ANON_KEY=YOUR_ANON_KEY
 # https://*.pages.dev. En desarrollo local se permite http://localhost:5175.
 CORS_ORIGIN=https://palestrapp-7o3.pages.dev,https://*.palestrapp-7o3.pages.dev
 FRONTEND_URL=https://palestrapp-7o3.pages.dev
-INVITACION_ENVIA_EMAIL=false

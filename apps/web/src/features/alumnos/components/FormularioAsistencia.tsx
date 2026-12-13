@@ -32,6 +32,7 @@ export function FormularioAsistencia({
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isDirty },
   } = useForm<RegistrarAsistenciaForm>({
     resolver: zodResolver(registrarAsistenciaFormSchema),
@@ -43,6 +44,7 @@ export function FormularioAsistencia({
 
     try {
       await registrarAsistencia.mutateAsync({ alumnoId, ...input });
+      reset(input);
       onGuardado();
     } catch (error) {
       setErrorAccion(mensajeError(error));
@@ -86,7 +88,7 @@ export function FormularioAsistencia({
         </Button>
       </div>
 
-      <AvisoCambiosSinGuardar sucio={isDirty} />
+      <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />
     </form>
   );
 }

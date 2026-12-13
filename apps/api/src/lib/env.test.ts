@@ -6,7 +6,6 @@ const base = {
   SUPABASE_SERVICE_ROLE_KEY: 'service-role',
   SUPABASE_ANON_KEY: 'anon-key',
   FRONTEND_URL: 'https://app.example.com',
-  INVITACION_ENVIA_EMAIL: 'false' as const,
 };
 
 describe('parseEnv', () => {
@@ -58,11 +57,5 @@ describe('parseEnv', () => {
     expect(() =>
       parseEnv({ ...base, CORS_ORIGIN: 'https://app.example.com, banana' }),
     ).toThrow();
-  });
-
-  it('usa INVITACION_ENVIA_EMAIL por defecto en false', () => {
-    const env = parseEnv({ ...base, CORS_ORIGIN: 'https://app.example.com' });
-
-    expect(env.INVITACION_ENVIA_EMAIL).toBe('false');
   });
 });

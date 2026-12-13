@@ -15,7 +15,6 @@ const env: Env = {
   SUPABASE_ANON_KEY: 'anon-key',
   CORS_ORIGIN: [origen],
   FRONTEND_URL: 'https://app.example.com',
-  INVITACION_ENVIA_EMAIL: 'false',
 };
 
 function crearApp(

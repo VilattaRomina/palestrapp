@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ export function RegistroProfePage() {
       return;
     }
 
-    reset(values);
+    flushSync(() => reset(values));
 
     if (env.VITE_TURNSTILE_SITE_KEY) {
       await navigate('/login', {
@@ -156,7 +157,7 @@ export function RegistroProfePage() {
           {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
         </Button>
 
-        <AvisoCambiosSinGuardar sucio={isDirty} />
+        <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />
       </form>
 
       <Link

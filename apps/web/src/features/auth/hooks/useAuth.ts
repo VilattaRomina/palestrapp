@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  clasificarErrorEnlace,
+  ejecutarUnaVez,
+  type ErrorEnlaceInfo,
+  type ParametrosEnlace,
+} from '@/lib/enlace';
 import { toastError, toastErrorMensaje, toastExito } from '@/lib/toast';
 import * as authService from '@/services/authService';
 
@@ -69,31 +75,52 @@ export function useCrearContrasena() {
   });
 }
 
-export type EstadoLinkRecuperacion = 'cargando' | 'invalido' | 'listo';
+export type EstadoVerificacionEnlace = 'inicial' | 'verificando' | 'verificado' | 'error';
 
-export function useLinkRecuperacion(): EstadoLinkRecuperacion {
-  const [estado, setEstado] = useState<EstadoLinkRecuperacion>('cargando');
+export interface VerificacionEnlace {
+  estado: EstadoVerificacionEnlace;
+  error: ErrorEnlaceInfo | null;
+  continuar: () => Promise<void>;
+}
 
-  useEffect(() => {
-    let activo = true;
+/**
+ * Controla la verificación explícita de un enlace. No dispara verifyOtp hasta
+ * que se llama a `continuar`, y lo protege contra doble ejecución.
+ */
+export function useVerificacionEnlace(
+  parametros: ParametrosEnlace | null,
+): VerificacionEnlace {
+  const [estado, setEstado] = useState<EstadoVerificacionEnlace>('inicial');
+  const [error, setError] = useState<ErrorEnlaceInfo | null>(null);
 
-    authService
-      .getSession()
-      .then((sesion) => {
-        if (activo) {
-          setEstado(sesion ? 'listo' : 'invalido');
+  const verificar = useMemo(
+    () =>
+      ejecutarUnaVez(async () => {
+        if (!parametros) {
+          throw new Error('Enlace inválido');
         }
-      })
-      .catch(() => {
-        if (activo) {
-          setEstado('invalido');
-        }
-      });
 
-    return () => {
-      activo = false;
-    };
-  }, []);
+        await authService.verificarEnlace(parametros.token_hash, parametros.type);
+      }),
+    [parametros],
+  );
 
-  return estado;
+  const continuar = useCallback(async () => {
+    if (!parametros) {
+      return;
+    }
+
+    setError(null);
+    setEstado('verificando');
+
+    try {
+      await verificar();
+      setEstado('verificado');
+    } catch (errorVerificacion) {
+      setError(clasificarErrorEnlace(errorVerificacion));
+      setEstado('error');
+    }
+  }, [parametros, verificar]);
+
+  return { estado, error, continuar };
 }

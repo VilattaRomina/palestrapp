@@ -30,6 +30,10 @@ export const crearAlumnoResponseSchema = z.object({
   linkInvitacion: z.string().min(1),
 });
 
+export const regenerarInvitacionResponseSchema = z.object({
+  linkInvitacion: z.string().min(1),
+});
+
 export const asistenciaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),

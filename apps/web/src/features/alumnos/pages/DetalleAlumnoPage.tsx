@@ -10,9 +10,14 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { FormularioAsistencia } from '../components/FormularioAsistencia';
 import { FormularioDatosAlumno } from '../components/FormularioDatosAlumno';
 import { FormularioPago } from '../components/FormularioPago';
+import { LinkInvitacion } from '../components/LinkInvitacion';
 import { PageContainer } from '../components/PageContainer';
 import { PageHeader } from '../components/PageHeader';
-import { useAlumno, useDarDeBajaAlumno } from '../hooks/useAlumnos';
+import {
+  useAlumno,
+  useDarDeBajaAlumno,
+  useRegenerarInvitacion,
+} from '../hooks/useAlumnos';
 import { useAsistencias, useEliminarAsistencia } from '../hooks/useAsistencia';
 import { usePagos } from '../hooks/usePagos';
 import { useRutinaAsignada } from '../hooks/useRutinaAsignada';
@@ -36,11 +41,13 @@ export function DetalleAlumnoPage() {
   const asistenciasQuery = useAsistencias(alumnoId);
   const rutinaQuery = useRutinaAsignada(alumnoId);
   const darDeBaja = useDarDeBajaAlumno();
+  const regenerarInvitacion = useRegenerarInvitacion();
   const eliminarAsistencia = useEliminarAsistencia();
   const [formulario, setFormulario] = useState<FormularioActivo>(null);
   const [editandoPago, setEditandoPago] = useState<Pago | null>(null);
   const [borrandoAsistencia, setBorrandoAsistencia] = useState<Asistencia | null>(null);
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
+  const [linkRegenerado, setLinkRegenerado] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
   const alumno = alumnoQuery.data;
@@ -68,6 +75,21 @@ export function DetalleAlumnoPage() {
       await navigate('/alumnos');
     } catch (error) {
       setConfirmandoBaja(false);
+      setErrorAccion(mensajeError(error));
+    }
+  }
+
+  async function generarLink() {
+    if (!alumno) {
+      return;
+    }
+
+    setErrorAccion(null);
+
+    try {
+      const resultado = await regenerarInvitacion.mutateAsync(alumno.id);
+      setLinkRegenerado(resultado.linkInvitacion);
+    } catch (error) {
       setErrorAccion(mensajeError(error));
     }
   }
@@ -326,6 +348,38 @@ export function DetalleAlumnoPage() {
             Eliminar alumno
           </Button>
         ) : null}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-subtitle">Link de acceso</h2>
+          <p className="text-caption text-muted-foreground">
+            Generá un link nuevo para que {nombreCompleto(alumno)} cree o restablezca su
+            contraseña. El link anterior deja de funcionar.
+          </p>
+        </div>
+
+        {linkRegenerado ? (
+          <LinkInvitacion
+            link={linkRegenerado}
+            nombre={nombreCompleto(alumno)}
+            onRegenerar={() => {
+              void generarLink();
+            }}
+            regenerando={regenerarInvitacion.isPending}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            onClick={() => {
+              void generarLink();
+            }}
+            disabled={regenerarInvitacion.isPending}
+            aria-busy={regenerarInvitacion.isPending}
+          >
+            {regenerarInvitacion.isPending ? 'Generando…' : 'Generar link de invitación'}
+          </Button>
+        )}
       </section>
 
       <Button asChild variant="outline" className="w-full">

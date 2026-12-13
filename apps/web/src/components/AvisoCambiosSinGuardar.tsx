@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -14,14 +14,17 @@ import {
 export interface AvisoCambiosSinGuardarProps {
   /** true cuando el formulario tiene cambios sin guardar. */
   sucio: boolean;
+  /** Guarda el formulario en curso. Se usa en "Guardar cambios". */
+  onGuardar: () => void | Promise<void>;
 }
 
 /**
  * Aviso al salir de un formulario con cambios sin guardar: bloquea la
- * navegación interna (useBlocker) y el cierre de la pestaña (beforeunload),
- * y ofrece continuar editando o salir igual.
+ * navegación interna (useBlocker) y el cierre de la pestaña (beforeunload).
+ * Ofrece guardar los cambios o salir sin guardarlos; no permite "seguir
+ * editando" desde el diálogo.
  */
-export function AvisoCambiosSinGuardar({ sucio }: AvisoCambiosSinGuardarProps) {
+export function AvisoCambiosSinGuardar({ sucio, onGuardar }: AvisoCambiosSinGuardarProps) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       sucio && currentLocation.pathname !== nextLocation.pathname,
@@ -45,28 +48,39 @@ export function AvisoCambiosSinGuardar({ sucio }: AvisoCambiosSinGuardarProps) {
     return null;
   }
 
+  async function guardar() {
+    blocker.reset?.();
+    await onGuardar();
+  }
+
+  function salirSinGuardar() {
+    blocker.proceed?.();
+  }
+
   return (
-    <AlertDialog
-      open
-      onOpenChange={(abierto) => {
-        if (!abierto) {
-          blocker.reset?.();
-        }
-      }}
-    >
-      <AlertDialogContent>
+    <AlertDialog open onOpenChange={() => undefined}>
+      <AlertDialogContent
+        onEscapeKeyDown={(evento) => {
+          evento.preventDefault();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Hay cambios sin guardar</AlertDialogTitle>
           <AlertDialogDescription>
-            Si salís ahora, se pierden los cambios que hiciste en este formulario.
+            Guardá los cambios o salí sin guardarlos. Si salís ahora, se pierden.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => blocker.reset?.()}>
-            Seguir editando
-          </AlertDialogCancel>
-          <AlertDialogAction onClick={() => blocker.proceed?.()}>
+          <Button type="button" variant="outline" onClick={salirSinGuardar}>
             Salir sin guardar
+          </Button>
+          <AlertDialogAction
+            onClick={(evento) => {
+              evento.preventDefault();
+              void guardar();
+            }}
+          >
+            Guardar cambios
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

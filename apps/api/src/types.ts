@@ -14,10 +14,8 @@ export interface Env {
   SUPABASE_ANON_KEY: string;
   /** Orígenes permitidos: URLs exactas o patrones `https://*.dominio`. */
   CORS_ORIGIN: string[];
-  /** Origin del frontend, para armar el redirectTo de los links de invitación. */
+  /** Origin del frontend, para armar los links de invitación y recuperación. */
   FRONTEND_URL: string;
-  /** 'true' | 'false': envía la invitación por email vía Supabase (requiere SMTP propio). */
-  INVITACION_ENVIA_EMAIL: 'true' | 'false';
   /**
    * Binding de rate limiting de Cloudflare. En tests y en `parseEnv` puede no
    * estar; en producción `wrangler.toml` lo define.
@@ -62,6 +60,11 @@ export interface AlumnoDto {
 export interface CrearAlumnoResponse {
   alumno: AlumnoDto;
   /** Link de invitación para que el alumno defina su contraseña. */
+  linkInvitacion: string;
+}
+
+export interface RegenerarInvitacionResponse {
+  /** Link de invitación nuevo; invalida cualquier link anterior. */
   linkInvitacion: string;
 }
 

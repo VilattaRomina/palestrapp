@@ -733,7 +733,7 @@ export function ArmarRutinaPage() {
         confirmar={confirmarReemplazo}
       />
 
-      <AvisoCambiosSinGuardar sucio={sucio} />
+      <AvisoCambiosSinGuardar sucio={sucio} onGuardar={guardar} />
     </PageContainer>
   );
 }

@@ -30,6 +30,7 @@ export function FormularioDatosAlumno({
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isDirty },
   } = useForm<ActualizarAlumnoForm>({
     resolver: zodResolver(actualizarAlumnoSchema),
@@ -47,6 +48,7 @@ export function FormularioDatosAlumno({
 
     try {
       await actualizarAlumno.mutateAsync({ id: alumno.id, input });
+      reset(input);
       onGuardado();
     } catch (error) {
       setErrorAccion(mensajeError(error));
@@ -113,7 +115,7 @@ export function FormularioDatosAlumno({
         </Button>
       </div>
 
-      <AvisoCambiosSinGuardar sucio={isDirty} />
+      <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />
     </form>
   );
 }

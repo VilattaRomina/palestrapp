@@ -4,6 +4,7 @@ import {
   alumnoEstadoSchema,
   alumnosEstadoSchema,
   crearAlumnoResponseSchema,
+  regenerarInvitacionResponseSchema,
 } from './api/schemas';
 import { actualizarAlumnoSchema, crearAlumnoSchema } from './alumnosSchemas';
 import type {
@@ -11,6 +12,7 @@ import type {
   AlumnoEstado,
   AlumnoInvitacion,
   CrearAlumnoInput,
+  RegenerarInvitacion,
 } from './types';
 
 function esNoEncontrado(error: unknown): boolean {
@@ -62,6 +64,12 @@ export function actualizarAlumno(
   return apiRequest(`/alumnos/${id}`, alumnoEstadoSchema, {
     method: 'PATCH',
     body: parsed,
+  });
+}
+
+export function regenerarInvitacion(id: string): Promise<RegenerarInvitacion> {
+  return apiRequest(`/alumnos/${id}/invitacion`, regenerarInvitacionResponseSchema, {
+    method: 'POST',
   });
 }
 
