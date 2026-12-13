@@ -32,7 +32,7 @@ Requiere Node >= 22.13 y pnpm 11.
 - `pnpm install`: instala el workspace.
 - `pnpm dev`: levanta `apps/web`.
 - `pnpm dev:api`: levanta `apps/api` con Wrangler. Requiere `apps/api/.dev.vars` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGIN` (lista de orígenes separada por comas, acepta patrones `https://*.dominio`) y `FRONTEND_URL`.
-- `pnpm --filter @pale/api deploy`: despliega el Worker. La service role key se configura como secreto (`wrangler secret put SUPABASE_SERVICE_ROLE_KEY`), nunca en el repo ni en el frontend.
+- `pnpm --filter @pale/api run deploy`: despliega el Worker (el `run` hace falta: en pnpm 11 `deploy` es un subcomando propio y sin `run` falla con `ERR_PNPM_INVALID_DEPLOY_TARGET`). La service role key se configura como secreto (`wrangler secret put SUPABASE_SERVICE_ROLE_KEY`), nunca en el repo ni en el frontend. El frontend se despliega solo: Cloudflare Pages está linkeado al repo y buildea al hacer push a `main`.
 - `pnpm build`: typecheck de web y api + build de producción con PWA.
 - `pnpm preview`: sirve el build.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`: verificaciones del workspace.
