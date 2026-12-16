@@ -5,8 +5,12 @@ import { App } from './App';
 import { ThemeProvider } from './components/theme/ThemeProvider';
 import { Toaster } from './components/ui/sonner';
 import { AuthProvider } from './features/auth/AuthProvider';
+import { AvisoActualizacion } from './features/pwa/components/AvisoActualizacion';
+import { registrarGuardaPreloadError } from './features/pwa/preloadError';
 import { applyTheme, getStoredTheme } from './lib/theme';
 import './index.css';
+
+registrarGuardaPreloadError();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +36,7 @@ createRoot(rootElement).render(
         <AuthProvider>
           <App />
         </AuthProvider>
+        <AvisoActualizacion />
         <Toaster />
       </ThemeProvider>
     </QueryClientProvider>

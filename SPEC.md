@@ -124,7 +124,24 @@ Navegación inferior con cuatro pestañas: Inicio, Rutina, Boulders y Perfil.
 Las rutas legacy del alumno `/muros`, `/muros/:muroId` y `/muros/:muroId/fotos/:fotoId` ya no existen y redirigen a `/alumno/boulders`. Si las abre el profe, se redirigen a `/boulders`, `/boulders/muros/:muroId` y `/boulders/muros/:muroId` respectivamente (sin cambios). Las rutas del profe siguen siendo `/boulders`, `/boulders/nuevo`, `/boulders/:boulderId`, `/boulders/:boulderId/editar`, `/boulders/muros` y `/boulders/muros/:muroId`. Implementado en `apps/web/src/features/alumno/`, `apps/web/src/features/muros/MurosRoutes.tsx` y `apps/web/src/App.tsx`.
 
 ### 7.8 PWA
-Manifest, íconos, instalable. Cache de assets estáticos. Sin promesas de offline para datos en v1.
+Manifest, íconos, instalable. Sin promesas de offline para datos en v1.
+
+Actualizaciones: `vite-plugin-pwa` con `registerType: 'prompt'`. La app **nunca recarga sola**: cuando hay un service worker nuevo muestra un aviso discreto con "Hay una versión nueva", botón "Actualizar" (activa el service worker nuevo y recarga) y "Después". Si hay cambios sin guardar en un formulario, el aviso lo menciona. "Después" oculta el aviso solo en memoria durante la sesión actual; al volver a abrir la app, si sigue habiendo una versión en espera, el aviso reaparece. Se busca actualización al volver a primer plano (`visibilitychange`) y cada 30 minutos mientras la app está abierta, cubriendo la PWA de iOS, que se suspende en lugar de cerrarse.
+
+Caché: precache solo de archivos estáticos propios (JS, CSS, HTML, íconos, fuentes, manifest). Las llamadas a Supabase (auth, REST y API de storage) y a la API propia usan `NetworkOnly`, jamás se cachean. Las fotos firmadas de Storage usan `NetworkFirst` con expiración para no mostrar imágenes obsoletas. `public/_headers` de Cloudflare Pages fija `Cache-Control: no-cache` para `/sw.js`, `/index.html`, el manifest y el fallback de navegación, y `public, max-age=31536000, immutable` para `/assets/*` (los defaults de Pages son `public, max-age=0, must-revalidate`; las reglas más específicas usan `! Cache-Control` para reemplazar el valor sin concatenarlo).
+
+Versiones viejas abiertas: si una carga dinámica falla (`vite:preloadError`), se recarga la página una sola vez por sesión de pestaña con una guarda en `sessionStorage`, evitando bucles en lugar de dejar una pantalla en blanco. La guarda se limpia al aplicar una actualización desde el aviso.
+
+Versión visible: la pantalla Más muestra la versión de la app (hash corto del commit de git, o `dev` si no está disponible) para confirmar qué build corre cada persona.
+
+Procedimiento de prueba manual:
+1. `pnpm --filter @pale/web build && pnpm --filter @pale/web preview` con una pestaña abierta. Hacer un cambio visible, volver a buildear y dejar la pestaña vieja abierta. Al volver a primer plano (cambiar de pestaña y regresar) debe aparecer "Hay una versión nueva" sin recargar; al tocar "Actualizar" se activa el SW nuevo, la página se recarga y se ve el cambio.
+2. Con el aviso visible, tocar "Después", cerrar y reabrir la app (o recargar): el aviso debe reaparecer si el SW en espera sigue pendiente.
+3. Escribir en un formulario con cambios sin guardar y provocar una actualización: el aviso debe mencionar los cambios sin guardar y no recargar hasta tocar "Actualizar".
+4. En la pestaña vieja, navegar a una ruta lazy (por ejemplo `/boulders/nuevo`) después de un deploy: si el chunk falla, la página se recarga una sola vez y no entra en bucle.
+5. En un deploy de Cloudflare Pages, verificar con `curl -I` que `/sw.js`, `/index.html` y `/manifest.webmanifest` responden `Cache-Control: no-cache`, y que un archivo de `/assets/*` responde `public, max-age=31536000, immutable`.
+6. Confirmar en Más que se muestra la versión del build y que coincide con el commit desplegado.
+7. Con las DevTools en offline o bloqueando una request a Supabase/API, confirmar que no se sirven datos cacheados (NetworkOnly) y que una foto no reemplazada no queda servida desde una copia vieja (NetworkFirst).
 
 ## 8. Diseño
 

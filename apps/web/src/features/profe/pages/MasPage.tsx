@@ -25,6 +25,7 @@ export function MasPage() {
           <p className="text-caption text-muted-foreground">
             {usuario.rol === 'profe' ? 'Profe' : 'Alumno'}
           </p>
+          <p className="text-caption text-muted-foreground">Versión {__APP_VERSION__}</p>
         </CardContent>
       </Card>
 

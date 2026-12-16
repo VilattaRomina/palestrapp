@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -6,6 +7,37 @@ import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
+
+function obtenerVersionApp(): string {
+  try {
+    const hash = execSync('git rev-parse --short HEAD', {
+      cwd: rootDir,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .toString()
+      .trim();
+
+    return hash || 'dev';
+  } catch {
+    return 'dev';
+  }
+}
+
+function obtenerOrigen(valor: string | undefined): string | null {
+  if (!valor) {
+    return null;
+  }
+
+  try {
+    return new URL(valor).origin;
+  } catch {
+    return null;
+  }
+}
+
+function escaparRegex(valor: string): string {
+  return valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, rootDir, '');
@@ -49,7 +81,13 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  const apiOrigin = obtenerOrigen(env.VITE_API_URL);
+  const supabaseOrigin = obtenerOrigen(env.VITE_SUPABASE_URL);
+
   return {
+    define: {
+      __APP_VERSION__: JSON.stringify(obtenerVersionApp()),
+    },
     server: {
       port: 5175,
       strictPort: true,
@@ -58,7 +96,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: ['favicon.svg', 'icons/icon.svg'],
         manifest: {
           name: 'Bíceps Mental Escalada',
@@ -87,8 +125,43 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,jpg,json,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+          globIgnores: ['**/referencia/**'],
           navigateFallback: '/index.html',
+          cleanupOutdatedCaches: true,
+          runtimeCaching: [
+            ...(supabaseOrigin
+              ? [
+                  {
+                    urlPattern: new RegExp(
+                      `^${escaparRegex(supabaseOrigin)}/storage/v1/object/`,
+                    ),
+                    handler: 'NetworkFirst' as const,
+                    options: {
+                      cacheName: 'fotos-muros',
+                      networkTimeoutSeconds: 3,
+                      cacheableResponse: { statuses: [0, 200] },
+                      expiration: {
+                        maxEntries: 80,
+                        maxAgeSeconds: 60 * 60 * 24 * 30,
+                      },
+                    },
+                  },
+                  {
+                    urlPattern: new RegExp(`^${escaparRegex(supabaseOrigin)}/`),
+                    handler: 'NetworkOnly' as const,
+                  },
+                ]
+              : []),
+            ...(apiOrigin
+              ? [
+                  {
+                    urlPattern: new RegExp(`^${escaparRegex(apiOrigin)}/`),
+                    handler: 'NetworkOnly' as const,
+                  },
+                ]
+              : []),
+          ],
         },
       }),
     ],

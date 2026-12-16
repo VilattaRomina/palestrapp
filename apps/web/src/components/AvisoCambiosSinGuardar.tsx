@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { marcarCambiosSinGuardar } from '@/lib/cambiosSinGuardar';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,14 @@ export interface AvisoCambiosSinGuardarProps {
  * editando" desde el diálogo.
  */
 export function AvisoCambiosSinGuardar({ sucio, onGuardar }: AvisoCambiosSinGuardarProps) {
+  const id = useId();
+
+  useEffect(() => {
+    marcarCambiosSinGuardar(id, sucio);
+
+    return () => marcarCambiosSinGuardar(id, false);
+  }, [id, sucio]);
+
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       sucio && currentLocation.pathname !== nextLocation.pathname,
