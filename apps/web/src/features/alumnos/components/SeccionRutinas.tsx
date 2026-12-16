@@ -1,4 +1,4 @@
-import { Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
@@ -123,6 +123,12 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                   <Link to={`/rutinas/${rutina.id}`}>
                     <Pencil className="size-4" aria-hidden="true" />
                     Editar
+                  </Link>
+                </Button>
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={`/rutinas/${rutina.id}/vista`}>
+                    <Eye className="size-4" aria-hidden="true" />
+                    Ver
                   </Link>
                 </Button>
                 {rutina.activa ? (

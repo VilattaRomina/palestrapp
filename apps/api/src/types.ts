@@ -150,8 +150,8 @@ export interface RutinaEjercicioDto {
   orden: number;
   series: number;
   repeticiones?: number;
-  duracionSegundos?: number;
-  descansoSegundos?: number;
+  duracion?: string;
+  descanso?: string;
   notas?: string;
   createdAt: string;
   updatedAt: string;

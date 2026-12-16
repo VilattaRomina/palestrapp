@@ -33,6 +33,11 @@ const migracionSinEtiqueta = path.resolve(
   '../../supabase/migrations/202612130003_rutina_sin_etiqueta.sql',
 );
 
+const migracionTextoLibre = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612150001_rutina_texto_libre.sql',
+);
+
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
 const rutinaUno = '33333333-3333-4333-8333-333333333333';
@@ -216,11 +221,11 @@ const preEstado = `
     values ('Sin usar', false, 'fuerza', 'repeticiones');
 
   insert into public.rutina_ejercicio
-    (rutina_id, ejercicio_id, orden, series, repeticiones)
-    values ('${rutinaUno}', '${dominadasId}', 0, 3, 8),
-           ('${rutinaUno}', '${customId}', 1, 3, 10),
-           ('${rutinaUno}', '${lastradasId}', 2, 4, 6),
-           ('${rutinaDos}', '${obsoletoId}', 0, 2, 12);
+    (rutina_id, ejercicio_id, orden, series, repeticiones, duracion_segundos, descanso_segundos)
+    values ('${rutinaUno}', '${dominadasId}', 0, 3, 8, null, 45),
+           ('${rutinaUno}', '${customId}', 1, 3, 10, null, null),
+           ('${rutinaUno}', '${lastradasId}', 2, 4, null, 90, null),
+           ('${rutinaDos}', '${obsoletoId}', 0, 2, 12, null, null);
 
   insert into storage.buckets (id, name) values ('ejercicios', 'Ejercicios');
   insert into storage.objects (bucket_id, name) values ('ejercicios', 'referencia.mp4');
@@ -244,6 +249,7 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(await readFile(migracionBiblioteca, 'utf8'));
     await db.exec(await readFile(migracionVarias, 'utf8'));
     await db.exec(await readFile(migracionSinEtiqueta, 'utf8'));
+    await db.exec(await readFile(migracionTextoLibre, 'utf8'));
     await db.exec(`
       create or replace function auth.uid()
       returns uuid
@@ -551,7 +557,7 @@ describe('migraciones de rutinas y catálogo', () => {
             categoria: 'escalada',
             medida: 'tiempo',
             series: 2,
-            duracionSegundos: 60,
+            duracion: '1 min',
           },
         ],
       },
@@ -683,5 +689,75 @@ describe('migraciones de rutinas y catálogo', () => {
          values ('Dominadas', 'fuerza', 'repeticiones', false)`,
       ),
     ).resolves.toBeDefined();
+  });
+  it('convierte la duración y el descanso viejos a texto legible', async () => {
+    const filas = await db.query<{
+      orden: number;
+      duracion: string | null;
+      descanso: string | null;
+    }>(
+      `select orden, duracion, descanso
+       from public.rutina_ejercicio
+       where rutina_id = $1
+       order by orden`,
+      [rutinaUno],
+    );
+
+    expect(filas.rows[0]?.descanso).toBe('45 s');
+    expect(filas.rows[2]?.duracion).toBe('1 min 30 s');
+  });
+
+  it('guarda duración y descanso como texto libre y los conserva al duplicar', async () => {
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [usuarioId]);
+
+    const grupos = JSON.stringify([
+      {
+        titulo: 'Bloque',
+        ejercicios: [
+          {
+            nombreLibre: 'Suspensión en barra',
+            series: 2,
+            duracion: '1 min con banda',
+            descanso: 'lo que tarde en recuperar',
+          },
+        ],
+      },
+    ]);
+    const guardada = await db.query<{ id: string }>(
+      `select id
+       from public.guardar_rutina(null, $1, 'Texto libre', $2::jsonb)`,
+      [alumnoId, grupos],
+    );
+    const rutinaLibreId = guardada.rows[0]?.id ?? '';
+    const fila = await db.query<{ duracion: string | null; descanso: string | null }>(
+      `select duracion, descanso
+       from public.rutina_ejercicio
+       where rutina_id = $1`,
+      [rutinaLibreId],
+    );
+
+    expect(fila.rows[0]).toEqual({
+      duracion: '1 min con banda',
+      descanso: 'lo que tarde en recuperar',
+    });
+
+    const copia = await db.query<{ id: string }>(
+      `select id from public.duplicar_rutina($1, $2)`,
+      [rutinaLibreId, alumnoId],
+    );
+    const filaCopia = await db.query<{
+      duracion: string | null;
+      descanso: string | null;
+    }>(
+      `select duracion, descanso
+       from public.rutina_ejercicio
+       where rutina_id = $1`,
+      [copia.rows[0]?.id],
+    );
+
+    expect(filaCopia.rows[0]).toEqual({
+      duracion: '1 min con banda',
+      descanso: 'lo que tarde en recuperar',
+    });
   });
 });

@@ -214,8 +214,8 @@ export type RutinaEjercicioRow = {
   orden: number;
   series: number;
   repeticiones: number | null;
-  duracion_segundos: number | null;
-  descanso_segundos: number | null;
+  duracion: string | null;
+  descanso: string | null;
   notas: string | null;
   created_at: string;
   updated_at: string;
@@ -230,8 +230,8 @@ type RutinaEjercicioInsert = {
   orden: number;
   series: number;
   repeticiones?: number | null;
-  duracion_segundos?: number | null;
-  descanso_segundos?: number | null;
+  duracion?: string | null;
+  descanso?: string | null;
   notas?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -245,8 +245,8 @@ type RutinaEjercicioUpdate = {
   orden?: number;
   series?: number;
   repeticiones?: number | null;
-  duracion_segundos?: number | null;
-  descanso_segundos?: number | null;
+  duracion?: string | null;
+  descanso?: string | null;
   notas?: string | null;
   updated_at?: string;
 };

@@ -20,8 +20,8 @@ export interface BorradorEjercicio {
   series: number;
   metrica: Metrica;
   repeticiones?: number;
-  duracionSegundos?: number;
-  descansoSegundos?: number;
+  duracion?: string;
+  descanso?: string;
   notas?: string;
 }
 
@@ -84,14 +84,10 @@ export function desdeRutinaEjercicio(item: RutinaEjercicio): BorradorEjercicio {
         }
       : {}),
     series: item.series,
-    metrica: item.duracionSegundos !== undefined ? 'duracion' : 'repeticiones',
+    metrica: item.duracion !== undefined ? 'duracion' : 'repeticiones',
     ...(item.repeticiones === undefined ? {} : { repeticiones: item.repeticiones }),
-    ...(item.duracionSegundos === undefined
-      ? {}
-      : { duracionSegundos: item.duracionSegundos }),
-    ...(item.descansoSegundos === undefined
-      ? {}
-      : { descansoSegundos: item.descansoSegundos }),
+    ...(item.duracion === undefined ? {} : { duracion: item.duracion }),
+    ...(item.descanso === undefined ? {} : { descanso: item.descanso }),
     ...(item.notas === undefined ? {} : { notas: item.notas }),
   };
 }
@@ -131,8 +127,8 @@ export function firmaRutina(
         item.series,
         item.metrica,
         item.repeticiones ?? null,
-        item.duracionSegundos ?? null,
-        item.descansoSegundos ?? null,
+        item.duracion ?? null,
+        item.descanso ?? null,
         item.notas ?? '',
         item.guardarEnBiblioteca ?? false,
         item.categoria ?? '',
@@ -143,11 +139,10 @@ export function firmaRutina(
 }
 
 function aInput(item: BorradorEjercicio): RutinaEjercicioInput {
+  const descanso = item.descanso?.trim();
   const base = {
     series: item.series,
-    ...(item.descansoSegundos === undefined
-      ? {}
-      : { descansoSegundos: item.descansoSegundos }),
+    ...(descanso && descanso.length > 0 ? { descanso } : {}),
     ...(item.notas && item.notas.trim().length > 0 ? { notas: item.notas.trim() } : {}),
   };
 
@@ -167,7 +162,7 @@ function aInput(item: BorradorEjercicio): RutinaEjercicioInput {
 
   return item.metrica === 'repeticiones'
     ? { ...base, ...origen, repeticiones: item.repeticiones ?? 0 }
-    : { ...base, ...origen, duracionSegundos: item.duracionSegundos ?? 0 };
+    : { ...base, ...origen, duracion: item.duracion?.trim() ?? '' };
 }
 
 export function aInputGrupo(grupo: BorradorGrupo): RutinaGrupoInput {

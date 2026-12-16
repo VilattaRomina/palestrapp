@@ -1,10 +1,5 @@
 import { Card } from '@/components/ui/card';
-import {
-  formatDescanso,
-  formatRepeticiones,
-  formatSeries,
-  formatTiempo,
-} from '@/lib/descanso';
+import { formatRepeticiones, formatSeries, textoConValor } from '@/lib/descanso';
 import type { RutinaEjercicio } from '@/services/types';
 
 interface TarjetaEjercicioProps {
@@ -30,12 +25,15 @@ export function TarjetaEjercicio({
   ejercicio,
   mostrarNota = true,
 }: TarjetaEjercicioProps) {
-  const porTiempo = ejercicio.duracionSegundos !== undefined;
-  const metrica = porTiempo
-    ? formatTiempo(ejercicio.duracionSegundos ?? 0)
-    : ejercicio.repeticiones !== undefined
-      ? formatRepeticiones(ejercicio.repeticiones)
-      : 'Sin métrica';
+  const duracion = textoConValor(ejercicio.duracion);
+  const porTiempo = ejercicio.duracion !== undefined;
+  const metrica =
+    duracion !== undefined
+      ? duracion
+      : ejercicio.repeticiones !== undefined
+        ? formatRepeticiones(ejercicio.repeticiones)
+        : 'Sin métrica';
+  const descanso = textoConValor(ejercicio.descanso) ?? 'Sin descanso indicado';
 
   return (
     <Card className="p-4">
@@ -50,7 +48,7 @@ export function TarjetaEjercicio({
           />
           <Dato
             etiqueta="Descanso entre series"
-            valor={formatDescanso(ejercicio.descansoSegundos)}
+            valor={descanso}
           />
         </dl>
 

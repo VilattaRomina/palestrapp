@@ -69,9 +69,6 @@ export function ArmarRutinaPage() {
   );
   const [destino, setDestino] = useState<string | null>(null);
   const [duplicarAbierto, setDuplicarAbierto] = useState(false);
-  const [descansosInvalidos, setDescansosInvalidos] = useState<ReadonlySet<string>>(
-    () => new Set<string>(),
-  );
   const cargadoId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -90,7 +87,6 @@ export function ArmarRutinaPage() {
     setLineaBase(firmaRutina('', alumnoIdInicial ?? '', inicial));
     setDestino(null);
     setDuplicarAbierto(false);
-    setDescansosInvalidos(new Set<string>());
   }, [rutinaId, alumnoIdInicial]);
 
   useEffect(() => {
@@ -105,7 +101,6 @@ export function ArmarRutinaPage() {
     setGrupos(borrador.grupos);
     setExpandidoId(borrador.grupos.flatMap((grupo) => grupo.ejercicios)[0]?.id ?? null);
     setLineaBase(firmaRutina(borrador.nombre, borrador.alumnoId, borrador.grupos));
-    setDescansosInvalidos(new Set<string>());
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
 
@@ -151,27 +146,6 @@ export function ArmarRutinaPage() {
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
   const alumnoEnLista = alumnosQuery.data?.some((alumno) => alumno.id === alumnoId) ?? false;
-  const hayDescansoInvalido = grupos.some((grupo) =>
-    grupo.ejercicios.some((item) => descansosInvalidos.has(item.id)),
-  );
-
-  function marcarDescansoInvalido(itemId: string, invalido: boolean) {
-    setDescansosInvalidos((prev) => {
-      if (prev.has(itemId) === invalido) {
-        return prev;
-      }
-
-      const copia = new Set(prev);
-
-      if (invalido) {
-        copia.add(itemId);
-      } else {
-        copia.delete(itemId);
-      }
-
-      return copia;
-    });
-  }
 
   function actualizarGrupo(
     grupoId: string,
@@ -202,25 +176,25 @@ export function ArmarRutinaPage() {
       const copia = { ...item, metrica };
 
       if (metrica === 'repeticiones') {
-        delete copia.duracionSegundos;
-        copia.repeticiones = item.duracionSegundos ?? 10;
+        delete copia.duracion;
+        copia.repeticiones = item.repeticiones ?? 10;
       } else {
         delete copia.repeticiones;
-        copia.duracionSegundos = item.repeticiones ? item.repeticiones * 5 : 40;
+        copia.duracion = item.duracion ?? '';
       }
 
       return copia;
     });
   }
 
-  function cambiarDescanso(grupoId: string, itemId: string, value: number | undefined) {
+  function cambiarDescanso(grupoId: string, itemId: string, value: string) {
     actualizarEjercicio(grupoId, itemId, (item) => {
       const copia = { ...item };
 
-      if (value === undefined) {
-        delete copia.descansoSegundos;
+      if (value.length === 0) {
+        delete copia.descanso;
       } else {
-        copia.descansoSegundos = value;
+        copia.descanso = value;
       }
 
       return copia;
@@ -356,11 +330,6 @@ export function ArmarRutinaPage() {
   }
 
   function validarPayload(): GuardarRutinaInput | null {
-    if (hayDescansoInvalido) {
-      setError('Revisá el descanso marcado en rojo.');
-      return null;
-    }
-
     const payload = construirPayload();
 
     if (!payload) {
@@ -579,13 +548,10 @@ export function ArmarRutinaPage() {
                     onCambiarDuracion={(value) =>
                       actualizarEjercicio(grupo.id, item.id, (actual) => ({
                         ...actual,
-                        duracionSegundos: value,
+                        duracion: value,
                       }))
                     }
                     onCambiarDescanso={(value) => cambiarDescanso(grupo.id, item.id, value)}
-                    onDescansoInvalido={(invalido) =>
-                      marcarDescansoInvalido(item.id, invalido)
-                    }
                     onCambiarNotas={(value) => cambiarNotas(grupo.id, item.id, value)}
                     onCambiarGuardarEnBiblioteca={(value) =>
                       actualizarEjercicio(grupo.id, item.id, (actual) => ({

@@ -28,7 +28,7 @@ describe('guardarRutinaSchema', () => {
         grupos: [
           {
             titulo: 'Fuerza',
-            ejercicios: [{ ejercicioId, series: 3, duracionSegundos: 40 }],
+            ejercicios: [{ ejercicioId, series: 3, duracion: '40 segundos' }],
           },
         ],
       }).success,
@@ -41,7 +41,21 @@ describe('guardarRutinaSchema', () => {
       grupos: [
         {
           titulo: 'Fuerza',
-          ejercicios: [{ ejercicioId, series: 3, repeticiones: 8, duracionSegundos: 40 }],
+          ejercicios: [{ ejercicioId, series: 3, repeticiones: 8, duracion: '40 segundos' }],
+        },
+      ],
+    });
+
+    expect(resultado.success).toBe(false);
+  });
+
+  it('rechaza duración vacía cuando la métrica es duración', () => {
+    const resultado = guardarRutinaSchema.safeParse({
+      ...rutina,
+      grupos: [
+        {
+          titulo: 'Fuerza',
+          ejercicios: [{ ejercicioId, series: 3, duracion: '   ' }],
         },
       ],
     });

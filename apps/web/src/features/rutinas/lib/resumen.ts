@@ -1,28 +1,20 @@
-import {
-  formatDescanso,
-  formatRepeticiones,
-  formatSeries,
-  formatTiempo,
-} from '@/lib/descanso';
+import { formatRepeticiones, formatSeries, textoConValor } from '@/lib/descanso';
 
 interface ResumenEjercicioInput {
   series: number;
   repeticiones?: number;
-  duracionSegundos?: number;
-  descansoSegundos?: number;
+  duracion?: string;
+  descanso?: string;
 }
 
 export function resumenEjercicio(item: ResumenEjercicioInput): string {
   const metrica =
     item.repeticiones !== undefined
       ? formatRepeticiones(item.repeticiones)
-      : item.duracionSegundos !== undefined
-        ? formatTiempo(item.duracionSegundos)
-        : 'sin métrica';
-  const descanso =
-    item.descansoSegundos === undefined
-      ? ' · sin descanso indicado'
-      : ` · descanso ${formatDescanso(item.descansoSegundos)}`;
+      : textoConValor(item.duracion) ?? 'sin métrica';
+  const descanso = textoConValor(item.descanso);
+  const textoDescanso =
+    descanso === undefined ? ' · sin descanso indicado' : ` · descanso ${descanso}`;
 
-  return `${formatSeries(item.series)} · ${metrica}${descanso}`;
+  return `${formatSeries(item.series)} · ${metrica}${textoDescanso}`;
 }

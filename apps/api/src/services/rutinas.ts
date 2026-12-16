@@ -319,8 +319,8 @@ export async function guardarRutina(
       medida: item.medida ?? null,
       series: item.series,
       repeticiones: item.repeticiones ?? null,
-      duracionSegundos: item.duracionSegundos ?? null,
-      descansoSegundos: item.descansoSegundos ?? null,
+      duracion: item.duracion ?? null,
+      descanso: item.descanso ?? null,
       notas: item.notas && item.notas.length > 0 ? item.notas : null,
     })),
   }));

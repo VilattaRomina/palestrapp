@@ -1,26 +1,23 @@
-import {
-  formatDescanso,
-  formatRepeticiones,
-  formatSeries,
-  formatTiempo,
-} from '@/lib/descanso';
+import { formatRepeticiones, formatSeries, textoConValor } from '@/lib/descanso';
 
 interface EjercicioResumen {
   series: number;
   repeticiones?: number | undefined;
-  duracionSegundos?: number | undefined;
-  descansoSegundos?: number | undefined;
+  duracion?: string | undefined;
+  descanso?: string | undefined;
 }
 
 export function resumenEjercicioAlumno(item: EjercicioResumen): string {
+  const duracion = textoConValor(item.duracion);
   const metrica =
-    item.duracionSegundos !== undefined
-      ? formatTiempo(item.duracionSegundos)
+    duracion !== undefined
+      ? duracion
       : item.repeticiones !== undefined
         ? formatRepeticiones(item.repeticiones)
         : 'sin métrica';
+  const descanso = textoConValor(item.descanso) ?? 'Sin descanso indicado';
 
-  return `${formatSeries(item.series)} · ${metrica} · ${formatDescanso(item.descansoSegundos)}`;
+  return `${formatSeries(item.series)} · ${metrica} · ${descanso}`;
 }
 
 export function capitalizarInicial(texto: string): string {

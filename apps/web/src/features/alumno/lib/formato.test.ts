@@ -9,13 +9,13 @@ import {
 describe('resumenEjercicioAlumno', () => {
   it('muestra series, repeticiones y descanso', () => {
     expect(
-      resumenEjercicioAlumno({ series: 3, repeticiones: 8, descansoSegundos: 90 }),
+      resumenEjercicioAlumno({ series: 3, repeticiones: 8, descanso: '1 min 30 s' }),
     ).toBe('3 series · 8 repeticiones · 1 min 30 s');
   });
 
   it('muestra series, duración y descanso', () => {
     expect(
-      resumenEjercicioAlumno({ series: 4, duracionSegundos: 40, descansoSegundos: 45 }),
+      resumenEjercicioAlumno({ series: 4, duracion: '40 segundos', descanso: '45 s' }),
     ).toBe('4 series · 40 segundos · 45 s');
   });
 

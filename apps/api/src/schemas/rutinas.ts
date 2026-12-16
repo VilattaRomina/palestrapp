@@ -10,8 +10,8 @@ export const rutinaEjercicioInputSchema = z
     medida: z.enum(MEDIDAS_EJERCICIO).optional(),
     series: z.number().int().positive(),
     repeticiones: z.number().int().positive().optional(),
-    duracionSegundos: z.number().int().positive().optional(),
-    descansoSegundos: z.number().int().min(0).optional(),
+    duracion: z.string().trim().min(1).max(80).optional(),
+    descanso: z.string().trim().min(1).max(80).optional(),
     notas: z.string().trim().max(500).optional(),
   })
   .refine(
@@ -29,7 +29,7 @@ export const rutinaEjercicioInputSchema = z
     },
   )
   .refine(
-    (item) => (item.repeticiones !== undefined) !== (item.duracionSegundos !== undefined),
+    (item) => (item.repeticiones !== undefined) !== (item.duracion !== undefined),
     { message: 'Indicá repeticiones o duración, pero no ambas' },
   );
 

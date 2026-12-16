@@ -160,8 +160,8 @@ export interface RutinaEjercicio {
   orden: number;
   series: number;
   repeticiones?: number | undefined;
-  duracionSegundos?: number | undefined;
-  descansoSegundos?: number | undefined;
+  duracion?: string | undefined;
+  descanso?: string | undefined;
   notas?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
@@ -175,8 +175,8 @@ export interface RutinaEjercicioInput {
   medida?: MedidaEjercicio | undefined;
   series: number;
   repeticiones?: number | undefined;
-  duracionSegundos?: number | undefined;
-  descansoSegundos?: number | undefined;
+  duracion?: string | undefined;
+  descanso?: string | undefined;
   notas?: string | undefined;
 }
 

@@ -42,7 +42,7 @@ describe('borrador de rutina', () => {
       aInputGrupo({
         ...grupo,
         nota: '  Bloque principal  ',
-        ejercicios: [{ ...base, repeticiones: 8, descansoSegundos: 90, notas: '  ' }],
+        ejercicios: [{ ...base, repeticiones: 8, descanso: '1 min 30 s', notas: '  ' }],
       }),
     ).toEqual({
       titulo: 'Fuerza',
@@ -52,7 +52,7 @@ describe('borrador de rutina', () => {
           ejercicioId,
           series: 3,
           repeticiones: 8,
-          descansoSegundos: 90,
+          descanso: '1 min 30 s',
         },
       ],
     });
@@ -66,7 +66,7 @@ describe('borrador de rutina', () => {
           {
             ...base,
             metrica: 'duracion',
-            duracionSegundos: 40,
+            duracion: '40 segundos',
             notas: 'Controlar cadera',
           },
         ],
@@ -77,7 +77,7 @@ describe('borrador de rutina', () => {
         {
           ejercicioId,
           series: 3,
-          duracionSegundos: 40,
+          duracion: '40 segundos',
           notas: 'Controlar cadera',
         },
       ],
@@ -124,7 +124,7 @@ describe('borrador de rutina', () => {
             categoria: 'escalada',
             medida: 'tiempo',
             metrica: 'duracion',
-            duracionSegundos: 60,
+            duracion: '1 min',
           },
         ],
       }),
@@ -137,7 +137,7 @@ describe('borrador de rutina', () => {
           categoria: 'escalada',
           medida: 'tiempo',
           series: 3,
-          duracionSegundos: 60,
+          duracion: '1 min',
         },
       ],
     });
@@ -153,8 +153,8 @@ describe('borrador de rutina', () => {
         ejercicioNombre: 'Dominadas',
         orden: 0,
         series: 4,
-        duracionSegundos: 30,
-        descansoSegundos: 60,
+        duracion: '30 segundos',
+        descanso: '1 min',
         notas: 'Bajar controlado',
         createdAt: '2026-11-23T10:00:00.000Z',
         updatedAt: '2026-11-23T10:00:00.000Z',
@@ -165,8 +165,8 @@ describe('borrador de rutina', () => {
       ejercicioNombre: 'Dominadas',
       series: 4,
       metrica: 'duracion',
-      duracionSegundos: 30,
-      descansoSegundos: 60,
+      duracion: '30 segundos',
+      descanso: '1 min',
       notas: 'Bajar controlado',
     });
   });

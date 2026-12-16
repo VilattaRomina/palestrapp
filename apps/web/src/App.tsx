@@ -32,6 +32,7 @@ import { DetalleAlumnoPage } from '@/features/alumnos/pages/DetalleAlumnoPage';
 import { ArmarRutinaPage } from '@/features/rutinas/pages/ArmarRutinaPage';
 import { BibliotecaEjerciciosPage } from '@/features/rutinas/pages/BibliotecaEjerciciosPage';
 import { RutinasListPage } from '@/features/rutinas/pages/RutinasListPage';
+import { RutinaVistaPage } from '@/features/rutinas/pages/RutinaVistaPage';
 
 const EditorBoulderPage = lazy(async () => {
   const modulo = await import('@/features/muros/pages/EditorBoulderPage');
@@ -205,6 +206,10 @@ const router = createBrowserRouter([
       {
         path: 'rutinas/:rutinaId',
         element: <ArmarRutinaPage />,
+      },
+      {
+        path: 'rutinas/:rutinaId/vista',
+        element: <RutinaVistaPage />,
       },
       {
         path: 'alumnos/nueva',

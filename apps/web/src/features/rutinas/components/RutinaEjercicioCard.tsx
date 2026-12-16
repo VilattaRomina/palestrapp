@@ -5,28 +5,17 @@ import {
   type MedidaEjercicio,
 } from '@pale/shared';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
-import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { formatMinutos, parseDescansoMinutos } from '@/lib/descanso';
 import { cn } from '@/lib/utils';
 import type { BorradorEjercicio, BorradorGrupo } from '../lib/borrador';
 import { etiquetaCategoria, etiquetaMedida } from '../lib/categorias';
 import { resumenEjercicio } from '../lib/resumen';
-
-const ATAJOS_DESCANSO = [
-  { etiqueta: '30 s', segundos: 30 },
-  { etiqueta: '1 min', segundos: 60 },
-  { etiqueta: '1 min 30 s', segundos: 90 },
-  { etiqueta: '2 min', segundos: 120 },
-  { etiqueta: '3 min', segundos: 180 },
-] as const;
 
 interface RutinaEjercicioCardProps {
   item: BorradorEjercicio;
@@ -44,9 +33,8 @@ interface RutinaEjercicioCardProps {
   onCambiarSeries: (value: number) => void;
   onCambiarMetrica: (metrica: 'repeticiones' | 'duracion') => void;
   onCambiarRepeticiones: (value: number) => void;
-  onCambiarDuracion: (value: number) => void;
-  onCambiarDescanso: (value: number | undefined) => void;
-  onDescansoInvalido: (invalido: boolean) => void;
+  onCambiarDuracion: (value: string) => void;
+  onCambiarDescanso: (value: string) => void;
   onCambiarNotas: (value: string) => void;
   onCambiarGuardarEnBiblioteca: (value: boolean) => void;
   onCambiarCategoria: (value: CategoriaEjercicio) => void;
@@ -71,52 +59,12 @@ export function RutinaEjercicioCard({
   onCambiarRepeticiones,
   onCambiarDuracion,
   onCambiarDescanso,
-  onDescansoInvalido,
   onCambiarNotas,
   onCambiarGuardarEnBiblioteca,
   onCambiarCategoria,
   onCambiarMedida,
 }: RutinaEjercicioCardProps) {
   const idBase = `ejercicio-${item.id}`;
-  const [descansoTexto, setDescansoTexto] = useState(() =>
-    formatMinutos(item.descansoSegundos),
-  );
-  const [descansoError, setDescansoError] = useState<string | null>(null);
-
-  function aplicarDescanso(texto: string) {
-    setDescansoTexto(texto);
-    const resultado = parseDescansoMinutos(texto);
-
-    if (!resultado.ok) {
-      setDescansoError(resultado.error);
-      onDescansoInvalido(true);
-      return;
-    }
-
-    setDescansoError(null);
-    onDescansoInvalido(false);
-    onCambiarDescanso(resultado.segundos);
-  }
-
-  function usarAtajo(segundos: number) {
-    setDescansoTexto(formatMinutos(segundos));
-    setDescansoError(null);
-    onDescansoInvalido(false);
-    onCambiarDescanso(segundos);
-  }
-
-  function normalizarDescanso() {
-    if (descansoError !== null) {
-      return;
-    }
-
-    const resultado = parseDescansoMinutos(descansoTexto);
-
-    if (resultado.ok) {
-      setDescansoTexto(formatMinutos(resultado.segundos));
-    }
-  }
-
   return (
     <article
       className={cn(
@@ -216,58 +164,32 @@ export function RutinaEjercicioCard({
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`${idBase}-duracion`}>Duración (s)</Label>
+                <Label htmlFor={`${idBase}-duracion`}>Duración</Label>
                 <Input
                   id={`${idBase}-duracion`}
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={item.duracionSegundos ?? 0}
-                  onChange={(event) => onCambiarDuracion(Number(event.currentTarget.value))}
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Ej. 40 segundos o 1 min"
+                  value={item.duracion ?? ''}
+                  onChange={(event) => onCambiarDuracion(event.currentTarget.value)}
                 />
               </div>
             )}
 
-            <Campo
-              id={`${idBase}-descanso`}
-              label="Descanso (min)"
-              error={descansoError ?? undefined}
-              descripcionExtra={`${idBase}-descanso-ayuda`}
-            >
-              {(a11y) => (
-                <div className="flex flex-col gap-2">
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0"
-                    value={descansoTexto}
-                    onChange={(event) => aplicarDescanso(event.currentTarget.value)}
-                    onBlur={normalizarDescanso}
-                    {...a11y}
-                  />
-                  <p
-                    id={`${idBase}-descanso-ayuda`}
-                    className="text-caption text-muted-foreground"
-                  >
-                    Entre 0 y 15 minutos. Podés usar coma o punto.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {ATAJOS_DESCANSO.map((atajo) => (
-                      <Button
-                        key={atajo.segundos}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => usarAtajo(atajo.segundos)}
-                      >
-                        {atajo.etiqueta}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </Campo>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${idBase}-descanso`}>Descanso</Label>
+              <Input
+                id={`${idBase}-descanso`}
+                type="text"
+                autoComplete="off"
+                placeholder="Ej. 1 min 30 s"
+                value={item.descanso ?? ''}
+                onChange={(event) => onCambiarDescanso(event.currentTarget.value)}
+              />
+              <p className="text-caption text-muted-foreground">
+                Opcional. Escribilo como quieras.
+              </p>
+            </div>
           </div>
 
           {item.ejercicioId === null ? (
