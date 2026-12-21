@@ -1,21 +1,19 @@
-import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Grado } from '@pale/shared';
 import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarBoulderSchema } from '@/services/muroSchemas';
 import type { MuroFotoGaleria } from '@/services/types';
-import { BarraHerramientasMarcador } from '../components/BarraHerramientasMarcador';
+import { ControlesEditorBoulder } from '../components/ControlesEditorBoulder';
 import { DialogoCambioFoto } from '../components/DialogoCambioFoto';
 import { EditorMarcadores } from '../components/EditorMarcadores';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { GradoSelect } from '../components/GradoSelect';
 import { PageHeader } from '../components/PageHeader';
+import { PanelDetallesBoulder } from '../components/PanelDetallesBoulder';
+import { PanelTipoMarcador } from '../components/PanelTipoMarcador';
 import { SelectorFoto } from '../components/SelectorFoto';
 import { useBoulder, useGuardarBoulder } from '../hooks/useBoulders';
 import { useEditorMarcadores } from '../hooks/useEditorMarcadores';
@@ -38,13 +36,16 @@ export function EditorBoulderPage() {
   const guardarBoulder = useGuardarBoulder();
   const boulder = esNueva ? undefined : boulderQuery.data;
   const {
-    herramienta,
     seleccionado,
+    panelAbierto,
+    borrador,
     marcadores,
     puedeEliminar,
     cargar,
-    elegirHerramienta,
     tocar,
+    seleccionar,
+    elegirTipo,
+    cerrarPanel,
     mover,
     eliminarSeleccionado,
     reemplazarMarcadores,
@@ -52,6 +53,7 @@ export function EditorBoulderPage() {
 
   const [fotoSeleccionada, setFotoSeleccionada] = useState<MuroFotoGaleria | null>(null);
   const [mostrandoSelector, setMostrandoSelector] = useState(esNueva);
+  const [mostrandoDetalles, setMostrandoDetalles] = useState(false);
   const [fotoPendiente, setFotoPendiente] = useState<MuroFotoGaleria | null>(null);
   const [nombre, setNombre] = useState('');
   const [grado, setGrado] = useState<Grado>('6a');
@@ -109,6 +111,7 @@ export function EditorBoulderPage() {
     );
     setFotoSeleccionada(fotoActual);
     setMostrandoSelector(false);
+    setMostrandoDetalles(false);
     setError(null);
     cargadoRef.current = boulder.id;
   }, [boulder, esNueva, cargar]);
@@ -154,6 +157,16 @@ export function EditorBoulderPage() {
     void navigate(volver);
   }
 
+  function cerrarPaneles() {
+    if (mostrandoDetalles) {
+      setMostrandoDetalles(false);
+    }
+
+    if (panelAbierto) {
+      cerrarPanel();
+    }
+  }
+
   async function alGuardar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -173,6 +186,8 @@ export function EditorBoulderPage() {
     });
 
     if (!resultado.success) {
+      cerrarPanel();
+      setMostrandoDetalles(true);
       setError(resultado.error.issues[0]?.message ?? 'Revisá los datos del boulder');
       return;
     }
@@ -189,177 +204,179 @@ export function EditorBoulderPage() {
 
   if (!esNueva && boulderQuery.isPending) {
     return (
-      <Page>
-        <PageHeader title="Editar boulder" backTo={volver} />
-        <p className="text-body text-muted-foreground">Cargando boulder…</p>
-      </Page>
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+        <Page>
+          <PageHeader title="Editar boulder" backTo={volver} />
+          <p className="text-body text-muted-foreground">Cargando boulder…</p>
+        </Page>
+      </div>
     );
   }
 
   if (!esNueva && boulderQuery.isError) {
     return (
-      <Page>
-        <PageHeader title="Editar boulder" backTo={volver} />
-        <ErrorBanner message={mensajeError(boulderQuery.error)} />
-      </Page>
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+        <Page>
+          <PageHeader title="Editar boulder" backTo={volver} />
+          <ErrorBanner message={mensajeError(boulderQuery.error)} />
+        </Page>
+      </div>
     );
   }
 
   if (!esNueva && boulderQuery.isSuccess && !boulder) {
     return (
-      <Page>
-        <PageHeader title="Editar boulder" backTo={volver} />
-        <EmptyState
-          title="Boulder no encontrado"
-          description="Puede haberse eliminado o el enlace no es válido."
-          action={
-            <Button asChild>
-              <Link to="/boulders">Volver a boulders</Link>
-            </Button>
-          }
-        />
-      </Page>
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+        <Page>
+          <PageHeader title="Editar boulder" backTo={volver} />
+          <EmptyState
+            title="Boulder no encontrado"
+            description="Puede haberse eliminado o el enlace no es válido."
+            action={
+              <Button asChild>
+                <Link to="/boulders">Volver a boulders</Link>
+              </Button>
+            }
+          />
+        </Page>
+      </div>
     );
   }
 
   if (!esNueva && boulder && cargadoRef.current !== boulder.id) {
     return (
-      <Page>
-        <PageHeader title="Editar boulder" backTo={volver} />
-        <p className="text-body text-muted-foreground">Cargando boulder…</p>
-      </Page>
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+        <Page>
+          <PageHeader title="Editar boulder" backTo={volver} />
+          <p className="text-body text-muted-foreground">Cargando boulder…</p>
+        </Page>
+      </div>
     );
   }
 
-  return (
-    <Page>
-      <PageHeader
-        title={esNueva ? 'Nuevo boulder' : 'Editar boulder'}
-        backTo={volver}
-      />
+  const marcadorSeleccionado =
+    seleccionado !== null ? (marcadores[seleccionado] ?? null) : null;
 
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden bg-background text-foreground">
       {mostrandoSelector || !fotoSeleccionada ? (
-        <SelectorFoto
-          fotoSeleccionada={fotoSeleccionada}
-          onSeleccionar={alElegirFoto}
-          onCancelar={cancelarSelector}
-        />
+        <main className="mx-auto flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-10">
+          <PageHeader
+            title={esNueva ? 'Nuevo boulder' : 'Editar boulder'}
+            backTo={fotoSeleccionada ? undefined : volver}
+          />
+          <SelectorFoto
+            fotoSeleccionada={fotoSeleccionada}
+            onSeleccionar={alElegirFoto}
+            onCancelar={cancelarSelector}
+          />
+        </main>
       ) : (
         <form
-          className="flex flex-col gap-4"
+          className="relative h-full w-full overflow-hidden"
           onSubmit={(event) => {
             void alGuardar(event);
           }}
         >
-          {error ? <ErrorBanner message={error} /> : null}
+          <h1 className="sr-only">{esNueva ? 'Nuevo boulder' : 'Editar boulder'}</h1>
 
-          <div className="flex items-center gap-3 rounded-card border border-border p-2">
-            <img
-              src={fotoSeleccionada.thumbUrl}
-              alt={`Foto ${fotoSeleccionada.orden + 1} de ${fotoSeleccionada.muroNombre}`}
-              className="size-16 shrink-0 rounded-field object-cover"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-medium">{fotoSeleccionada.muroNombre}</p>
-              <p className="text-caption text-muted-foreground">
-                Foto {fotoSeleccionada.orden + 1}
-              </p>
-            </div>
+          <EditorMarcadores
+            imagenUrl={fotoSeleccionada.url}
+            marcadores={marcadores}
+            borrador={borrador}
+            seleccionado={seleccionado}
+            marcadoresVisibles={!ocultandoMarcadores}
+            onTocarVacio={(x, y) => {
+              setMostrandoDetalles(false);
+              tocar({ tipo: 'vacio', x, y });
+            }}
+            onTocarMarcador={(indice) => {
+              setMostrandoDetalles(false);
+              tocar({ tipo: 'marcador', indice });
+            }}
+            onInteraccionMarcador={(indice) => {
+              setMostrandoDetalles(false);
+              seleccionar(indice);
+            }}
+            onCambiar={mover}
+          />
+
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              onClick={() => setMostrandoSelector(true)}
-            >
-              Cambiar foto
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="boulder-nombre">Nombre</Label>
-              <span className="text-caption text-muted-foreground">{nombre.length}/80</span>
-            </div>
-            <Input
-              id="boulder-nombre"
-              value={nombre}
-              maxLength={80}
-              onChange={(event) => setNombre(event.target.value)}
-              placeholder="El del diedro"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="boulder-grado">Grado</Label>
-            <GradoSelect id="boulder-grado" value={grado} onChange={setGrado} />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="boulder-vencimiento">Vencimiento (opcional)</Label>
-            <Input
-              id="boulder-vencimiento"
-              type="date"
-              value={fechaVencimiento}
-              onChange={(event) => setFechaVencimiento(event.target.value)}
-            />
-          </div>
-
-          <section className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-subtitle">Marcadores</h2>
-              <p className="mt-1 text-caption text-muted-foreground">
-                Arrastrá para mover, usá los tiradores para redimensionar y borrá el
-                marcador seleccionado. Con zoom, arrastrá la imagen para recorrerla; en
-                el celular también podés pellizcar o usar los controles de zoom.
-              </p>
-            </div>
-
-            <BarraHerramientasMarcador
-              herramienta={herramienta}
-              onElegirHerramienta={elegirHerramienta}
-              ocultandoMarcadores={ocultandoMarcadores}
-              onOcultarMarcadores={() => setOcultandoMarcadores(true)}
-              onMostrarMarcadores={() => setOcultandoMarcadores(false)}
-            />
-
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={eliminarSeleccionado}
-                disabled={!puedeEliminar}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-                Eliminar
-              </Button>
-            </div>
-
-            <EditorMarcadores
-              imagenUrl={fotoSeleccionada.url}
-              marcadores={marcadores}
-              seleccionado={seleccionado}
-              herramienta={herramienta}
-              marcadoresVisibles={!ocultandoMarcadores}
-              onTocarVacio={(x, y) => tocar({ tipo: 'vacio', x, y })}
-              onTocarMarcador={(indice) => tocar({ tipo: 'marcador', indice })}
-              onCambiar={mover}
-            />
-          </section>
-
-          <div className="flex gap-2">
-            <Button type="submit" disabled={guardarBoulder.isPending}>
-              {guardarBoulder.isPending ? 'Guardando…' : 'Guardar boulder'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
+              className="pointer-events-auto"
               onClick={() => {
                 void navigate(volver);
               }}
             >
               Cancelar
             </Button>
-          </div>
+            <Button
+              type="submit"
+              disabled={guardarBoulder.isPending}
+              className="pointer-events-auto min-w-24"
+            >
+              {guardarBoulder.isPending ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </header>
+
+          {error ? (
+            <div className="absolute inset-x-3 top-20 z-50">
+              <ErrorBanner message={error} />
+            </div>
+          ) : null}
+
+          <ControlesEditorBoulder
+            ocultandoMarcadores={ocultandoMarcadores}
+            onVerDetalles={() => {
+              cerrarPanel();
+              setMostrandoDetalles(true);
+            }}
+            onOcultarMarcadores={() => setOcultandoMarcadores(true)}
+            onMostrarMarcadores={() => setOcultandoMarcadores(false)}
+          />
+
+          {panelAbierto || mostrandoDetalles ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="absolute inset-0 z-30 cursor-default focus-visible:outline-none"
+              onClick={cerrarPaneles}
+            />
+          ) : null}
+
+          {panelAbierto ? (
+            <PanelTipoMarcador
+              tipoActivo={borrador ? null : (marcadorSeleccionado?.tipo ?? null)}
+              esBorrador={borrador !== null}
+              puedeEliminar={puedeEliminar}
+              onElegir={elegirTipo}
+              onEliminar={() => {
+                eliminarSeleccionado();
+                setMostrandoDetalles(false);
+              }}
+              onCerrar={cerrarPanel}
+            />
+          ) : null}
+
+          {mostrandoDetalles ? (
+            <PanelDetallesBoulder
+              foto={fotoSeleccionada}
+              nombre={nombre}
+              grado={grado}
+              fechaVencimiento={fechaVencimiento}
+              onNombre={setNombre}
+              onGrado={setGrado}
+              onFechaVencimiento={setFechaVencimiento}
+              onCambiarFoto={() => {
+                setMostrandoDetalles(false);
+                setMostrandoSelector(true);
+              }}
+              onCerrar={() => setMostrandoDetalles(false)}
+            />
+          ) : null}
         </form>
       )}
 
@@ -372,6 +389,6 @@ export function EditorBoulderPage() {
         }}
         onDecidir={decidirCambioFoto}
       />
-    </Page>
+    </div>
   );
 }

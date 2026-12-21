@@ -1,10 +1,9 @@
 import { useCallback, useReducer } from 'react';
-import type { MarcadorInput } from '@/services/types';
+import type { MarcadorInput, TipoMarcador } from '@/services/types';
 import {
   ESTADO_INICIAL_EDITOR,
   puedeEliminarMarcador,
   reducirEditorMarcadores,
-  type HerramientaMarcador,
   type ToqueMarcador,
 } from '../lib/editorMarcadores';
 
@@ -18,12 +17,20 @@ export function useEditorMarcadores() {
     dispatch({ tipo: 'cargar', marcadores });
   }, []);
 
-  const elegirHerramienta = useCallback((herramienta: HerramientaMarcador) => {
-    dispatch({ tipo: 'elegir-herramienta', herramienta });
-  }, []);
-
   const tocar = useCallback((toque: ToqueMarcador) => {
     dispatch({ tipo: 'tocar', toque });
+  }, []);
+
+  const seleccionar = useCallback((indice: number) => {
+    dispatch({ tipo: 'seleccionar', indice });
+  }, []);
+
+  const elegirTipo = useCallback((marcadorTipo: TipoMarcador) => {
+    dispatch({ tipo: 'elegir-tipo', marcadorTipo });
+  }, []);
+
+  const cerrarPanel = useCallback(() => {
+    dispatch({ tipo: 'cerrar-panel' });
   }, []);
 
   const mover = useCallback((indice: number, marcador: MarcadorInput) => {
@@ -39,13 +46,16 @@ export function useEditorMarcadores() {
   }, []);
 
   return {
-    herramienta: estado.herramienta,
     seleccionado: estado.seleccionado,
+    panelAbierto: estado.panelAbierto,
+    borrador: estado.borrador,
     marcadores: estado.marcadores,
     puedeEliminar: puedeEliminarMarcador(estado),
     cargar,
-    elegirHerramienta,
     tocar,
+    seleccionar,
+    elegirTipo,
+    cerrarPanel,
     mover,
     eliminarSeleccionado,
     reemplazarMarcadores,

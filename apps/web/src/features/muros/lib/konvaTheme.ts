@@ -6,6 +6,7 @@ export interface ColoresMarcador {
   tipos: Record<TipoMarcador, string>;
   contorno: string;
   fondo: string;
+  provisional: string;
   grosorTrazo: number;
   grosorHalo: number;
   opacidadHalo: number;
@@ -32,10 +33,11 @@ function leerColores(): ColoresMarcador {
       salida: leerToken(estilos, '--marcador-salida', '#2563EB'),
       mano: leerToken(estilos, '--marcador-mano', '#EA580C'),
       pie: leerToken(estilos, '--marcador-pie', '#16A34A'),
-      final: leerToken(estilos, '--marcador-final', '#7C3AED'),
+      top: leerToken(estilos, '--marcador-top', '#7C3AED'),
     },
     contorno: leerToken(estilos, '--marcador-contorno', '#0A0A0A'),
     fondo: leerToken(estilos, '--background', '#FFFFFF'),
+    provisional: leerToken(estilos, '--foreground', '#0A0A0A'),
     grosorTrazo: leerNumero(estilos, '--marcador-grosor-trazo', 2),
     grosorHalo: leerNumero(estilos, '--marcador-grosor-halo', 4),
     opacidadHalo: leerNumero(estilos, '--marcador-opacidad-halo', 0.35),

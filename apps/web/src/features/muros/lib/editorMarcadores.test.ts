@@ -20,68 +20,122 @@ function estadoCon(
   };
 }
 
-describe('reducirEditorMarcadores al tocar', () => {
-  it('no crea un marcador al tocar un espacio vacío en modo Mover', () => {
-    const estado = estadoCon({
-      seleccionado: 0,
-      marcadores: [marcador('mano')],
-    });
-
-    const nuevo = reducirEditorMarcadores(estado, {
-      tipo: 'tocar',
-      toque: { tipo: 'vacio', x: 0.2, y: 0.3 },
-    });
-
-    expect(nuevo.marcadores).toHaveLength(1);
-    expect(nuevo.seleccionado).toBeNull();
-    expect(nuevo.herramienta).toBe('mover');
-  });
-
-  it('crea exactamente un marcador al tocar vacío en modo agregar y vuelve a Mover', () => {
-    const nuevo = reducirEditorMarcadores(estadoCon({ herramienta: 'mano' }), {
+describe('tocar la foto', () => {
+  it('al tocar vacío crea un borrador y abre el panel sin agregar el marcador', () => {
+    const nuevo = reducirEditorMarcadores(ESTADO_INICIAL_EDITOR, {
       tipo: 'tocar',
       toque: { tipo: 'vacio', x: 0.25, y: 0.75 },
     });
 
-    expect(nuevo.marcadores).toHaveLength(1);
-    expect(nuevo.marcadores[0]).toMatchObject({
-      tipo: 'mano',
-      x: 0.25,
-      y: 0.75,
-    });
-    expect(nuevo.seleccionado).toBe(0);
-    expect(nuevo.herramienta).toBe('mover');
+    expect(nuevo.marcadores).toHaveLength(0);
+    expect(nuevo.seleccionado).toBeNull();
+    expect(nuevo.panelAbierto).toBe(true);
+    expect(nuevo.borrador).toMatchObject({ tipo: 'mano', x: 0.25, y: 0.75 });
+    expect(puedeEliminarMarcador(nuevo)).toBe(false);
   });
 
-  it('selecciona un marcador existente en modo agregar sin crear otro', () => {
-    const estado = estadoCon({
-      herramienta: 'pie',
-      marcadores: [marcador('salida'), marcador('final')],
+  it('elegir un tipo confirma el borrador, lo selecciona y cierra el panel', () => {
+    const conBorrador = reducirEditorMarcadores(ESTADO_INICIAL_EDITOR, {
+      tipo: 'tocar',
+      toque: { tipo: 'vacio', x: 0.25, y: 0.75 },
+    });
+    const nuevo = reducirEditorMarcadores(conBorrador, {
+      tipo: 'elegir-tipo',
+      marcadorTipo: 'top',
     });
 
+    expect(nuevo.marcadores).toHaveLength(1);
+    expect(nuevo.marcadores[0]).toMatchObject({ tipo: 'top', x: 0.25, y: 0.75 });
+    expect(nuevo.seleccionado).toBe(0);
+    expect(nuevo.borrador).toBeNull();
+    expect(nuevo.panelAbierto).toBe(false);
+    expect(puedeEliminarMarcador(nuevo)).toBe(true);
+  });
+
+  it('cerrar el panel descarta el borrador sin agregar marcadores', () => {
+    const conBorrador = reducirEditorMarcadores(ESTADO_INICIAL_EDITOR, {
+      tipo: 'tocar',
+      toque: { tipo: 'vacio', x: 0.25, y: 0.75 },
+    });
+    const nuevo = reducirEditorMarcadores(conBorrador, { tipo: 'cerrar-panel' });
+
+    expect(nuevo.marcadores).toHaveLength(0);
+    expect(nuevo.borrador).toBeNull();
+    expect(nuevo.panelAbierto).toBe(false);
+  });
+
+  it('al tocar un marcador existente lo selecciona y abre el panel con su tipo', () => {
+    const estado = estadoCon({ marcadores: [marcador('salida'), marcador('top')] });
     const nuevo = reducirEditorMarcadores(estado, {
       tipo: 'tocar',
       toque: { tipo: 'marcador', indice: 1 },
     });
 
-    expect(nuevo.marcadores).toHaveLength(2);
     expect(nuevo.seleccionado).toBe(1);
-    expect(nuevo.herramienta).toBe('pie');
+    expect(nuevo.panelAbierto).toBe(true);
+    expect(nuevo.borrador).toBeNull();
   });
 
-  it('deselecciona al tocar vacío en modo Mover', () => {
+  it('cambiar el tipo de un marcador existente lo actualiza y cierra el panel', () => {
     const estado = estadoCon({
       seleccionado: 0,
+      panelAbierto: true,
       marcadores: [marcador('salida')],
     });
-
     const nuevo = reducirEditorMarcadores(estado, {
-      tipo: 'tocar',
-      toque: { tipo: 'vacio', x: 0.9, y: 0.1 },
+      tipo: 'elegir-tipo',
+      marcadorTipo: 'pie',
     });
 
-    expect(nuevo.seleccionado).toBeNull();
+    expect(nuevo.marcadores[0]?.tipo).toBe('pie');
+    expect(nuevo.seleccionado).toBe(0);
+    expect(nuevo.panelAbierto).toBe(false);
+  });
+
+  it('tocar otro marcador descarta el borrador abierto', () => {
+    const estado = estadoCon({
+      borrador: marcador('mano', 0.2, 0.3),
+      panelAbierto: true,
+      marcadores: [marcador('salida')],
+    });
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'tocar',
+      toque: { tipo: 'marcador', indice: 0 },
+    });
+
+    expect(nuevo.borrador).toBeNull();
+    expect(nuevo.seleccionado).toBe(0);
     expect(nuevo.marcadores).toHaveLength(1);
+  });
+});
+
+describe('selección y arrastre', () => {
+  it('seleccionar un marcador para arrastrarlo cierra el panel', () => {
+    const estado = estadoCon({
+      seleccionado: 0,
+      panelAbierto: true,
+      marcadores: [marcador('salida'), marcador('mano')],
+    });
+    const nuevo = reducirEditorMarcadores(estado, { tipo: 'seleccionar', indice: 1 });
+
+    expect(nuevo.seleccionado).toBe(1);
+    expect(nuevo.panelAbierto).toBe(false);
+    expect(nuevo.borrador).toBeNull();
+  });
+
+  it('mover actualiza solo el marcador indicado y lo selecciona', () => {
+    const estado = estadoCon({
+      marcadores: [marcador('salida'), marcador('mano')],
+    });
+    const movido = marcador('mano', 0.8, 0.2);
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'mover',
+      indice: 1,
+      marcador: movido,
+    });
+
+    expect(nuevo.marcadores).toEqual([marcador('salida'), movido]);
+    expect(nuevo.seleccionado).toBe(1);
   });
 });
 
@@ -95,10 +149,11 @@ describe('eliminar marcador seleccionado', () => {
     ).toBe(estado);
   });
 
-  it('elimina solo el marcador seleccionado', () => {
+  it('elimina solo el marcador seleccionado y cierra el panel', () => {
     const estado = estadoCon({
       seleccionado: 1,
-      marcadores: [marcador('salida'), marcador('mano'), marcador('final')],
+      panelAbierto: true,
+      marcadores: [marcador('salida'), marcador('mano'), marcador('top')],
     });
 
     expect(puedeEliminarMarcador(estado)).toBe(true);
@@ -106,38 +161,31 @@ describe('eliminar marcador seleccionado', () => {
       tipo: 'eliminar-seleccionado',
     });
 
-    expect(nuevo.marcadores.map((item) => item.tipo)).toEqual([
-      'salida',
-      'final',
-    ]);
+    expect(nuevo.marcadores.map((item) => item.tipo)).toEqual(['salida', 'top']);
     expect(nuevo.seleccionado).toBeNull();
+    expect(nuevo.panelAbierto).toBe(false);
   });
 });
 
-describe('cambios de herramienta y carga', () => {
-  it('cambia a una herramienta de tipo y quita la selección', () => {
-    const estado = estadoCon({
-      seleccionado: 0,
-      marcadores: [marcador('salida')],
-    });
-
-    const nuevo = reducirEditorMarcadores(estado, {
-      tipo: 'elegir-herramienta',
-      herramienta: 'final',
-    });
-
-    expect(nuevo.herramienta).toBe('final');
-    expect(nuevo.seleccionado).toBeNull();
-  });
-
-  it('carga marcadores en modo Mover sin selección', () => {
+describe('carga y reemplazo', () => {
+  it('carga marcadores sin selección ni panel abierto', () => {
     const nuevo = reducirEditorMarcadores(
-      estadoCon({ herramienta: 'pie', seleccionado: 0 }),
+      estadoCon({ seleccionado: 0, panelAbierto: true, borrador: marcador('pie') }),
       { tipo: 'cargar', marcadores: [marcador('mano')] },
     );
 
-    expect(nuevo.herramienta).toBe('mover');
     expect(nuevo.seleccionado).toBeNull();
+    expect(nuevo.panelAbierto).toBe(false);
+    expect(nuevo.borrador).toBeNull();
     expect(nuevo.marcadores).toHaveLength(1);
+  });
+
+  it('reemplaza marcadores limpiando toda la interacción', () => {
+    const nuevo = reducirEditorMarcadores(
+      estadoCon({ seleccionado: 0, panelAbierto: true, borrador: marcador('pie') }),
+      { tipo: 'reemplazar-marcadores', marcadores: [] },
+    );
+
+    expect(nuevo).toEqual(ESTADO_INICIAL_EDITOR);
   });
 });

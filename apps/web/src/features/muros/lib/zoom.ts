@@ -19,19 +19,57 @@ export const VISTA_INICIAL: VistaZoom = {
   y: 0,
 };
 
+export function vistaInicial(
+  anchoContenido: number,
+  altoContenido: number,
+  anchoVista = anchoContenido,
+  altoVista = altoContenido,
+): VistaZoom {
+  return limitarVista(
+    {
+      escala: ZOOM_MIN,
+      x: (anchoVista - anchoContenido) / 2,
+      y: (altoVista - altoContenido) / 2,
+    },
+    anchoContenido,
+    altoContenido,
+    anchoVista,
+    altoVista,
+  );
+}
+
 export function limitarZoom(escala: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, escala));
 }
 
-export function limitarVista(vista: VistaZoom, ancho: number, alto: number): VistaZoom {
+function limitarEje(
+  posicion: number,
+  contenido: number,
+  vista: number,
+  escala: number,
+): number {
+  const escalado = contenido * escala;
+
+  if (escalado <= vista) {
+    return (vista - escalado) / 2;
+  }
+
+  return Math.min(0, Math.max(vista - escalado, posicion));
+}
+
+export function limitarVista(
+  vista: VistaZoom,
+  ancho: number,
+  alto: number,
+  anchoVista = ancho,
+  altoVista = alto,
+): VistaZoom {
   const escala = limitarZoom(vista.escala);
-  const minX = ancho - ancho * escala;
-  const minY = alto - alto * escala;
 
   return {
     escala,
-    x: Math.min(0, Math.max(minX, vista.x)),
-    y: Math.min(0, Math.max(minY, vista.y)),
+    x: limitarEje(vista.x, ancho, anchoVista, escala),
+    y: limitarEje(vista.y, alto, altoVista, escala),
   };
 }
 
@@ -41,6 +79,8 @@ export function desplazarVista(
   dy: number,
   ancho: number,
   alto: number,
+  anchoVista = ancho,
+  altoVista = alto,
 ): VistaZoom {
   return limitarVista(
     {
@@ -50,6 +90,8 @@ export function desplazarVista(
     },
     ancho,
     alto,
+    anchoVista,
+    altoVista,
   );
 }
 
@@ -59,6 +101,8 @@ export function zoomEnPunto(
   foco: Punto,
   ancho: number,
   alto: number,
+  anchoVista = ancho,
+  altoVista = alto,
 ): VistaZoom {
   const nuevaEscala = limitarZoom(escala);
   const mundoX = (foco.x - vista.x) / vista.escala;
@@ -72,6 +116,8 @@ export function zoomEnPunto(
     },
     ancho,
     alto,
+    anchoVista,
+    altoVista,
   );
 }
 

@@ -265,7 +265,7 @@ type RutinaEjercicioUpdate = {
   updated_at?: string;
 };
 
-export type TipoMarcador = 'salida' | 'mano' | 'pie' | 'final';
+export type TipoMarcador = 'salida' | 'mano' | 'pie' | 'top';
 
 export type MuroRow = {
   id: string;

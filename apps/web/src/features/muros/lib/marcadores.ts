@@ -4,7 +4,7 @@ export const TIPOS_MARCADOR: { tipo: TipoMarcador; etiqueta: string }[] = [
   { tipo: 'salida', etiqueta: 'Salida' },
   { tipo: 'mano', etiqueta: 'Mano' },
   { tipo: 'pie', etiqueta: 'Pie' },
-  { tipo: 'final', etiqueta: 'Final' },
+  { tipo: 'top', etiqueta: 'Top' },
 ];
 
 export const RADIO_X_DEFECTO = 0.06;

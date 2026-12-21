@@ -9,6 +9,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
   zoomEnPunto,
+  vistaInicial,
 } from './zoom';
 
 describe('limitarZoom', () => {
@@ -35,6 +36,32 @@ describe('limitarVista', () => {
       escala: 2,
       x: -200,
       y: -100,
+    });
+  });
+});
+
+describe('vistaInicial con imagen que cubre el viewport', () => {
+  it('arranca en escala 1 centrada sobre el recorte', () => {
+    expect(vistaInicial(720, 1280, 360, 640)).toEqual({
+      escala: 1,
+      x: -180,
+      y: -320,
+    });
+  });
+
+  it('permite recorrer el recorte al desplazar en escala 1', () => {
+    const inicial = vistaInicial(1040, 520, 360, 520);
+
+    expect(inicial).toEqual({ escala: 1, x: -340, y: 0 });
+    expect(desplazarVista(inicial, 100, 50, 1040, 520, 360, 520)).toEqual({
+      escala: 1,
+      x: -240,
+      y: 0,
+    });
+    expect(desplazarVista(inicial, -500, 80, 1040, 520, 360, 520)).toEqual({
+      escala: 1,
+      x: -680,
+      y: 0,
     });
   });
 });

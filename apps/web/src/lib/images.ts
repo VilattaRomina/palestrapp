@@ -55,6 +55,28 @@ export function escalarParaContenedor(
   };
 }
 
+export function escalarParaCubrir(
+  width: number,
+  height: number,
+  anchoVista: number,
+  altoVista: number,
+): Dimensiones {
+  if (width <= 0 || height <= 0) {
+    throw new Error('Las dimensiones de la imagen deben ser positivas');
+  }
+
+  if (anchoVista <= 0 || altoVista <= 0) {
+    throw new Error('Las dimensiones del contenedor deben ser positivas');
+  }
+
+  const escala = Math.max(anchoVista / width, altoVista / height);
+
+  return {
+    width: Math.max(anchoVista, Math.ceil(width * escala)),
+    height: Math.max(altoVista, Math.ceil(height * escala)),
+  };
+}
+
 async function cargarBitmap(archivo: File): Promise<ImageBitmap> {
   return createImageBitmap(archivo, { imageOrientation: 'from-image' });
 }

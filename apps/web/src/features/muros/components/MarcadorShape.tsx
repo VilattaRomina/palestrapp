@@ -1,4 +1,4 @@
-import { Arrow, Ellipse, Group, Rect } from 'react-konva';
+import { Ellipse, Group, Line, Rect } from 'react-konva';
 import type { Group as KonvaGroup } from 'konva/lib/Group';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { TipoMarcador } from '@/services/types';
@@ -13,6 +13,7 @@ interface MarcadorShapeProps {
   rx: number;
   ry: number;
   colores: ColoresMarcador;
+  provisional?: boolean | undefined;
   draggable?: boolean | undefined;
   seleccionado?: boolean | undefined;
   registrarNodo?: ((nodo: KonvaGroup | null) => void) | undefined;
@@ -43,21 +44,21 @@ function Halo({ rx, ry, colores }: HaloProps) {
 }
 
 function Relleno({
-  tipo,
   rx,
   ry,
+  color,
   colores,
 }: {
-  tipo: TipoMarcador;
   rx: number;
   ry: number;
+  color: string;
   colores: ColoresMarcador;
 }) {
   return (
     <Ellipse
       radiusX={rx}
       radiusY={ry}
-      fill={colores.tipos[tipo]}
+      fill={color}
       opacity={colores.opacidadRelleno}
       strokeEnabled={false}
       listening={false}
@@ -70,13 +71,15 @@ function FormaMarcador({
   rx,
   ry,
   colores,
+  provisional,
 }: {
   tipo: TipoMarcador;
   rx: number;
   ry: number;
   colores: ColoresMarcador;
+  provisional?: boolean | undefined;
 }) {
-  const color = colores.tipos[tipo];
+  const color = provisional ? colores.provisional : colores.tipos[tipo];
   const trazo = {
     stroke: color,
     strokeWidth: colores.grosorTrazo,
@@ -84,7 +87,7 @@ function FormaMarcador({
     listening: false,
   };
 
-  if (tipo === 'salida') {
+  if (tipo === 'salida' && !provisional) {
     const cuadrado = {
       x: -rx,
       y: -ry,
@@ -122,38 +125,55 @@ function FormaMarcador({
   return (
     <>
       <Halo rx={rx} ry={ry} colores={colores} />
-      <Relleno tipo={tipo} rx={rx} ry={ry} colores={colores} />
+      <Relleno rx={rx} ry={ry} color={color} colores={colores} />
 
-      {tipo === 'mano' ? (
+      {tipo === 'mano' || provisional ? (
         <Ellipse {...trazo} radiusX={rx} radiusY={ry} fillEnabled={false} />
       ) : null}
 
-      {tipo === 'pie' ? (
+      {tipo === 'pie' && !provisional ? (
         <Ellipse {...trazo} radiusX={rx} radiusY={ry} dash={[8, 6]} fillEnabled={false} />
       ) : null}
 
-      {tipo === 'final' ? (
+      {tipo === 'top' && !provisional ? (
         <>
           <Ellipse {...trazo} radiusX={rx} radiusY={ry} fillEnabled={false} />
-          <Arrow
-            points={[0, -ry - 6, 0, -ry - 24]}
+          <Line
+            points={[0, -ry - 2, 0, -ry - 22]}
             stroke={colores.contorno}
-            fill={colores.contorno}
             strokeWidth={colores.grosorHalo}
             opacity={colores.opacidadHalo}
-            pointerLength={10}
-            pointerWidth={11}
             strokeScaleEnabled={false}
+            lineCap="round"
             listening={false}
           />
-          <Arrow
-            points={[0, -ry - 6, 0, -ry - 24]}
+          <Line
+            points={[0, -ry - 2, 0, -ry - 22]}
             stroke={color}
-            fill={color}
             strokeWidth={colores.grosorTrazo}
-            pointerLength={8}
-            pointerWidth={9}
             strokeScaleEnabled={false}
+            lineCap="round"
+            listening={false}
+          />
+          <Line
+            points={[0, -ry - 22, 13, -ry - 17, 0, -ry - 12]}
+            closed
+            fill={colores.contorno}
+            stroke={colores.contorno}
+            strokeWidth={colores.grosorHalo}
+            opacity={colores.opacidadHalo}
+            strokeScaleEnabled={false}
+            lineJoin="round"
+            listening={false}
+          />
+          <Line
+            points={[0, -ry - 22, 13, -ry - 17, 0, -ry - 12]}
+            closed
+            fill={color}
+            stroke={color}
+            strokeWidth={colores.grosorTrazo}
+            strokeScaleEnabled={false}
+            lineJoin="round"
             listening={false}
           />
         </>
@@ -169,6 +189,7 @@ export function MarcadorShape({
   rx,
   ry,
   colores,
+  provisional,
   draggable,
   seleccionado,
   registrarNodo,
@@ -233,7 +254,13 @@ export function MarcadorShape({
           listening={false}
         />
       ) : null}
-      <FormaMarcador tipo={tipo} rx={rx} ry={ry} colores={colores} />
+      <FormaMarcador
+        tipo={tipo}
+        rx={rx}
+        ry={ry}
+        colores={colores}
+        provisional={provisional}
+      />
     </Group>
   );
 }

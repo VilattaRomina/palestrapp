@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 export const gradoSchema = z.enum(GRADOS);
 
-export const tipoMarcadorSchema = z.enum(['salida', 'mano', 'pie', 'final']);
+export const tipoMarcadorSchema = z.enum(['salida', 'mano', 'pie', 'top']);
 
 export const marcadorInputSchema = z.object({
   tipo: tipoMarcadorSchema,

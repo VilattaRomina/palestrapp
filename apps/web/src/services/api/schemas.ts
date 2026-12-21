@@ -187,7 +187,7 @@ export const muroFotoGaleriaSchema = muroFotoSchema.extend({
 export const marcadorSchema = z.object({
   id: z.uuid(),
   boulderId: z.uuid(),
-  tipo: z.enum(['salida', 'mano', 'pie', 'final']),
+  tipo: z.enum(['salida', 'mano', 'pie', 'top']),
   x: z.number(),
   y: z.number(),
   rx: z.number(),

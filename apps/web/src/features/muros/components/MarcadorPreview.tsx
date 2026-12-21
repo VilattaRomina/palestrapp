@@ -9,7 +9,7 @@ const RADIO_X = 10;
 const RADIO_Y = 7;
 const RADIO_SALIDA = 9;
 const CENTRO_Y = 22;
-const CENTRO_Y_FINAL = 34;
+const CENTRO_Y_TOP = 34;
 
 interface MarcadorPreviewProps {
   tipo: TipoMarcador;
@@ -18,7 +18,7 @@ interface MarcadorPreviewProps {
 }
 
 export function MarcadorPreview({ tipo, colores, className }: MarcadorPreviewProps) {
-  const centroY = tipo === 'final' ? CENTRO_Y_FINAL : CENTRO_Y;
+  const centroY = tipo === 'top' ? CENTRO_Y_TOP : CENTRO_Y;
   const radioX = tipo === 'salida' ? RADIO_SALIDA : RADIO_X;
   const radioY = tipo === 'salida' ? RADIO_SALIDA : RADIO_Y;
 

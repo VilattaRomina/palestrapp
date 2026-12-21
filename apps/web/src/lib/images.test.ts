@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { escalarDimensiones, escalarParaContenedor, extensionDeBlob } from './images';
+import {
+  escalarDimensiones,
+  escalarParaContenedor,
+  escalarParaCubrir,
+  extensionDeBlob,
+} from './images';
 
 describe('escalarDimensiones', () => {
   it('reduce manteniendo la proporción cuando supera el máximo', () => {
@@ -35,6 +40,32 @@ describe('escalarParaContenedor', () => {
 
   it('no agranda imágenes más chicas que el contenedor', () => {
     expect(escalarParaContenedor(300, 200, 360, 520)).toEqual({ width: 300, height: 200 });
+  });
+});
+
+describe('escalarParaCubrir', () => {
+  it('ajusta por alto y recorta el ancho cuando la imagen es apaisada', () => {
+    expect(escalarParaCubrir(1600, 800, 360, 520)).toEqual({ width: 1040, height: 520 });
+  });
+
+  it('ajusta por ancho y recorta el alto cuando la imagen es vertical', () => {
+    expect(escalarParaCubrir(800, 1600, 360, 520)).toEqual({ width: 360, height: 720 });
+  });
+
+  it('agranda imágenes más chicas para cubrir el contenedor', () => {
+    expect(escalarParaCubrir(300, 200, 360, 520)).toEqual({ width: 780, height: 520 });
+  });
+
+  it('nunca deja una dimensión menor a la vista', () => {
+    const dimensiones = escalarParaCubrir(1200, 799, 361, 520);
+
+    expect(dimensiones.width).toBeGreaterThanOrEqual(361);
+    expect(dimensiones.height).toBeGreaterThanOrEqual(520);
+  });
+
+  it('falla con dimensiones inválidas', () => {
+    expect(() => escalarParaCubrir(0, 100, 320, 500)).toThrow();
+    expect(() => escalarParaCubrir(100, 100, 0, 500)).toThrow();
   });
 });
 

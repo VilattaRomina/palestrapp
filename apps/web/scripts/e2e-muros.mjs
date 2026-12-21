@@ -183,7 +183,7 @@ async function main() {
         { tipo: 'salida', x: 0.25, y: 0.7, rx: 0.05, ry: 0.07 },
         { tipo: 'mano', x: 0.42, y: 0.5, rx: 0.04, ry: 0.06 },
         { tipo: 'pie', x: 0.55, y: 0.62, rx: 0.05, ry: 0.05 },
-        { tipo: 'final', x: 0.78, y: 0.28, rx: 0.06, ry: 0.08 },
+        { tipo: 'top', x: 0.78, y: 0.28, rx: 0.06, ry: 0.08 },
       ],
     });
 

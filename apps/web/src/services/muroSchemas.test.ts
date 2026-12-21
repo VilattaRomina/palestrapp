@@ -28,6 +28,15 @@ describe('marcadorInputSchema', () => {
     expect(marcadorInputSchema.parse(marcador)).toEqual(marcador);
   });
 
+  it('acepta top y rechaza el viejo tipo final', () => {
+    const marcador = { tipo: 'top', x: 0.2, y: 0.8, rx: 0.05, ry: 0.04 };
+
+    expect(marcadorInputSchema.parse(marcador)).toEqual(marcador);
+    expect(() =>
+      marcadorInputSchema.parse({ ...marcador, tipo: 'final' }),
+    ).toThrow();
+  });
+
   it('rechaza coordenadas fuera de la imagen', () => {
     expect(() =>
       marcadorInputSchema.parse({ tipo: 'pie', x: 1.2, y: 0.5, rx: 0.05, ry: 0.04 }),
@@ -36,10 +45,10 @@ describe('marcadorInputSchema', () => {
 
   it('rechaza radios no positivos o demasiado grandes', () => {
     expect(() =>
-      marcadorInputSchema.parse({ tipo: 'final', x: 0.5, y: 0.5, rx: 0, ry: 0.04 }),
+      marcadorInputSchema.parse({ tipo: 'top', x: 0.5, y: 0.5, rx: 0, ry: 0.04 }),
     ).toThrow();
     expect(() =>
-      marcadorInputSchema.parse({ tipo: 'final', x: 0.5, y: 0.5, rx: 0.6, ry: 0.04 }),
+      marcadorInputSchema.parse({ tipo: 'top', x: 0.5, y: 0.5, rx: 0.6, ry: 0.04 }),
     ).toThrow();
   });
 });

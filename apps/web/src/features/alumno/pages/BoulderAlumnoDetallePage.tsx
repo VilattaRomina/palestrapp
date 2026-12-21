@@ -1,12 +1,13 @@
+import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { BoulderCanvas } from '@/features/muros/components/BoulderCanvas';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { LeyendaMarcadores } from '@/features/muros/components/LeyendaMarcadores';
 import { PageHeader } from '@/features/muros/components/PageHeader';
+import { VisorBoulder } from '@/features/muros/components/VisorBoulder';
 import { useBoulder } from '@/features/muros/hooks/useBoulders';
 import { mensajeError } from '../lib/errores';
 
@@ -51,16 +52,32 @@ export function BoulderAlumnoDetallePage() {
   }
 
   return (
-    <Page>
-      <PageHeader title={boulder.nombre} backTo="/alumno/boulders" />
+    <main className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-foreground">
+      <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <Button asChild variant="outline" size="icon" aria-label="Volver" className="shrink-0">
+          <Link to="/alumno/boulders">
+            <ArrowLeft className="size-5" aria-hidden="true" />
+          </Link>
+        </Button>
+        <div className="min-w-0 flex-1 rounded-card border border-border bg-background px-3 py-2">
+          <div className="flex items-start gap-2">
+            <h1 className="min-w-0 flex-1 text-balance text-subtitle">{boulder.nombre}</h1>
+            <Badge variant="filled" className="shrink-0">
+              {boulder.grado}
+            </Badge>
+          </div>
+        </div>
+      </header>
 
-      <div className="flex items-center gap-2">
-        <Badge variant="filled">{boulder.grado}</Badge>
+      <div className="relative min-h-0 flex-1">
+        <VisorBoulder imagenUrl={boulder.url} marcadores={boulder.marcadores} />
       </div>
 
-      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
-
-      <LeyendaMarcadores />
-    </Page>
+      <footer className="shrink-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-md rounded-card border border-border bg-background p-3">
+          <LeyendaMarcadores className="grid grid-cols-2 gap-x-4 gap-y-2" />
+        </div>
+      </footer>
+    </main>
   );
 }

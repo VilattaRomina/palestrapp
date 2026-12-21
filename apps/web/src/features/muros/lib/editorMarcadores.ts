@@ -1,11 +1,10 @@
 import type { MarcadorInput, TipoMarcador } from '@/services/types';
 import { crearMarcador } from './marcadores';
 
-export type HerramientaMarcador = 'mover' | TipoMarcador;
-
 export interface EstadoEditorMarcadores {
-  herramienta: HerramientaMarcador;
   seleccionado: number | null;
+  panelAbierto: boolean;
+  borrador: MarcadorInput | null;
   marcadores: MarcadorInput[];
 }
 
@@ -15,30 +14,31 @@ export type ToqueMarcador =
 
 export type AccionEditorMarcadores =
   | { tipo: 'cargar'; marcadores: MarcadorInput[] }
-  | { tipo: 'elegir-herramienta'; herramienta: HerramientaMarcador }
   | { tipo: 'tocar'; toque: ToqueMarcador }
+  | { tipo: 'seleccionar'; indice: number }
+  | { tipo: 'elegir-tipo'; marcadorTipo: TipoMarcador }
+  | { tipo: 'cerrar-panel' }
   | { tipo: 'mover'; indice: number; marcador: MarcadorInput }
   | { tipo: 'eliminar-seleccionado' }
   | { tipo: 'reemplazar-marcadores'; marcadores: MarcadorInput[] };
 
 export const ESTADO_INICIAL_EDITOR: EstadoEditorMarcadores = {
-  herramienta: 'mover',
   seleccionado: null,
+  panelAbierto: false,
+  borrador: null,
   marcadores: [],
 };
-
-function esHerramientaAgregar(
-  herramienta: HerramientaMarcador,
-): herramienta is TipoMarcador {
-  return herramienta !== 'mover';
-}
 
 function indiceValido(estado: EstadoEditorMarcadores, indice: number): boolean {
   return indice >= 0 && indice < estado.marcadores.length;
 }
 
 export function puedeEliminarMarcador(estado: EstadoEditorMarcadores): boolean {
-  return estado.seleccionado !== null && indiceValido(estado, estado.seleccionado);
+  return (
+    estado.borrador === null &&
+    estado.seleccionado !== null &&
+    indiceValido(estado, estado.seleccionado)
+  );
 }
 
 function tocar(
@@ -53,23 +53,16 @@ function tocar(
     return {
       ...estado,
       seleccionado: toque.indice,
+      borrador: null,
+      panelAbierto: true,
     };
   }
-
-  if (!esHerramientaAgregar(estado.herramienta)) {
-    return {
-      ...estado,
-      seleccionado: null,
-    };
-  }
-
-  const nuevo = crearMarcador(estado.herramienta, toque.x, toque.y);
-  const marcadores = [...estado.marcadores, nuevo];
 
   return {
-    herramienta: 'mover',
-    seleccionado: marcadores.length - 1,
-    marcadores,
+    ...estado,
+    seleccionado: null,
+    borrador: crearMarcador('mano', toque.x, toque.y),
+    panelAbierto: true,
   };
 }
 
@@ -79,19 +72,59 @@ export function reducirEditorMarcadores(
 ): EstadoEditorMarcadores {
   switch (accion.tipo) {
     case 'cargar':
+    case 'reemplazar-marcadores':
       return {
-        herramienta: 'mover',
-        seleccionado: null,
+        ...ESTADO_INICIAL_EDITOR,
         marcadores: accion.marcadores,
-      };
-    case 'elegir-herramienta':
-      return {
-        ...estado,
-        herramienta: accion.herramienta,
-        seleccionado: null,
       };
     case 'tocar':
       return tocar(estado, accion.toque);
+    case 'seleccionar':
+      if (!indiceValido(estado, accion.indice)) {
+        return estado;
+      }
+
+      return {
+        ...estado,
+        seleccionado: accion.indice,
+        borrador: null,
+        panelAbierto: false,
+      };
+    case 'elegir-tipo': {
+      if (estado.borrador) {
+        const confirmado = { ...estado.borrador, tipo: accion.marcadorTipo };
+        const marcadores = [...estado.marcadores, confirmado];
+
+        return {
+          ...estado,
+          seleccionado: marcadores.length - 1,
+          borrador: null,
+          panelAbierto: false,
+          marcadores,
+        };
+      }
+
+      if (!puedeEliminarMarcador(estado) || estado.seleccionado === null) {
+        return estado;
+      }
+
+      return {
+        ...estado,
+        borrador: null,
+        panelAbierto: false,
+        marcadores: estado.marcadores.map((marcador, indice) =>
+          indice === estado.seleccionado
+            ? { ...marcador, tipo: accion.marcadorTipo }
+            : marcador,
+        ),
+      };
+    }
+    case 'cerrar-panel':
+      return {
+        ...estado,
+        borrador: null,
+        panelAbierto: false,
+      };
     case 'mover':
       if (!indiceValido(estado, accion.indice)) {
         return estado;
@@ -100,6 +133,8 @@ export function reducirEditorMarcadores(
       return {
         ...estado,
         seleccionado: accion.indice,
+        borrador: null,
+        panelAbierto: false,
         marcadores: estado.marcadores.map((marcador, indice) =>
           indice === accion.indice ? accion.marcador : marcador,
         ),
@@ -112,16 +147,12 @@ export function reducirEditorMarcadores(
       return {
         ...estado,
         seleccionado: null,
+        borrador: null,
+        panelAbierto: false,
         marcadores: estado.marcadores.filter(
           (_, indice) => indice !== estado.seleccionado,
         ),
       };
     }
-    case 'reemplazar-marcadores':
-      return {
-        herramienta: 'mover',
-        seleccionado: null,
-        marcadores: accion.marcadores,
-      };
   }
 }

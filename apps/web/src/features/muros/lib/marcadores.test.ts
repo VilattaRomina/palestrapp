@@ -23,7 +23,7 @@ describe('limitarMarcador', () => {
   });
 
   it('no cambia un marcador ya válido', () => {
-    const marcador = { tipo: 'final' as const, x: 0.4, y: 0.6, rx: 0.08, ry: 0.05 };
+    const marcador = { tipo: 'top' as const, x: 0.4, y: 0.6, rx: 0.08, ry: 0.05 };
 
     expect(limitarMarcador(marcador)).toEqual(marcador);
   });
