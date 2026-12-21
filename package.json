@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @pale/web dev",
     "dev:api": "pnpm --filter @pale/api dev",
+    "deploy:prod": "node scripts/deploy-prod.mjs",
     "build": "pnpm --filter @pale/api typecheck && pnpm --filter @pale/web build",
     "preview": "pnpm --filter @pale/web preview",
     "typecheck": "pnpm -r typecheck",
