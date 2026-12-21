@@ -7,5 +7,6 @@ export * as ejerciciosService from './ejerciciosService';
 export * as rutinasService from './rutinasService';
 export * as murosService from './murosService';
 export * as bouldersService from './bouldersService';
+export * as medicionesService from './medicionesService';
 export { supabase } from './supabase';
 export type * from './types';

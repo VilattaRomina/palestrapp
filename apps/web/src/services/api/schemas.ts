@@ -1,4 +1,11 @@
-import { CATEGORIAS_EJERCICIO, GRADOS, MEDIDAS_EJERCICIO } from '@pale/shared';
+import {
+  CATEGORIAS_EJERCICIO,
+  CRITERIOS_RESUMEN_MEDICION,
+  FORMATOS_MEDICION,
+  GRADOS,
+  MANOS_MEDICION,
+  MEDIDAS_EJERCICIO,
+} from '@pale/shared';
 import { z } from 'zod';
 
 export const usuarioSchema = z.object({
@@ -38,6 +45,9 @@ export const asistenciaSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),
   fecha: z.iso.date(),
+  anuladaEn: z.iso.datetime({ offset: true }).optional(),
+  anuladaPor: z.uuid().optional(),
+  motivoAnulacion: z.string().optional(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
@@ -50,6 +60,8 @@ export const alumnoEstadoSchema = alumnoSchema.extend({
   periodoVigente: z.string(),
   estadoPeriodoVigente: z.enum(['pagado', 'pendiente']).nullable(),
   alDia: z.boolean(),
+  asistioHoy: z.boolean(),
+  asistenciasPeriodo: z.number().int(),
 });
 
 export const pagoSchema = z.object({
@@ -213,3 +225,41 @@ export const muroFotosGaleriaSchema = z.array(muroFotoGaleriaSchema);
 export const bouldersSchema = z.array(boulderSchema);
 export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);
 export const bouldersListadoSchema = z.array(boulderListadoSchema);
+
+export const tipoMedicionSchema = z.object({
+  codigo: z.string(),
+  nombre: z.string(),
+  formato: z.enum(FORMATOS_MEDICION),
+  unidad: z.string().optional(),
+  minValor: z.number().optional(),
+  maxValor: z.number().optional(),
+  permiteMano: z.boolean(),
+  permiteBorde: z.boolean(),
+  permitePesoCorporal: z.boolean(),
+  criterioResumen: z.enum(CRITERIOS_RESUMEN_MEDICION),
+  calculaFuerzaRelativa: z.boolean(),
+  orden: z.number().int(),
+  activo: z.boolean(),
+});
+
+export const medicionSchema = z.object({
+  id: z.uuid(),
+  alumnoId: z.uuid(),
+  fecha: z.iso.date(),
+  tipo: z.string(),
+  valorNumerico: z.number().optional(),
+  valorGrado: z.string().optional(),
+  valorTexto: z.string().optional(),
+  unidad: z.string().optional(),
+  mano: z.enum(MANOS_MEDICION).optional(),
+  bordeMm: z.number().int().optional(),
+  pesoCorporalKg: z.number().optional(),
+  nota: z.string().optional(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export const fichaMedicionesSchema = z.object({
+  tipos: z.array(tipoMedicionSchema),
+  mediciones: z.array(medicionSchema),
+});

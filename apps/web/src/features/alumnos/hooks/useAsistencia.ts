@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toastError, toastExito } from '@/lib/toast';
 import * as asistenciaService from '@/services/asistenciaService';
-import type { RegistrarAsistenciaInput } from '@/services/types';
 import { alumnoQueryKey, alumnosQueryKey } from './useAlumnos';
 
 export const asistenciasQueryKey = (alumnoId: string) =>
@@ -23,38 +22,25 @@ function invalidarEstadoAlumno(
   void queryClient.invalidateQueries({ queryKey: alumnoQueryKey(alumnoId) });
 }
 
-export function useRegistrarAsistencia() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: RegistrarAsistenciaInput) =>
-      asistenciaService.registrarAsistencia(input),
-    onSuccess: (asistencia) => {
-      toastExito('Asistencia registrada');
-      invalidarEstadoAlumno(queryClient, asistencia.alumnoId);
-      void queryClient.invalidateQueries({
-        queryKey: asistenciasQueryKey(asistencia.alumnoId),
-      });
-    },
-    onError: (error) => {
-      toastError(error, 'No se pudo registrar la asistencia');
-    },
-  });
+export interface AnularAsistenciaVariables {
+  id: string;
+  alumnoId: string;
+  motivo?: string | undefined;
 }
 
-export function useEliminarAsistencia() {
+export function useAnularAsistencia() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id }: { id: string; alumnoId: string }) =>
-      asistenciaService.eliminarAsistencia(id),
+    mutationFn: ({ id, motivo }: AnularAsistenciaVariables) =>
+      asistenciaService.anularAsistencia(id, motivo ? { motivo } : {}),
     onSuccess: (_data, { alumnoId }) => {
-      toastExito('Asistencia eliminada');
+      toastExito('Asistencia anulada');
       invalidarEstadoAlumno(queryClient, alumnoId);
       void queryClient.invalidateQueries({ queryKey: asistenciasQueryKey(alumnoId) });
     },
     onError: (error) => {
-      toastError(error, 'No se pudo eliminar la asistencia');
+      toastError(error, 'No se pudo anular la asistencia');
     },
   });
 }

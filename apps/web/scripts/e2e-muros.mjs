@@ -340,13 +340,13 @@ async function main() {
     throw new Error('El alumno pudo ejecutar guardar_boulder (inesperado)');
   }
 
-  const { error: asistenciaError } = await alumno.rpc('registrar_asistencia', {
+  const { error: asistenciaViejaError } = await alumno.rpc('registrar_asistencia', {
     p_alumno_id: estado.id,
     p_fecha: new Date().toISOString().slice(0, 10),
   });
 
-  if (!asistenciaError) {
-    throw new Error('El alumno pudo ejecutar registrar_asistencia (inesperado)');
+  if (!asistenciaViejaError || !asistenciaViejaError.message.includes('registrar_asistencia')) {
+    throw new Error('La RPC vieja registrar_asistencia sigue disponible (inesperado)');
   }
 
   const urlFoto = alumno.storage.from('muros').getPublicUrl(foto.path).data.publicUrl;
@@ -364,7 +364,7 @@ async function main() {
   console.log(`  rutina: ${rutina.nombre}, items=${items.length}`);
   console.log(`  muros visibles: ${murosAlumno.length}, boulders visibles: ${bouldersAlumno.length}, marcadores: ${marcadoresAlumno.length}`);
   console.log(`  oculto/vencido fuera de la lectura del alumno: ${oculto.id}, ${vencido.id}`);
-  console.log(`  bloqueos: insert muro (${insertMuroError.message}), guardar_boulder (${rpcAlumnoError.message}), registrar_asistencia (${asistenciaError.message})`);
+  console.log(`  bloqueos: insert muro (${insertMuroError.message}), guardar_boulder (${rpcAlumnoError.message}), registrar_asistencia vieja (${asistenciaViejaError.message})`);
 }
 
 main().catch((error) => {

@@ -1,13 +1,14 @@
-import { esFechaDelPeriodo, periodoActual } from '@pale/shared';
 import { z } from 'zod';
 
-export const registrarAsistenciaFormSchema = z.object({
-  fecha: z
-    .iso.date('Ingresá una fecha válida')
-    .refine(
-      (fecha) => esFechaDelPeriodo(fecha, periodoActual()),
-      'La fecha debe corresponder al mes actual',
-    ),
+export const registrarMiAsistenciaSchema = z.strictObject({
+  rutinaId: z.uuid('La rutina no es válida').optional(),
 });
 
-export type RegistrarAsistenciaForm = z.infer<typeof registrarAsistenciaFormSchema>;
+export const anularAsistenciaSchema = z.strictObject({
+  motivo: z
+    .string()
+    .trim()
+    .min(1, 'El motivo no puede estar vacío')
+    .max(500, 'El motivo no puede superar los 500 caracteres')
+    .optional(),
+});

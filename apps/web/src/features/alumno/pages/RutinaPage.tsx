@@ -3,6 +3,7 @@ import { Page } from '@/components/Page';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
+import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaRutina } from '../components/TarjetaRutina';
 import { TarjetaRutinaResumen } from '../components/TarjetaRutinaResumen';
 import { useMiEstado } from '../hooks/useMiEstado';
@@ -74,7 +75,10 @@ export function RutinaPage() {
     );
   } else {
     contenido = (
-      <TarjetaRutina rutina={detalleQuery.data} mostrarEncabezado={false} mostrarNotas />
+      <div className="flex flex-col gap-4">
+        <TarjetaRutina rutina={detalleQuery.data} mostrarEncabezado={false} mostrarNotas />
+        <BotonAsistenciaAlumno rutinaId={detalleQuery.data.rutina.id} />
+      </div>
     );
   }
 

@@ -17,6 +17,8 @@ function alumno(parcial: Partial<AlumnoEstado>): AlumnoEstado {
     periodoVigente: '2026-11',
     estadoPeriodoVigente: 'pagado',
     alDia: true,
+    asistioHoy: false,
+    asistenciasPeriodo: 2,
     createdAt: '2026-01-01T00:00:00+00:00',
     updatedAt: '2026-01-01T00:00:00+00:00',
     ...parcial,

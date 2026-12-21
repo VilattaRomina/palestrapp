@@ -61,7 +61,6 @@ export function RutinaGrupoCard({
   children,
 }: RutinaGrupoCardProps) {
   const [busqueda, setBusqueda] = useState('');
-  const [seleccionado, setSeleccionado] = useState('');
   const [mostrarLibre, setMostrarLibre] = useState(false);
   const [nombreLibre, setNombreLibre] = useState('');
   const [categoriaLibre, setCategoriaLibre] =
@@ -76,15 +75,8 @@ export function RutinaGrupoCard({
   );
   const gruposCategoria = agruparPorCategoria(ejerciciosFiltrados);
 
-  function agregarSeleccionado() {
-    const ejercicio = ejerciciosDisponibles.find((item) => item.id === seleccionado);
-
-    if (!ejercicio) {
-      return;
-    }
-
+  function agregarEjercicio(ejercicio: Ejercicio) {
     onAgregarEjercicio(ejercicio);
-    setSeleccionado('');
     setBusqueda('');
   }
 
@@ -195,58 +187,47 @@ export function RutinaGrupoCard({
               aria-label={`Buscar ejercicio para ${grupo.titulo}`}
               className="pl-10"
               value={busqueda}
-              onChange={(event) => {
-                setBusqueda(event.currentTarget.value);
-                setSeleccionado('');
-              }}
+              onChange={(event) => setBusqueda(event.currentTarget.value)}
             />
           </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Select
-              aria-label={`Ejercicio para ${grupo.titulo}`}
-              value={seleccionado}
-              disabled={cargandoEjercicios || gruposCategoria.length === 0}
-              onChange={(event) => setSeleccionado(event.currentTarget.value)}
-            >
-              <option value="">
-                {cargandoEjercicios ? 'Cargando ejercicios…' : 'Elegir ejercicio'}
-              </option>
-              {gruposCategoria.map((categoria) => (
-                <optgroup key={categoria.categoria} label={categoria.etiqueta}>
-                  {categoria.ejercicios.map((ejercicio) => (
-                    <option key={ejercicio.id} value={ejercicio.id}>
-                      {ejercicio.nombre}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </Select>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={agregarSeleccionado}
-              disabled={!seleccionado}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Agregar
-            </Button>
-          </div>
-
-          {!cargandoEjercicios &&
-          ejerciciosDisponibles.length > 0 &&
-          ejerciciosFiltrados.length === 0 ? (
-            <p className="text-caption text-muted-foreground">
-              Sin resultados para «{busqueda.trim()}».
-            </p>
-          ) : null}
-
-          {!cargandoEjercicios && ejerciciosDisponibles.length === 0 ? (
-            <p className="text-caption text-muted-foreground">
-              No hay más ejercicios del catálogo para agregar.
-            </p>
-          ) : null}
         </div>
+
+        {cargandoEjercicios ? (
+          <p className="text-caption text-muted-foreground">Cargando ejercicios…</p>
+        ) : ejerciciosDisponibles.length === 0 ? (
+          <p className="text-caption text-muted-foreground">
+            No hay más ejercicios del catálogo para agregar.
+          </p>
+        ) : ejerciciosFiltrados.length === 0 ? (
+          <p className="text-caption text-muted-foreground">
+            Sin resultados para «{busqueda.trim()}».
+          </p>
+        ) : (
+          <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+            {gruposCategoria.map((categoria) => (
+              <section key={categoria.categoria} className="flex flex-col gap-1">
+                <h3 className="text-caption font-medium text-muted-foreground">
+                  {categoria.etiqueta}
+                </h3>
+                <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
+                  {categoria.ejercicios.map((ejercicio) => (
+                    <li key={ejercicio.id}>
+                      <button
+                        type="button"
+                        aria-label={`Agregar ${ejercicio.nombre}`}
+                        className="flex min-h-touch w-full items-center justify-between gap-2 px-3 py-2 text-left text-body text-foreground hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset"
+                        onClick={() => agregarEjercicio(ejercicio)}
+                      >
+                        <span className="min-w-0 flex-1 break-words">{ejercicio.nombre}</span>
+                        <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
 
         {mostrarLibre ? (
           <div className="flex flex-col gap-3">

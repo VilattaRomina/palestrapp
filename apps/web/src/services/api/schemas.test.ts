@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { alumnoEstadoSchema, alumnosEstadoSchema, muroSchema, pagoSchema } from './schemas';
+import {
+  alumnoEstadoSchema,
+  alumnosEstadoSchema,
+  asistenciaSchema,
+  muroSchema,
+  pagoSchema,
+} from './schemas';
 
 const offsetPostgres = '2026-11-29T22:54:24.617665+00:00';
 
@@ -17,6 +23,8 @@ const alumnoReal = {
   periodoVigente: '2026-11',
   estadoPeriodoVigente: 'pagado',
   alDia: true,
+  asistioHoy: true,
+  asistenciasPeriodo: 3,
   createdAt: offsetPostgres,
   updatedAt: offsetPostgres,
 };
@@ -71,5 +79,25 @@ describe('schemas de respuestas', () => {
 
     expect(pagoSchema.safeParse(pago).success).toBe(true);
     expect(muroSchema.safeParse(muro).success).toBe(true);
+  });
+
+  it('acepta asistencias activas y anuladas', () => {
+    const asistencia = {
+      id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      alumnoId: '620008ea-e018-467f-8d4c-493b45488d73',
+      fecha: '2026-11-29',
+      createdAt: offsetPostgres,
+      updatedAt: offsetPostgres,
+    };
+
+    expect(asistenciaSchema.safeParse(asistencia).success).toBe(true);
+    expect(
+      asistenciaSchema.safeParse({
+        ...asistencia,
+        anuladaEn: '2026-11-29T23:00:00.000Z',
+        anuladaPor: 'f6b073dd-31b7-4a5d-af86-6ca729d763fb',
+        motivoAnulacion: 'Error de carga',
+      }).success,
+    ).toBe(true);
   });
 });

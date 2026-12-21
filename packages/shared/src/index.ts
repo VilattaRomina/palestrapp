@@ -12,6 +12,16 @@ export { GRADOS, compareGrados, esGradoValido } from './grados';
 export type { Grado } from './grados';
 export { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from './ejercicios';
 export type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
+export {
+  CRITERIOS_RESUMEN_MEDICION,
+  FORMATOS_MEDICION,
+  MANOS_MEDICION,
+} from './mediciones';
+export type {
+  CriterioResumenMedicion,
+  FormatoMedicion,
+  ManoMedicion,
+} from './mediciones';
 export type {
   AlumnoEstadoRow,
   AlumnoRow,
@@ -31,4 +41,6 @@ export type {
   RutinaRow,
   TipoMarcador,
   UsuarioRow,
+  MedicionRow,
+  MedicionTipoRow,
 } from './database';

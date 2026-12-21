@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { PageHeader } from '@/features/muros/components/PageHeader';
+import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaRutina } from '../components/TarjetaRutina';
 import { useMiRutinaDetalle } from '../hooks/useMisRutinas';
 import { esRutinaNoEncontrada } from '../lib/rutinas';
@@ -70,7 +71,10 @@ export function RutinaDetallePage() {
   return (
     <Page>
       <PageHeader title={rutina.rutina.nombre} backTo="/rutina" />
-      <TarjetaRutina rutina={rutina} mostrarNotas />
+      <div className="flex flex-col gap-4">
+        <TarjetaRutina rutina={rutina} mostrarNotas />
+        <BotonAsistenciaAlumno rutinaId={rutina.rutina.id} />
+      </div>
     </Page>
   );
 }

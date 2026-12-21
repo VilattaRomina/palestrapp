@@ -46,6 +46,8 @@ const alumnoEstado: AlumnoEstadoRow = {
   periodo_vigente: '2026-11',
   estado_periodo_vigente: 'pagado',
   al_dia: true,
+  asistio_hoy: false,
+  asistencias_periodo: 2,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };

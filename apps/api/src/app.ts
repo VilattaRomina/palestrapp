@@ -9,6 +9,7 @@ import { asistenciasRoutes } from './routes/asistencias';
 import { authRoutes } from './routes/auth';
 import { bouldersRoutes } from './routes/boulders';
 import { ejerciciosRoutes } from './routes/ejercicios';
+import { medicionesRoutes } from './routes/mediciones';
 import { murosRoutes } from './routes/muros';
 import { pagosRoutes } from './routes/pagos';
 import { rutinasRoutes } from './routes/rutinas';
@@ -30,8 +31,9 @@ export function createApp({ env, verifyJwt, admin }: ApiDependencies) {
   app.use('*', authenticate({ verifyJwt, admin, env }));
   app.route('/alumnos', alumnosRoutes(admin, env));
   app.route('/pagos', pagosRoutes());
-  app.route('/asistencias', asistenciasRoutes(admin));
+  app.route('/asistencias', asistenciasRoutes());
   app.route('/ejercicios', ejerciciosRoutes());
+  app.route('/mediciones', medicionesRoutes());
   app.route('/rutinas', rutinasRoutes());
   app.route('/muros', murosRoutes());
   app.route('/boulders', bouldersRoutes());

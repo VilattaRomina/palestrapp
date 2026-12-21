@@ -1,4 +1,9 @@
 import type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
+import type {
+  CriterioResumenMedicion,
+  FormatoMedicion,
+  ManoMedicion,
+} from './mediciones';
 
 export type Json =
   | string
@@ -104,6 +109,9 @@ export type AsistenciaRow = {
   id: string;
   alumno_id: string;
   fecha: string;
+  anulada_en: string | null;
+  anulada_por: string | null;
+  motivo_anulacion: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -112,12 +120,18 @@ type AsistenciaInsert = {
   id?: string;
   alumno_id: string;
   fecha?: string;
+  anulada_en?: string | null;
+  anulada_por?: string | null;
+  motivo_anulacion?: string | null;
   created_at?: string;
   updated_at?: string;
 };
 
 type AsistenciaUpdate = {
   fecha?: string;
+  anulada_en?: string | null;
+  anulada_por?: string | null;
+  motivo_anulacion?: string | null;
   updated_at?: string;
 };
 
@@ -374,6 +388,108 @@ type BoulderMarcadorUpdate = {
   updated_at?: string;
 };
 
+export type MedicionTipoRow = {
+  codigo: string;
+  nombre: string;
+  formato: FormatoMedicion;
+  unidad: string | null;
+  min_valor: number | null;
+  max_valor: number | null;
+  permite_mano: boolean;
+  permite_borde: boolean;
+  permite_peso_corporal: boolean;
+  criterio_resumen: CriterioResumenMedicion;
+  calcula_fuerza_relativa: boolean;
+  orden: number;
+  activo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type MedicionTipoInsert = {
+  codigo: string;
+  nombre: string;
+  formato: FormatoMedicion;
+  unidad?: string | null;
+  min_valor?: number | null;
+  max_valor?: number | null;
+  permite_mano?: boolean;
+  permite_borde?: boolean;
+  permite_peso_corporal?: boolean;
+  criterio_resumen?: CriterioResumenMedicion;
+  calcula_fuerza_relativa?: boolean;
+  orden?: number;
+  activo?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type MedicionTipoUpdate = {
+  nombre?: string;
+  formato?: FormatoMedicion;
+  unidad?: string | null;
+  min_valor?: number | null;
+  max_valor?: number | null;
+  permite_mano?: boolean;
+  permite_borde?: boolean;
+  permite_peso_corporal?: boolean;
+  criterio_resumen?: CriterioResumenMedicion;
+  calcula_fuerza_relativa?: boolean;
+  orden?: number;
+  activo?: boolean;
+  updated_at?: string;
+};
+
+export type MedicionRow = {
+  id: string;
+  alumno_id: string;
+  fecha: string;
+  tipo: string;
+  valor_numerico: number | null;
+  valor_grado: string | null;
+  valor_texto: string | null;
+  unidad: string | null;
+  mano: ManoMedicion | null;
+  borde_mm: number | null;
+  peso_corporal_kg: number | null;
+  nota: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type MedicionInsert = {
+  id?: string;
+  alumno_id: string;
+  fecha?: string;
+  tipo: string;
+  valor_numerico?: number | null;
+  valor_grado?: string | null;
+  valor_texto?: string | null;
+  unidad?: string | null;
+  mano?: ManoMedicion | null;
+  borde_mm?: number | null;
+  peso_corporal_kg?: number | null;
+  nota?: string | null;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type MedicionUpdate = {
+  fecha?: string;
+  tipo?: string;
+  valor_numerico?: number | null;
+  valor_grado?: string | null;
+  valor_texto?: string | null;
+  unidad?: string | null;
+  mano?: ManoMedicion | null;
+  borde_mm?: number | null;
+  peso_corporal_kg?: number | null;
+  nota?: string | null;
+  updated_at?: string;
+};
+
 export type AlumnoEstadoRow = {
   id: string;
   usuario_id: string;
@@ -390,6 +506,8 @@ export type AlumnoEstadoRow = {
   periodo_vigente: string;
   estado_periodo_vigente: EstadoPago | null;
   al_dia: boolean;
+  asistio_hoy: boolean;
+  asistencias_periodo: number;
 };
 
 export interface Database {
@@ -467,6 +585,18 @@ export interface Database {
         Update: BoulderMarcadorUpdate;
         Relationships: [];
       };
+      medicion_tipo: {
+        Row: MedicionTipoRow;
+        Insert: MedicionTipoInsert;
+        Update: MedicionTipoUpdate;
+        Relationships: [];
+      };
+      medicion: {
+        Row: MedicionRow;
+        Insert: MedicionInsert;
+        Update: MedicionUpdate;
+        Relationships: [];
+      };
     };
     Views: {
       alumno_estado: {
@@ -483,8 +613,8 @@ export interface Database {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };
-      registrar_asistencia: {
-        Args: { p_alumno_id: string; p_fecha: string };
+      registrar_mi_asistencia: {
+        Args: { p_rutina_id: string | null };
         Returns: AsistenciaRow;
       };
       actualizar_alumno: {

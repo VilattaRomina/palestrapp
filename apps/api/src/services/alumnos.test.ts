@@ -35,6 +35,8 @@ const alumnoEstado: AlumnoEstadoRow = {
   periodo_vigente: '2026-11',
   estado_periodo_vigente: 'pagado',
   al_dia: true,
+  asistio_hoy: false,
+  asistencias_periodo: 2,
 };
 
 const input = {
@@ -247,6 +249,8 @@ describe('getAlumnos', () => {
       clasesRestantes: 4,
       estadoPeriodoVigente: 'pagado',
       alDia: true,
+      asistioHoy: false,
+      asistenciasPeriodo: 2,
     });
   });
 });

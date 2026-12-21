@@ -120,6 +120,11 @@ export function AlumnosListPage() {
                   <span className="block truncate text-caption text-muted-foreground">
                     {textoClasesRestantes(alumno.clasesRestantes)}
                   </span>
+                  {alumno.asistioHoy ? (
+                    <Badge variant="muted" className="mt-1">
+                      Asistió hoy
+                    </Badge>
+                  ) : null}
                 </span>
                 <Badge variant={alumno.alDia ? 'filled' : 'outline'}>
                   {alumno.alDia ? 'Al día' : 'Pendiente'}

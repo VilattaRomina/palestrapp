@@ -4,6 +4,7 @@ import { Page } from '@/components/Page';
 import { EmptyState } from '@/features/muros/components/EmptyState';
 import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
+import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaClases } from '../components/TarjetaClases';
 import { TarjetaPago } from '../components/TarjetaPago';
 import { TarjetaRutina } from '../components/TarjetaRutina';
@@ -54,6 +55,10 @@ export function InicioPage() {
             error={rutinaQuery.isError}
             limite={3}
           />
+
+          {rutinaQuery.isSuccess && rutinaQuery.data === null ? (
+            <BotonAsistenciaAlumno texto="Registrar mi asistencia de hoy" />
+          ) : null}
         </>
       ) : (
         <EmptyState

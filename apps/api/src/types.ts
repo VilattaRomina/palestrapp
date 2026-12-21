@@ -1,7 +1,10 @@
 import type {
   CategoriaEjercicio,
+  CriterioResumenMedicion,
   EstadoPago,
+  FormatoMedicion,
   Grado,
+  ManoMedicion,
   MedidaEjercicio,
   Rol,
   TipoMarcador,
@@ -72,6 +75,9 @@ export interface AsistenciaDto {
   id: string;
   alumnoId: string;
   fecha: string;
+  anuladaEn?: string;
+  anuladaPor?: string;
+  motivoAnulacion?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -90,6 +96,8 @@ export interface AlumnoEstadoDto {
   periodoVigente: string;
   estadoPeriodoVigente: EstadoPago | null;
   alDia: boolean;
+  asistioHoy: boolean;
+  asistenciasPeriodo: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -235,4 +243,42 @@ export interface BoulderListadoDto extends BoulderConMarcadoresDto {
   fotoOrden: number;
   path: string;
   thumbPath: string;
+}
+
+export interface TipoMedicionDto {
+  codigo: string;
+  nombre: string;
+  formato: FormatoMedicion;
+  unidad?: string;
+  minValor?: number;
+  maxValor?: number;
+  permiteMano: boolean;
+  permiteBorde: boolean;
+  permitePesoCorporal: boolean;
+  criterioResumen: CriterioResumenMedicion;
+  calculaFuerzaRelativa: boolean;
+  orden: number;
+  activo: boolean;
+}
+
+export interface MedicionDto {
+  id: string;
+  alumnoId: string;
+  fecha: string;
+  tipo: string;
+  valorNumerico?: number;
+  valorGrado?: string;
+  valorTexto?: string;
+  unidad?: string;
+  mano?: ManoMedicion;
+  bordeMm?: number;
+  pesoCorporalKg?: number;
+  nota?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FichaMedicionesDto {
+  tipos: TipoMedicionDto[];
+  mediciones: MedicionDto[];
 }

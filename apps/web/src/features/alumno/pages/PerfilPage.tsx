@@ -1,11 +1,17 @@
 import { Page } from '@/components/Page';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ErrorBanner } from '@/features/alumnos/components/ErrorBanner';
 import { BotonSalir } from '@/features/auth/components/BotonSalir';
 import { useSesion } from '@/features/auth/useSesion';
+import { FichaTecnica } from '@/features/mediciones/components/FichaTecnica';
+import { useMiEstado } from '../hooks/useMiEstado';
+import { mensajeError } from '../lib/errores';
 
 export function PerfilPage() {
   const { usuario } = useSesion();
+  const estadoQuery = useMiEstado(usuario?.id);
+  const alumnoId = estadoQuery.data?.id;
 
   if (!usuario) {
     return null;
@@ -25,6 +31,16 @@ export function PerfilPage() {
           <p className="text-caption text-muted-foreground">Alumno</p>
         </CardContent>
       </Card>
+
+      {estadoQuery.isPending ? (
+        <p className="text-body text-muted-foreground">Cargando tu ficha técnica…</p>
+      ) : null}
+
+      {estadoQuery.isError ? (
+        <ErrorBanner message={mensajeError(estadoQuery.error)} />
+      ) : null}
+
+      {alumnoId ? <FichaTecnica alumnoId={alumnoId} /> : null}
 
       <section className="flex flex-col gap-3" aria-labelledby="tema-titulo">
         <h2 id="tema-titulo" className="text-label text-foreground">

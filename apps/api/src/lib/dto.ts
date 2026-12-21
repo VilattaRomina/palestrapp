@@ -6,6 +6,8 @@ import type {
   BoulderMarcadorRow,
   BoulderRow,
   EjercicioRow,
+  MedicionRow,
+  MedicionTipoRow,
   MuroFotoRow,
   MuroRow,
   PagoRow,
@@ -24,6 +26,7 @@ import type {
   BoulderListadoDto,
   EjercicioDto,
   MarcadorDto,
+  MedicionDto,
   MuroDto,
   MuroFotoDto,
   MuroFotoGaleriaDto,
@@ -32,6 +35,7 @@ import type {
   RutinaEjercicioDto,
   RutinaGrupoDto,
   RutinaResumenDto,
+  TipoMedicionDto,
   UsuarioDto,
 } from '../types';
 
@@ -64,6 +68,9 @@ export function toAsistenciaDto(row: AsistenciaRow): AsistenciaDto {
     id: row.id,
     alumnoId: row.alumno_id,
     fecha: row.fecha,
+    ...(row.anulada_en === null ? {} : { anuladaEn: row.anulada_en }),
+    ...(row.anulada_por === null ? {} : { anuladaPor: row.anulada_por }),
+    ...(row.motivo_anulacion === null ? {} : { motivoAnulacion: row.motivo_anulacion }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -84,6 +91,8 @@ export function toAlumnoEstadoDto(row: AlumnoEstadoRow): AlumnoEstadoDto {
     periodoVigente: row.periodo_vigente,
     estadoPeriodoVigente: row.estado_periodo_vigente,
     alDia: row.al_dia,
+    asistioHoy: row.asistio_hoy,
+    asistenciasPeriodo: row.asistencias_periodo,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -280,5 +289,44 @@ export function toBoulderListadoDto(row: BoulderListadoJoinRow): BoulderListadoD
     path: foto.path,
     thumbPath: foto.thumb_path,
     marcadores: row.boulder_marcador.map(toMarcadorDto),
+  };
+}
+
+export function toTipoMedicionDto(row: MedicionTipoRow): TipoMedicionDto {
+  return {
+    codigo: row.codigo,
+    nombre: row.nombre,
+    formato: row.formato,
+    ...(row.unidad === null ? {} : { unidad: row.unidad }),
+    ...(row.min_valor === null ? {} : { minValor: row.min_valor }),
+    ...(row.max_valor === null ? {} : { maxValor: row.max_valor }),
+    permiteMano: row.permite_mano,
+    permiteBorde: row.permite_borde,
+    permitePesoCorporal: row.permite_peso_corporal,
+    criterioResumen: row.criterio_resumen,
+    calculaFuerzaRelativa: row.calcula_fuerza_relativa,
+    orden: row.orden,
+    activo: row.activo,
+  };
+}
+
+export function toMedicionDto(row: MedicionRow): MedicionDto {
+  return {
+    id: row.id,
+    alumnoId: row.alumno_id,
+    fecha: row.fecha,
+    tipo: row.tipo,
+    ...(row.valor_numerico === null ? {} : { valorNumerico: row.valor_numerico }),
+    ...(row.valor_grado === null ? {} : { valorGrado: row.valor_grado }),
+    ...(row.valor_texto === null ? {} : { valorTexto: row.valor_texto }),
+    ...(row.unidad === null ? {} : { unidad: row.unidad }),
+    ...(row.mano === null ? {} : { mano: row.mano }),
+    ...(row.borde_mm === null ? {} : { bordeMm: row.borde_mm }),
+    ...(row.peso_corporal_kg === null
+      ? {}
+      : { pesoCorporalKg: row.peso_corporal_kg }),
+    ...(row.nota === null ? {} : { nota: row.nota }),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

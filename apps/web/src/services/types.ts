@@ -1,6 +1,9 @@
 import type {
   CategoriaEjercicio,
+  CriterioResumenMedicion,
+  FormatoMedicion,
   Grado,
+  ManoMedicion,
   MedidaEjercicio,
   Rol,
   TipoMarcador,
@@ -47,6 +50,8 @@ export interface AlumnoEstado {
   periodoVigente: string;
   estadoPeriodoVigente: EstadoPago | null;
   alDia: boolean;
+  asistioHoy: boolean;
+  asistenciasPeriodo: number;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
@@ -111,13 +116,19 @@ export interface Asistencia {
   id: string;
   alumnoId: string;
   fecha: IsoDate;
+  anuladaEn?: IsoDate | undefined;
+  anuladaPor?: string | undefined;
+  motivoAnulacion?: string | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
 
-export interface RegistrarAsistenciaInput {
-  alumnoId: string;
-  fecha: IsoDate;
+export interface RegistrarMiAsistenciaInput {
+  rutinaId?: string | undefined;
+}
+
+export interface AnularAsistenciaInput {
+  motivo?: string | undefined;
 }
 
 export interface Ejercicio {
@@ -315,3 +326,56 @@ export interface MarcadorInput {
   rx: number;
   ry: number;
 }
+
+export interface TipoMedicion {
+  codigo: string;
+  nombre: string;
+  formato: FormatoMedicion;
+  unidad?: string | undefined;
+  minValor?: number | undefined;
+  maxValor?: number | undefined;
+  permiteMano: boolean;
+  permiteBorde: boolean;
+  permitePesoCorporal: boolean;
+  criterioResumen: CriterioResumenMedicion;
+  calculaFuerzaRelativa: boolean;
+  orden: number;
+  activo: boolean;
+}
+
+export interface Medicion {
+  id: string;
+  alumnoId: string;
+  fecha: IsoDate;
+  tipo: string;
+  valorNumerico?: number | undefined;
+  valorGrado?: string | undefined;
+  valorTexto?: string | undefined;
+  unidad?: string | undefined;
+  mano?: ManoMedicion | undefined;
+  bordeMm?: number | undefined;
+  pesoCorporalKg?: number | undefined;
+  nota?: string | undefined;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+}
+
+export interface FichaMediciones {
+  tipos: TipoMedicion[];
+  mediciones: Medicion[];
+}
+
+export interface CrearMedicionInput {
+  alumnoId: string;
+  fecha: IsoDate;
+  tipo: string;
+  valorNumerico?: number | undefined;
+  valorGrado?: string | undefined;
+  valorTexto?: string | undefined;
+  mano?: ManoMedicion | undefined;
+  bordeMm?: number | undefined;
+  pesoCorporalKg?: number | undefined;
+  nota?: string | undefined;
+}
+
+export type ActualizarMedicionInput = Omit<CrearMedicionInput, 'alumnoId'>;

@@ -318,6 +318,171 @@ describe('rutas de la API', () => {
     expect(respuesta.status).toBe(400);
     expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
   });
+
+  it('impide que un alumno cree, edite o elimine mediciones', async () => {
+    const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const payload = JSON.stringify({
+      alumnoId: '11111111-1111-4111-8111-111111111111',
+      fecha: '2026-12-21',
+      tipo: 'tindeq_fuerza_maxima',
+      valorNumerico: 40,
+    });
+
+    const crear = await crearApp('alumno').request('/mediciones', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: payload,
+    });
+    const editar = await crearApp('alumno').request(`/mediciones/${id}`, {
+      method: 'PATCH',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: payload,
+    });
+    const eliminar = await crearApp('alumno').request(`/mediciones/${id}`, {
+      method: 'DELETE',
+      headers: headers('token'),
+    });
+
+    expect(crear.status).toBe(403);
+    expect(editar.status).toBe(403);
+    expect(eliminar.status).toBe(403);
+    expect(await crear.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(await editar.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(await eliminar.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el query de mediciones por alumno', async () => {
+    const respuesta = await crearApp('profe').request('/mediciones?alumnoId=invalido', {
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('valida el cuerpo al crear una medición', async () => {
+    const respuesta = await crearApp('profe').request('/mediciones', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        alumnoId: 'invalido',
+        fecha: '1999-01-01',
+        tipo: 'Tipo Inválido',
+        bordeMm: 500,
+      }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('solo permite que el alumno registre su propia asistencia', async () => {
+    const respuesta = await crearApp('profe').request('/asistencias/mia', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida el cuerpo al registrar la asistencia del alumno', async () => {
+    const respuesta = await crearApp('alumno').request('/asistencias/mia', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rutinaId: 'invalida' }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('impide que el alumno anule asistencias', async () => {
+    const respuesta = await crearApp('alumno').request(
+      '/asistencias/3f2504e0-4f89-41d3-9a0c-0305e82c3301/anular',
+      {
+        method: 'POST',
+        headers: { ...headers('token'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      },
+    );
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'FORBIDDEN' } });
+  });
+
+  it('valida la anulación de una asistencia', async () => {
+    const idInvalido = await crearApp('profe').request('/asistencias/invalida/anular', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const motivoVacio = await crearApp('profe').request(
+      '/asistencias/3f2504e0-4f89-41d3-9a0c-0305e82c3301/anular',
+      {
+        method: 'POST',
+        headers: { ...headers('token'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: '   ' }),
+      },
+    );
+
+    expect(idInvalido.status).toBe(400);
+    expect(motivoVacio.status).toBe(400);
+    expect(await idInvalido.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    expect(await motivoVacio.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('valida el query de asistencias por alumno', async () => {
+    const respuesta = await crearApp('profe').request('/asistencias?alumnoId=invalido', {
+      headers: headers('token'),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('ya no expone el registro ni el borrado físico de asistencias', async () => {
+    const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+    const crear = await crearApp('profe').request('/asistencias', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alumnoId: id, fecha: '2026-12-21' }),
+    });
+    const borrar = await crearApp('profe').request(`/asistencias/${id}`, {
+      method: 'DELETE',
+      headers: headers('token'),
+    });
+    const editar = await crearApp('profe').request(`/asistencias/${id}`, {
+      method: 'PATCH',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fecha: '2026-12-21' }),
+    });
+
+    expect(crear.status).toBe(404);
+    expect(borrar.status).toBe(404);
+    expect(editar.status).toBe(404);
+    expect(await crear.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    expect(await borrar.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    expect(await editar.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+  });
+
+  it('no permite fechas futuras en las mediciones', async () => {
+    const manana = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const respuesta = await crearApp('profe').request('/mediciones', {
+      method: 'POST',
+      headers: { ...headers('token'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        alumnoId: '11111111-1111-4111-8111-111111111111',
+        fecha: manana,
+        tipo: 'tindeq_fuerza_maxima',
+        valorNumerico: 40,
+      }),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
 });
 
 describe('rutas públicas de auth', () => {

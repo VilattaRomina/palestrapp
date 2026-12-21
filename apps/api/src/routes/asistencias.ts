@@ -1,26 +1,27 @@
 import { Hono } from 'hono';
 import { getAuth, verificarAccesoAlumno } from '../lib/acceso';
-import { getUserClient, type AdminClient } from '../lib/supabase';
+import { getUserClient } from '../lib/supabase';
 import { parseJson, parseParam, parseQuery } from '../lib/validation';
 import { requireRole } from '../middleware/requireRole';
 import {
+  anularAsistenciaSchema,
   asistenciasQuerySchema,
-  registrarAsistenciaSchema,
+  registrarMiAsistenciaSchema,
 } from '../schemas/asistencias';
 import { idParamSchema } from '../schemas/comun';
 import {
-  eliminarAsistencia,
+  anularAsistencia,
   getAsistencias,
-  registrarAsistencia,
+  registrarMiAsistencia,
 } from '../services/asistencias';
 import type { ApiBindings } from '../types';
 
-export function asistenciasRoutes(admin: AdminClient) {
+export function asistenciasRoutes() {
   const app = new Hono<ApiBindings>();
 
-  app.post('/', requireRole('profe'), async (c) => {
-    const input = await parseJson(c, registrarAsistenciaSchema);
-    const asistencia = await registrarAsistencia(admin, input);
+  app.post('/mia', requireRole('alumno'), async (c) => {
+    const input = await parseJson(c, registrarMiAsistenciaSchema);
+    const asistencia = await registrarMiAsistencia(getUserClient(c), input);
 
     return c.json(asistencia, 201);
   });
@@ -35,11 +36,13 @@ export function asistenciasRoutes(admin: AdminClient) {
     return c.json(asistencias);
   });
 
-  app.delete('/:id', requireRole('profe'), async (c) => {
+  app.post('/:id/anular', requireRole('profe'), async (c) => {
     const id = parseParam(c, 'id', idParamSchema);
-    await eliminarAsistencia(getUserClient(c), id);
+    const input = await parseJson(c, anularAsistenciaSchema);
+    const auth = getAuth(c);
+    const asistencia = await anularAsistencia(getUserClient(c), id, input, auth.userId);
 
-    return c.body(null, 204);
+    return c.json(asistencia);
   });
 
   return app;

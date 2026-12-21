@@ -1,35 +1,65 @@
 import { toAsistenciaDto } from '../lib/dto';
 import { ApiError } from '../lib/errors';
-import type { AdminClient, UserClient } from '../lib/supabase';
-import type { RegistrarAsistenciaRequest } from '../schemas/asistencias';
+import type { UserClient } from '../lib/supabase';
+import type {
+  AnularAsistenciaRequest,
+  RegistrarMiAsistenciaRequest,
+} from '../schemas/asistencias';
 import type { AsistenciaDto } from '../types';
 
-const mensajes: Record<string, string> = {
-  ALUMNO_NO_ENCONTRADO: 'No se encontró el alumno o está dado de baja',
-  SIN_PAGO_VIGENTE: 'El alumno no tiene el período actual pagado',
-  FECHA_FUERA_DEL_PERIODO: 'La fecha no corresponde al mes actual',
-  SIN_CLASES_DISPONIBLES: 'Al alumno no le quedan clases en el período',
-  ASISTENCIA_DUPLICADA: 'Ya hay una asistencia registrada para esa fecha',
+type CodigoRegistro =
+  | 'FORBIDDEN'
+  | 'SIN_PAGO_VIGENTE'
+  | 'RUTINA_NO_DISPONIBLE'
+  | 'RUTINA_REQUERIDA'
+  | 'ASISTENCIA_ANULADA';
+
+const erroresRegistro: Record<CodigoRegistro, { status: 403 | 409; message: string }> = {
+  FORBIDDEN: {
+    status: 403,
+    message: 'No tenés permiso para registrar la asistencia',
+  },
+  SIN_PAGO_VIGENTE: {
+    status: 409,
+    message: 'El período actual no está pagado. Regularizá el pago con tu profe.',
+  },
+  RUTINA_NO_DISPONIBLE: {
+    status: 409,
+    message: 'La rutina no está disponible para registrar la asistencia',
+  },
+  RUTINA_REQUERIDA: {
+    status: 409,
+    message: 'Elegí una rutina activa para registrar la asistencia',
+  },
+  ASISTENCIA_ANULADA: {
+    status: 409,
+    message: 'La asistencia de hoy fue anulada. Consultá con tu profe.',
+  },
 };
 
-export async function registrarAsistencia(
-  admin: AdminClient,
-  input: RegistrarAsistenciaRequest,
+const codigosRegistro = Object.keys(erroresRegistro) as CodigoRegistro[];
+
+function errorDeRegistro(mensaje: string): ApiError {
+  const codigo = codigosRegistro.find((candidate) => mensaje.includes(candidate));
+
+  if (!codigo) {
+    return new ApiError(500, 'INTERNAL_ERROR', 'No se pudo registrar la asistencia');
+  }
+
+  const { status, message } = erroresRegistro[codigo];
+  return new ApiError(status, codigo, message);
+}
+
+export async function registrarMiAsistencia(
+  client: UserClient,
+  input: RegistrarMiAsistenciaRequest,
 ): Promise<AsistenciaDto> {
-  const { data, error } = await admin.rpc('registrar_asistencia', {
-    p_alumno_id: input.alumnoId,
-    p_fecha: input.fecha,
+  const { data, error } = await client.rpc('registrar_mi_asistencia', {
+    p_rutina_id: input.rutinaId ?? null,
   });
 
   if (error) {
-    const code = error.message;
-
-    if (code in mensajes) {
-      const status = code === 'ALUMNO_NO_ENCONTRADO' ? 404 : 409;
-      throw new ApiError(status, code as ApiError['code'], mensajes[code] ?? 'Operación rechazada');
-    }
-
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo registrar la asistencia');
+    throw errorDeRegistro(error.message);
   }
 
   if (!data) {
@@ -57,19 +87,45 @@ export async function getAsistencias(
   return data.map(toAsistenciaDto);
 }
 
-export async function eliminarAsistencia(client: UserClient, id: string): Promise<void> {
+export async function anularAsistencia(
+  client: UserClient,
+  id: string,
+  input: AnularAsistenciaRequest,
+  anuladaPor: string,
+): Promise<AsistenciaDto> {
   const { data, error } = await client
     .from('asistencia')
-    .delete()
+    .update({
+      anulada_en: new Date().toISOString(),
+      anulada_por: anuladaPor,
+      motivo_anulacion: input.motivo ?? null,
+    })
     .eq('id', id)
-    .select('id')
+    .is('anulada_en', null)
+    .select('*')
     .maybeSingle();
 
   if (error) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar la asistencia');
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo anular la asistencia');
   }
 
-  if (!data) {
+  if (data) {
+    return toAsistenciaDto(data);
+  }
+
+  const { data: actual, error: errorActual } = await client
+    .from('asistencia')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (errorActual) {
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo anular la asistencia');
+  }
+
+  if (!actual) {
     throw new ApiError(404, 'ASISTENCIA_NO_ENCONTRADO', 'No se encontró la asistencia');
   }
+
+  throw new ApiError(409, 'ASISTENCIA_YA_ANULADA', 'La asistencia ya estaba anulada');
 }

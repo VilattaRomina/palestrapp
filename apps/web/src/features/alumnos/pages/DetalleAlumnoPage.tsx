@@ -5,21 +5,22 @@ import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { AnularAsistenciaDialog } from '../components/AnularAsistenciaDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { FormularioAsistencia } from '../components/FormularioAsistencia';
 import { FormularioDatosAlumno } from '../components/FormularioDatosAlumno';
 import { FormularioPago } from '../components/FormularioPago';
 import { LinkInvitacion } from '../components/LinkInvitacion';
 import { PageContainer } from '../components/PageContainer';
 import { PageHeader } from '../components/PageHeader';
 import { SeccionRutinas } from '../components/SeccionRutinas';
+import { FichaTecnica } from '@/features/mediciones/components/FichaTecnica';
 import {
   useAlumno,
   useDarDeBajaAlumno,
   useRegenerarInvitacion,
 } from '../hooks/useAlumnos';
-import { useAsistencias, useEliminarAsistencia } from '../hooks/useAsistencia';
+import { useAnularAsistencia, useAsistencias } from '../hooks/useAsistencia';
 import { usePagos } from '../hooks/usePagos';
 import { mensajeError } from '../lib/errores';
 import {
@@ -31,7 +32,7 @@ import {
 } from '../lib/formato';
 import type { Asistencia, Pago } from '@/services/types';
 
-type FormularioActivo = 'pago' | 'asistencia' | 'datos' | null;
+type FormularioActivo = 'pago' | 'datos' | null;
 
 export function DetalleAlumnoPage() {
   const { alumnoId } = useParams();
@@ -41,10 +42,11 @@ export function DetalleAlumnoPage() {
   const asistenciasQuery = useAsistencias(alumnoId);
   const darDeBaja = useDarDeBajaAlumno();
   const regenerarInvitacion = useRegenerarInvitacion();
-  const eliminarAsistencia = useEliminarAsistencia();
+  const anularAsistencia = useAnularAsistencia();
   const [formulario, setFormulario] = useState<FormularioActivo>(null);
   const [editandoPago, setEditandoPago] = useState<Pago | null>(null);
-  const [borrandoAsistencia, setBorrandoAsistencia] = useState<Asistencia | null>(null);
+  const [asistenciaAAnular, setAsistenciaAAnular] = useState<Asistencia | null>(null);
+  const [errorAnulacion, setErrorAnulacion] = useState<string | null>(null);
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const [linkRegenerado, setLinkRegenerado] = useState<string | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
@@ -93,22 +95,22 @@ export function DetalleAlumnoPage() {
     }
   }
 
-  async function confirmarEliminarAsistencia() {
-    if (!borrandoAsistencia || !alumno) {
+  async function confirmarAnulacion(motivo: string | undefined) {
+    if (!asistenciaAAnular || !alumno) {
       return;
     }
 
-    setErrorAccion(null);
+    setErrorAnulacion(null);
 
     try {
-      await eliminarAsistencia.mutateAsync({
-        id: borrandoAsistencia.id,
+      await anularAsistencia.mutateAsync({
+        id: asistenciaAAnular.id,
         alumnoId: alumno.id,
+        ...(motivo ? { motivo } : {}),
       });
-      setBorrandoAsistencia(null);
+      setAsistenciaAAnular(null);
     } catch (error) {
-      setBorrandoAsistencia(null);
-      setErrorAccion(mensajeError(error));
+      setErrorAnulacion(mensajeError(error));
     }
   }
 
@@ -188,29 +190,12 @@ export function DetalleAlumnoPage() {
           <Plus className="size-4" aria-hidden="true" />
           Registrar pago
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setFormulario(formulario === 'asistencia' ? null : 'asistencia');
-            setEditandoPago(null);
-          }}
-        >
-          Registrar asistencia
-        </Button>
       </div>
 
       {formulario === 'pago' ? (
         <FormularioPago
           alumnoId={alumno.id}
           pago={editandoPago ?? undefined}
-          onGuardado={cerrarFormulario}
-          onCancelar={cerrarFormulario}
-        />
-      ) : null}
-
-      {formulario === 'asistencia' ? (
-        <FormularioAsistencia
-          alumnoId={alumno.id}
           onGuardado={cerrarFormulario}
           onCancelar={cerrarFormulario}
         />
@@ -262,28 +247,15 @@ export function DetalleAlumnoPage() {
         ) : null}
       </section>
 
-      <ConfirmacionDialog
-        open={Boolean(borrandoAsistencia)}
-        onOpenChange={(abierto) => {
-          if (!abierto) {
-            setBorrandoAsistencia(null);
-          }
-        }}
-        titulo="Eliminar asistencia"
-        descripcion={
-          borrandoAsistencia
-            ? `Se eliminará la asistencia del ${formatoFechaAsistencia(borrandoAsistencia.fecha)}.`
-            : ''
-        }
-        textoConfirmar="Eliminar"
-        pendiente={eliminarAsistencia.isPending}
-        confirmar={() => {
-          void confirmarEliminarAsistencia();
-        }}
-      />
-
       <section className="flex flex-col gap-3">
         <h2 className="text-subtitle">Asistencia reciente</h2>
+        <p className="text-body text-muted-foreground">
+          <span className="font-medium text-foreground">{alumno.asistenciasPeriodo}</span>{' '}
+          {alumno.asistenciasPeriodo === 1
+            ? 'asistencia registrada'
+            : 'asistencias registradas'}{' '}
+          en {nombrePeriodo(alumno.periodoVigente)}.
+        </p>
 
         {asistenciasQuery.isPending ? (
           <p className="text-body text-muted-foreground">Cargando asistencias…</p>
@@ -298,22 +270,54 @@ export function DetalleAlumnoPage() {
         ) : null}
 
         {(asistenciasQuery.data ?? []).length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
             {(asistenciasQuery.data ?? []).map((asistencia) => (
-              <li key={asistencia.id}>
-                <button
-                  type="button"
-                  className="min-h-touch rounded-chip border border-border bg-surface px-3 text-label text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  onClick={() => setBorrandoAsistencia(asistencia)}
-                  aria-label={`Eliminar asistencia del ${formatoFechaAsistencia(asistencia.fecha)}`}
-                >
-                  {formatoFechaAsistencia(asistencia.fecha)}
-                </button>
+              <li key={asistencia.id} className="flex flex-col gap-2 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 flex-1 text-body font-medium break-words">
+                    {formatoFechaAsistencia(asistencia.fecha)}
+                  </span>
+                  {asistencia.anuladaEn ? (
+                    <Badge variant="outline">Anulada</Badge>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setErrorAnulacion(null);
+                        setAsistenciaAAnular(asistencia);
+                      }}
+                      aria-label={`Anular asistencia del ${formatoFechaAsistencia(asistencia.fecha)}`}
+                    >
+                      Anular
+                    </Button>
+                  )}
+                </div>
+                {asistencia.motivoAnulacion ? (
+                  <p className="text-caption text-muted-foreground">
+                    Motivo: {asistencia.motivoAnulacion}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
         ) : null}
       </section>
+
+      <AnularAsistenciaDialog
+        asistencia={asistenciaAAnular}
+        onOpenChange={(abierto) => {
+          if (!abierto) {
+            setAsistenciaAAnular(null);
+            setErrorAnulacion(null);
+          }
+        }}
+        onConfirmar={(motivo) => {
+          void confirmarAnulacion(motivo);
+        }}
+        pendiente={anularAsistencia.isPending}
+        error={errorAnulacion}
+      />
 
       <ConfirmacionDialog
         open={confirmandoBaja}
@@ -380,6 +384,8 @@ export function DetalleAlumnoPage() {
       </section>
 
       <SeccionRutinas alumnoId={alumno.id} />
+
+      <FichaTecnica alumnoId={alumno.id} editable />
     </PageContainer>
   );
 }

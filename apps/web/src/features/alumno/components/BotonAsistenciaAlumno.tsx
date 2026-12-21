@@ -1,0 +1,67 @@
+import { Button } from '@/components/ui/button';
+import { useSesion } from '@/features/auth/useSesion';
+import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
+import { mensajeErrorAsistencia } from '../lib/asistencia';
+import { mensajeError } from '../lib/errores';
+import { useMiEstado } from '../hooks/useMiEstado';
+import { useRegistrarMiAsistencia } from '../hooks/useRegistrarMiAsistencia';
+
+interface BotonAsistenciaAlumnoProps {
+  rutinaId?: string;
+  texto?: string;
+}
+
+export function BotonAsistenciaAlumno({
+  rutinaId,
+  texto = 'Empezar',
+}: BotonAsistenciaAlumnoProps) {
+  const { usuario } = useSesion();
+  const estadoQuery = useMiEstado(usuario?.id);
+  const registrar = useRegistrarMiAsistencia(usuario?.id);
+  const estado = estadoQuery.data ?? null;
+  const registrada = estado?.asistioHoy ?? false;
+  const sinClasesRestantes = registrada && estado?.clasesRestantes === 0;
+  const deshabilitado = !estado || registrada || registrar.isPending;
+
+  let etiqueta = texto;
+
+  if (estadoQuery.isPending) {
+    etiqueta = 'Cargando…';
+  } else if (registrar.isPending) {
+    etiqueta = 'Registrando…';
+  } else if (registrada) {
+    etiqueta = 'Asistencia de hoy registrada';
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {estadoQuery.isError ? (
+        <ErrorBanner message={mensajeError(estadoQuery.error)} />
+      ) : null}
+      {registrar.isError ? (
+        <ErrorBanner message={mensajeErrorAsistencia(registrar.error)} />
+      ) : null}
+
+      <Button
+        type="button"
+        className="w-full"
+        disabled={deshabilitado}
+        aria-busy={registrar.isPending}
+        onClick={() => {
+          registrar.mutate(rutinaId ? { rutinaId } : {});
+        }}
+      >
+        {etiqueta}
+      </Button>
+
+      {sinClasesRestantes ? (
+        <p
+          role="status"
+          className="rounded-card border border-border bg-surface p-3 text-body text-foreground"
+        >
+          No te quedan clases restantes este período. Tu asistencia quedó registrada.
+        </p>
+      ) : null}
+    </div>
+  );
+}
