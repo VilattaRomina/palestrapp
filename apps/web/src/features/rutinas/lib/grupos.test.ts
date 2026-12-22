@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BorradorEjercicio, BorradorGrupo } from './borrador';
 import {
   contarEjercicios,
+  duplicarEjercicio,
   duplicarGrupo,
   eliminarGrupo,
   mover,
@@ -90,6 +91,33 @@ describe('duplicarGrupo', () => {
     expect(copia.ejercicios.every((e) => !original.ejercicios.some((o) => o.id === e.id))).toBe(
       true,
     );
+  });
+});
+
+describe('duplicarEjercicio', () => {
+  it('copia el ejercicio justo después del original con un id nuevo', () => {
+    const original = grupo('g1', ['a', 'b']);
+    const resultado = duplicarEjercicio([original], 'a');
+
+    expect(resultado.grupos[0]?.ejercicios.map((e) => e.id)).toEqual([
+      'a',
+      resultado.copiaId,
+      'b',
+    ]);
+    expect(resultado.copiaId).not.toBe('a');
+    expect(resultado.grupos[0]?.ejercicios[1]).toMatchObject({
+      ejercicioNombre: 'a',
+      series: 3,
+      repeticiones: 8,
+    });
+  });
+
+  it('no cambia nada si el ejercicio no existe', () => {
+    const original = grupo('g1', ['a']);
+    const resultado = duplicarEjercicio([original], 'no-existe');
+
+    expect(resultado.copiaId).toBeNull();
+    expect(resultado.grupos).toEqual([original]);
   });
 });
 

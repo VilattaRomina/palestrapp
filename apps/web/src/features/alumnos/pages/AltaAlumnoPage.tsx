@@ -12,10 +12,10 @@ import {
   type CrearAlumnoForm,
 } from '@/services/alumnosSchemas';
 import type { AlumnoInvitacion } from '@/services/types';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { LinkInvitacion } from '../components/LinkInvitacion';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { useCrearAlumno } from '../hooks/useAlumnos';
 import { mensajeError } from '../lib/errores';
 import { hoyIso, nombreCompleto } from '../lib/formato';
@@ -61,7 +61,7 @@ export function AltaAlumnoPage() {
 
   if (invitacion) {
     return (
-      <PageContainer>
+      <Page>
         <PageHeader title="Alumno creado" backTo="/alumnos" />
 
         <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
@@ -85,12 +85,12 @@ export function AltaAlumnoPage() {
             <Link to="/alumnos">Volver a alumnos</Link>
           </Button>
         </div>
-      </PageContainer>
+      </Page>
     );
   }
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader title="Nuevo alumno" backTo="/alumnos" />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
@@ -162,6 +162,6 @@ export function AltaAlumnoPage() {
       <Button asChild variant="outline" className="w-full">
         <Link to="/alumnos">Cancelar</Link>
       </Button>
-    </PageContainer>
+    </Page>
   );
 }

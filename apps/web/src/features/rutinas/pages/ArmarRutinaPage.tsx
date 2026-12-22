@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
@@ -11,10 +11,11 @@ import { toastError, toastExito } from '@/lib/toast';
 import { guardarRutinaSchema } from '@/services/rutinasSchemas';
 import type { Ejercicio, GuardarRutinaInput } from '@/services/types';
 import { DialogoDuplicarRutina } from '../components/DialogoDuplicarRutina';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
-import { RutinaEjercicioCard } from '../components/RutinaEjercicioCard';
+import { PanelAgregarEjercicio } from '../components/PanelAgregarEjercicio';
+import { PanelEditarEjercicio } from '../components/PanelEditarEjercicio';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { RutinaGrupoCard } from '../components/RutinaGrupoCard';
 import { useEjercicios } from '../hooks/useEjercicios';
 import {
@@ -38,6 +39,7 @@ import { mensajeError } from '../lib/errores';
 import { nombreCompleto } from '@/features/alumnos/lib/formato';
 import {
   contarEjercicios,
+  duplicarEjercicio,
   duplicarGrupo,
   eliminarGrupo,
   mover,
@@ -45,6 +47,25 @@ import {
   moverEjercicioAGrupo,
   quitarEjercicio,
 } from '../lib/grupos';
+
+type PanelActivo =
+  | { modo: 'agregar'; grupoId: string }
+  | { modo: 'editar'; itemId: string };
+
+function encontrarEjercicio(
+  grupos: BorradorGrupo[],
+  itemId: string,
+): { grupoId: string; item: BorradorEjercicio } | null {
+  for (const grupo of grupos) {
+    const item = grupo.ejercicios.find((ejercicio) => ejercicio.id === itemId);
+
+    if (item) {
+      return { grupoId: grupo.id, item };
+    }
+  }
+
+  return null;
+}
 
 export function ArmarRutinaPage() {
   const { rutinaId } = useParams<{ rutinaId: string }>();
@@ -62,7 +83,7 @@ export function ArmarRutinaPage() {
   const [alumnoId, setAlumnoId] = useState('');
 
   const [grupos, setGrupos] = useState<BorradorGrupo[]>(() => [crearBorradorGrupo()]);
-  const [expandidoId, setExpandidoId] = useState<string | null>(null);
+  const [panel, setPanel] = useState<PanelActivo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lineaBase, setLineaBase] = useState(() =>
     firmaRutina('', '', [crearBorradorGrupo()]),
@@ -70,6 +91,7 @@ export function ArmarRutinaPage() {
   const [destino, setDestino] = useState<string | null>(null);
   const [duplicarAbierto, setDuplicarAbierto] = useState(false);
   const cargadoId = useRef<string | null>(null);
+  const cerrarPanel = useCallback(() => setPanel(null), []);
 
   useEffect(() => {
     if (rutinaId) {
@@ -82,7 +104,7 @@ export function ArmarRutinaPage() {
     setNombre('');
     setAlumnoId(alumnoIdInicial ?? '');
     setGrupos(inicial);
-    setExpandidoId(null);
+    setPanel(null);
     setError(null);
     setLineaBase(firmaRutina('', alumnoIdInicial ?? '', inicial));
     setDestino(null);
@@ -99,7 +121,7 @@ export function ArmarRutinaPage() {
     setNombre(borrador.nombre);
     setAlumnoId(borrador.alumnoId);
     setGrupos(borrador.grupos);
-    setExpandidoId(borrador.grupos.flatMap((grupo) => grupo.ejercicios)[0]?.id ?? null);
+    setPanel(null);
     setLineaBase(firmaRutina(borrador.nombre, borrador.alumnoId, borrador.grupos));
     cargadoId.current = rutinaId ?? null;
   }, [detalleQuery.data, rutinaId]);
@@ -146,6 +168,12 @@ export function ArmarRutinaPage() {
   const guardando = guardarRutina.isPending || duplicarRutina.isPending;
   const hayAlumnos = (alumnosQuery.data?.length ?? 0) > 0;
   const alumnoEnLista = alumnosQuery.data?.some((alumno) => alumno.id === alumnoId) ?? false;
+  const grupoAgregando =
+    panel?.modo === 'agregar'
+      ? (grupos.find((grupo) => grupo.id === panel.grupoId) ?? null)
+      : null;
+  const ejercicioEditando =
+    panel?.modo === 'editar' ? encontrarEjercicio(grupos, panel.itemId) : null;
 
   function actualizarGrupo(
     grupoId: string,
@@ -154,65 +182,18 @@ export function ArmarRutinaPage() {
     setGrupos((prev) => prev.map((grupo) => (grupo.id === grupoId ? actualizar(grupo) : grupo)));
   }
 
-  function actualizarEjercicio(
-    grupoId: string,
+  function actualizarItem(
     itemId: string,
     actualizar: (item: BorradorEjercicio) => BorradorEjercicio,
   ) {
-    actualizarGrupo(grupoId, (grupo) => ({
-      ...grupo,
-      ejercicios: grupo.ejercicios.map((item) =>
-        item.id === itemId ? actualizar(item) : item,
-      ),
-    }));
-  }
-
-  function cambiarMetrica(grupoId: string, itemId: string, metrica: 'repeticiones' | 'duracion') {
-    actualizarEjercicio(grupoId, itemId, (item) => {
-      if (item.metrica === metrica) {
-        return item;
-      }
-
-      const copia = { ...item, metrica };
-
-      if (metrica === 'repeticiones') {
-        delete copia.duracion;
-        copia.repeticiones = item.repeticiones ?? 10;
-      } else {
-        delete copia.repeticiones;
-        copia.duracion = item.duracion ?? '';
-      }
-
-      return copia;
-    });
-  }
-
-  function cambiarDescanso(grupoId: string, itemId: string, value: string) {
-    actualizarEjercicio(grupoId, itemId, (item) => {
-      const copia = { ...item };
-
-      if (value.length === 0) {
-        delete copia.descanso;
-      } else {
-        copia.descanso = value;
-      }
-
-      return copia;
-    });
-  }
-
-  function cambiarNotas(grupoId: string, itemId: string, value: string) {
-    actualizarEjercicio(grupoId, itemId, (item) => {
-      const copia = { ...item };
-
-      if (value.length === 0) {
-        delete copia.notas;
-      } else {
-        copia.notas = value;
-      }
-
-      return copia;
-    });
+    setGrupos((prev) =>
+      prev.map((grupo) => ({
+        ...grupo,
+        ejercicios: grupo.ejercicios.map((item) =>
+          item.id === itemId ? actualizar(item) : item,
+        ),
+      })),
+    );
   }
 
   function moverGrupo(grupoId: string, direccion: 'arriba' | 'abajo') {
@@ -256,7 +237,7 @@ export function ArmarRutinaPage() {
       ...grupo,
       ejercicios: [...grupo.ejercicios, item],
     }));
-    setExpandidoId(item.id);
+    setPanel(null);
   }
 
   function agregarLibre(
@@ -275,7 +256,7 @@ export function ArmarRutinaPage() {
       ...grupo,
       ejercicios: [...grupo.ejercicios, item],
     }));
-    setExpandidoId(item.id);
+    setPanel(null);
   }
 
   function moverItem(grupoId: string, itemId: string, direccion: 'arriba' | 'abajo') {
@@ -302,7 +283,18 @@ export function ArmarRutinaPage() {
 
   function quitarItem(grupoId: string, itemId: string) {
     setGrupos((prev) => quitarEjercicio(prev, grupoId, itemId));
-    setExpandidoId((prev) => (prev === itemId ? null : prev));
+    setPanel((prev) => (prev?.modo === 'editar' && prev.itemId === itemId ? null : prev));
+  }
+
+  function duplicarItem(itemId: string) {
+    const resultado = duplicarEjercicio(grupos, itemId);
+
+    if (!resultado.copiaId) {
+      return;
+    }
+
+    setGrupos(resultado.grupos);
+    setPanel({ modo: 'editar', itemId: resultado.copiaId });
   }
 
   function construirPayload(): GuardarRutinaInput | null {
@@ -409,7 +401,7 @@ export function ArmarRutinaPage() {
   }
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader title={titulo} subtitle={subtitulo} backTo="/rutinas" />
 
       {error ? <ErrorBanner message={error} /> : null}
@@ -484,8 +476,6 @@ export function ArmarRutinaPage() {
                 grupo={grupo}
                 index={index}
                 total={grupos.length}
-                ejerciciosDisponibles={ejerciciosDisponibles}
-                cargandoEjercicios={ejerciciosQuery.isPending}
                 onCambiarTitulo={(value) =>
                   actualizarGrupo(grupo.id, (actual) => ({ ...actual, titulo: value }))
                 }
@@ -506,74 +496,12 @@ export function ArmarRutinaPage() {
                 onBajar={() => moverGrupo(grupo.id, 'abajo')}
                 onDuplicar={() => copiarGrupo(grupo.id)}
                 onEliminar={() => borrarGrupo(grupo.id)}
-                onAgregarEjercicio={(ejercicio) => agregarEjercicio(grupo.id, ejercicio)}
-                onAgregarLibre={(nombreLibre, categoria, medida, guardarEnBiblioteca) =>
-                  agregarLibre(
-                    grupo.id,
-                    nombreLibre,
-                    categoria,
-                    medida,
-                    guardarEnBiblioteca,
-                  )
-                }
-              >
-                {grupo.ejercicios.map((item, itemIndex) => (
-                  <RutinaEjercicioCard
-                    key={item.id}
-                    item={item}
-                    grupoId={grupo.id}
-                    grupos={grupos}
-                    index={itemIndex}
-                    total={grupo.ejercicios.length}
-                    expandido={expandidoId === item.id}
-                    onExpandir={() => setExpandidoId(item.id)}
-                    onContraer={() => setExpandidoId(null)}
-                    onQuitar={() => quitarItem(grupo.id, item.id)}
-                    onSubir={() => moverItem(grupo.id, item.id, 'arriba')}
-                    onBajar={() => moverItem(grupo.id, item.id, 'abajo')}
-                    onMoverAGrupo={(grupoDestinoId) => moverItemAGrupo(item.id, grupoDestinoId)}
-                    onCambiarSeries={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        series: value,
-                      }))
-                    }
-                    onCambiarMetrica={(metrica) => cambiarMetrica(grupo.id, item.id, metrica)}
-                    onCambiarRepeticiones={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        repeticiones: value,
-                      }))
-                    }
-                    onCambiarDuracion={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        duracion: value,
-                      }))
-                    }
-                    onCambiarDescanso={(value) => cambiarDescanso(grupo.id, item.id, value)}
-                    onCambiarNotas={(value) => cambiarNotas(grupo.id, item.id, value)}
-                    onCambiarGuardarEnBiblioteca={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        guardarEnBiblioteca: value,
-                      }))
-                    }
-                    onCambiarCategoria={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        categoria: value,
-                      }))
-                    }
-                    onCambiarMedida={(value) =>
-                      actualizarEjercicio(grupo.id, item.id, (actual) => ({
-                        ...actual,
-                        medida: value,
-                      }))
-                    }
-                  />
-                ))}
-              </RutinaGrupoCard>
+                onAgregarEjercicio={() => setPanel({ modo: 'agregar', grupoId: grupo.id })}
+                onEditarEjercicio={(itemId) => setPanel({ modo: 'editar', itemId })}
+                onSubirEjercicio={(itemId) => moverItem(grupo.id, itemId, 'arriba')}
+                onBajarEjercicio={(itemId) => moverItem(grupo.id, itemId, 'abajo')}
+                onQuitarEjercicio={(itemId) => quitarItem(grupo.id, itemId)}
+              />
             ))}
           </div>
 
@@ -606,6 +534,45 @@ export function ArmarRutinaPage() {
         </>
       )}
 
+      {grupoAgregando ? (
+        <PanelAgregarEjercicio
+          grupoTitulo={
+            grupoAgregando.titulo.trim() ||
+            `Grupo ${grupos.findIndex((grupo) => grupo.id === grupoAgregando.id) + 1}`
+          }
+          ejerciciosDisponibles={ejerciciosDisponibles}
+          cargandoEjercicios={ejerciciosQuery.isPending}
+          onAgregar={(ejercicio) => agregarEjercicio(grupoAgregando.id, ejercicio)}
+          onAgregarLibre={(nombreLibre, categoria, medida, guardarEnBiblioteca) =>
+            agregarLibre(
+              grupoAgregando.id,
+              nombreLibre,
+              categoria,
+              medida,
+              guardarEnBiblioteca,
+            )
+          }
+          onCerrar={cerrarPanel}
+        />
+      ) : null}
+
+      {ejercicioEditando ? (
+        <PanelEditarEjercicio
+          item={ejercicioEditando.item}
+          grupoId={ejercicioEditando.grupoId}
+          grupos={grupos}
+          onCerrar={cerrarPanel}
+          onActualizar={(actualizar) =>
+            actualizarItem(ejercicioEditando.item.id, actualizar)
+          }
+          onMoverAGrupo={(grupoDestinoId) =>
+            moverItemAGrupo(ejercicioEditando.item.id, grupoDestinoId)
+          }
+          onDuplicar={() => duplicarItem(ejercicioEditando.item.id)}
+          onQuitar={() => quitarItem(ejercicioEditando.grupoId, ejercicioEditando.item.id)}
+        />
+      ) : null}
+
       <DialogoDuplicarRutina
         open={duplicarAbierto}
         onOpenChange={setDuplicarAbierto}
@@ -616,6 +583,6 @@ export function ArmarRutinaPage() {
       />
 
       <AvisoCambiosSinGuardar sucio={sucio} onGuardar={guardar} />
-    </PageContainer>
+    </Page>
   );
 }

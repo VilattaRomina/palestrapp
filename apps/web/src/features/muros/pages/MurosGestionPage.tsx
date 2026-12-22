@@ -4,10 +4,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
 import { pluralizar } from '@/lib/plural';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { MuroForm } from '../components/MuroForm';
-import { PageHeader } from '../components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { useMurosResumen } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
 

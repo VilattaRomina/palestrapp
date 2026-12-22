@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { actualizarPagoSchema, type ActualizarPagoForm } from '@/services/pagosSchemas';
 import type { Pago } from '@/services/types';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useEliminarPago, useActualizarPago, useRegistrarPago } from '../hooks/usePagos';
 import { mensajeError } from '../lib/errores';
 import { hoyIso, mesActualPeriodo } from '../lib/formato';

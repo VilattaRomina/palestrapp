@@ -1,10 +1,8 @@
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Image as KonvaImage, Layer, Stage, Transformer } from 'react-konva';
 import type { Group as KonvaGroup } from 'konva/lib/Group';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Transformer as KonvaTransformer } from 'konva/lib/shapes/Transformer';
-import { Button } from '@/components/ui/button';
 import { escalarParaCubrir } from '@/lib/images';
 import type { MarcadorInput } from '@/services/types';
 import { useImagen } from '../hooks/useImagen';
@@ -18,13 +16,13 @@ import {
   puedePanearVista,
   VISTA_INICIAL,
   vistaInicial,
-  ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_PASO,
   zoomEnPunto,
   type Punto,
   type VistaZoom,
 } from '../lib/zoom';
+import { ControlesZoom } from './ControlesZoom';
 import { MarcadorShape } from './MarcadorShape';
 
 const UMBRAL_PANEO = 12;
@@ -525,48 +523,13 @@ export function EditorMarcadores({
             </Layer>
           </Stage>
 
-          <div
-            className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-card border border-border bg-background p-1"
-            role="group"
-            aria-label="Controles de zoom"
-          >
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Alejar"
-              onClick={() => aplicarZoom(vista.escala - ZOOM_PASO)}
-              disabled={vista.escala <= ZOOM_MIN}
-            >
-              <ZoomOut className="size-5" aria-hidden="true" />
-            </Button>
-            <span
-              className="min-w-11 py-1 text-center text-caption tabular-nums text-muted-foreground"
-              aria-live="polite"
-            >
-              {Math.round(vista.escala * 100)}%
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Acercar"
-              onClick={() => aplicarZoom(vista.escala + ZOOM_PASO)}
-              disabled={vista.escala >= ZOOM_MAX}
-            >
-              <ZoomIn className="size-5" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              aria-label="Restablecer zoom"
-              onClick={restablecerZoom}
-              disabled={!puedeRestablecer}
-            >
-              <RotateCcw className="size-5" aria-hidden="true" />
-            </Button>
-          </div>
+          <ControlesZoom
+            escala={vista.escala}
+            puedeRestablecer={puedeRestablecer}
+            onAlejar={() => aplicarZoom(vista.escala - ZOOM_PASO)}
+            onAcercar={() => aplicarZoom(vista.escala + ZOOM_PASO)}
+            onRestablecer={restablecerZoom}
+          />
         </>
       ) : (
         <div className="flex h-full items-center justify-center bg-surface text-body text-muted-foreground">

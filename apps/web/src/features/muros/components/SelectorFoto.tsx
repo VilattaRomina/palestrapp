@@ -10,8 +10,8 @@ import type { MuroFotoGaleria } from '@/services/types';
 import { useFotosGaleria, useGuardarMuro, useMuros, useSubirFoto } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
 import { agruparFotosPorMuro, resolverMuroDestino } from '../lib/selectorFoto';
-import { EmptyState } from './EmptyState';
-import { ErrorBanner } from './ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 
 type Pestana = 'galeria' | 'nueva';
 

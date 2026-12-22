@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Button } from '@/components/ui/button';
 import type { Medicion } from '@/services/types';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormularioMedicion } from './FormularioMedicion';
 import { GraficoRelacion } from './GraficoRelacion';
 import { HistorialMediciones } from './HistorialMediciones';

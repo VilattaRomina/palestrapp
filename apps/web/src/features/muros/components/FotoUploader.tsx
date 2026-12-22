@@ -3,7 +3,7 @@ import { useState, type ChangeEvent } from 'react';
 import { toastError, toastExito } from '@/lib/toast';
 import { useSubirFoto } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 
 interface FotoUploaderProps {
   muroId: string;

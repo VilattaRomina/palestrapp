@@ -1,7 +1,7 @@
 import { Page } from '@/components/Page';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ErrorBanner } from '@/features/alumnos/components/ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { BotonSalir } from '@/features/auth/components/BotonSalir';
 import { useSesion } from '@/features/auth/useSesion';
 import { FichaTecnica } from '@/features/mediciones/components/FichaTecnica';

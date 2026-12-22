@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
 import type { Medicion } from '@/services/types';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useActualizarMedicion, useCrearMedicion } from '../hooks/useMediciones';
 import { mensajeError } from '../lib/errores';
 import { CAMPOS_MEDICION } from '../lib/ficha';

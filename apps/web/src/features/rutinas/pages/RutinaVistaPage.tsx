@@ -2,9 +2,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { TarjetaRutina } from '@/features/alumno/components/TarjetaRutina';
 import { mensajeError } from '@/features/alumnos/lib/errores';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { useRutinaDetalle } from '../hooks/useRutinas';
 
 export function RutinaVistaPage() {
@@ -15,7 +15,7 @@ export function RutinaVistaPage() {
   const volverA = alumnoId ? `/alumnos/${alumnoId}` : '/alumnos';
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader
         title="Vista del alumno"
         {...(query.data ? { subtitle: query.data.rutina.nombre } : {})}
@@ -40,6 +40,6 @@ export function RutinaVistaPage() {
       {query.isError ? <ErrorBanner message={mensajeError(query.error)} /> : null}
 
       {query.isSuccess ? <TarjetaRutina rutina={query.data} mostrarNotas /> : null}
-    </PageContainer>
+    </Page>
   );
 }

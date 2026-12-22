@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page } from '@/components/Page';
-import { EmptyState } from '@/features/muros/components/EmptyState';
-import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
 import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaClases } from '../components/TarjetaClases';
@@ -57,7 +57,7 @@ export function InicioPage() {
           />
 
           {rutinaQuery.isSuccess && rutinaQuery.data === null ? (
-            <BotonAsistenciaAlumno texto="Registrar mi asistencia de hoy" />
+            <BotonAsistenciaAlumno />
           ) : null}
         </>
       ) : (

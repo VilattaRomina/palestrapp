@@ -14,7 +14,7 @@ import {
 import type { RutinaResumen } from '@/services/types';
 import { DialogoAgregarRutina } from './DialogoAgregarRutina';
 import { DialogoCopiarRutina } from './DialogoCopiarRutina';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useRutinasAlumno } from '../hooks/useRutinasAlumno';
 import { mensajeError } from '../lib/errores';
 
@@ -118,14 +118,24 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                 </Badge>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" asChild>
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="min-w-16 flex-1 basis-0 flex-col gap-0.5 px-1 text-caption leading-none whitespace-nowrap"
+                >
                   <Link to={`/rutinas/${rutina.id}`}>
                     <Pencil className="size-4" aria-hidden="true" />
                     Editar
                   </Link>
                 </Button>
-                <Button variant="outline" size="sm" asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="min-w-16 flex-1 basis-0 flex-col gap-0.5 px-1 text-caption leading-none whitespace-nowrap"
+                >
                   <Link to={`/rutinas/${rutina.id}/vista`}>
                     <Eye className="size-4" aria-hidden="true" />
                     Ver
@@ -135,6 +145,7 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="min-w-16 flex-1 basis-0 flex-col gap-0.5 px-1 text-caption leading-none whitespace-nowrap"
                     onClick={() => setDesactivando(rutina)}
                     disabled={actualizarActiva.isPending}
                   >
@@ -145,6 +156,7 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="min-w-16 flex-1 basis-0 flex-col gap-0.5 px-1 text-caption leading-none whitespace-nowrap"
                     onClick={() => actualizarActiva.mutate({ id: rutina.id, activa: true })}
                     disabled={actualizarActiva.isPending}
                   >
@@ -155,6 +167,7 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-w-16 flex-1 basis-0 px-1"
                   onClick={() => setEliminando(rutina)}
                   aria-label={`Eliminar rutina ${rutina.nombre}`}
                 >

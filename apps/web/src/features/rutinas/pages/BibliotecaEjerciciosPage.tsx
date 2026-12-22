@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { crearEjercicioSchema } from '@/services/rutinasSchemas';
 import type { CrearEjercicioInput, Ejercicio } from '@/services/types';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import {
   useActualizarEjercicio,
   useArchivarEjercicio,
@@ -158,7 +158,7 @@ export function BibliotecaEjerciciosPage() {
   const guardando = crearEjercicio.isPending || actualizarEjercicio.isPending;
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader
         title="Biblioteca"
         subtitle={`${activos.length} activos · ${archivados.length} archivados`}
@@ -440,6 +440,6 @@ export function BibliotecaEjerciciosPage() {
           void confirmarEliminar();
         }}
       />
-    </PageContainer>
+    </Page>
   );
 }

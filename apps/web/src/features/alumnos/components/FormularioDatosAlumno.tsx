@@ -10,7 +10,7 @@ import {
   type ActualizarAlumnoForm,
 } from '@/services/alumnosSchemas';
 import type { AlumnoEstado } from '@/services/types';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useActualizarAlumno } from '../hooks/useAlumnos';
 import { mensajeError } from '../lib/errores';
 

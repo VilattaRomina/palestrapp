@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { formatoFecha, hoyIso } from '@/lib/fecha';
 import { toastError, toastExito } from '@/lib/toast';
 import { BoulderCanvas } from '../components/BoulderCanvas';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageHeader } from '../components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { PageHeader } from '@/components/PageHeader';
 import {
   useBoulder,
   useCambiarVisibilidadBoulder,

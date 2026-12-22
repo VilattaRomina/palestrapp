@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Page } from '@/components/Page';
-import { EmptyState } from '@/features/muros/components/EmptyState';
-import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
 import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaRutina } from '../components/TarjetaRutina';
@@ -76,8 +76,8 @@ export function RutinaPage() {
   } else {
     contenido = (
       <div className="flex flex-col gap-4">
-        <TarjetaRutina rutina={detalleQuery.data} mostrarEncabezado={false} mostrarNotas />
         <BotonAsistenciaAlumno rutinaId={detalleQuery.data.rutina.id} />
+        <TarjetaRutina rutina={detalleQuery.data} mostrarEncabezado={false} mostrarNotas />
       </div>
     );
   }

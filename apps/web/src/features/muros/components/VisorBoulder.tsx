@@ -1,13 +1,12 @@
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
-import { Button } from '@/components/ui/button';
 import { escalarParaContenedor } from '@/lib/images';
 import { useImagen } from '../hooks/useImagen';
 import { useMedidasElemento } from '../hooks/useMedidasElemento';
 import { useZoomPan } from '../hooks/useZoomPan';
 import { useColoresMarcador } from '../lib/konvaTheme';
-import { VISTA_INICIAL, vistaInicial, ZOOM_MAX, ZOOM_MIN } from '../lib/zoom';
+import { VISTA_INICIAL, vistaInicial, ZOOM_MIN } from '../lib/zoom';
 import type { MarcadorVisible } from './BoulderCanvas';
+import { ControlesZoom } from './ControlesZoom';
 import { MarcadorShape } from './MarcadorShape';
 
 interface VisorBoulderProps {
@@ -88,48 +87,13 @@ export function VisorBoulder({ imagenUrl, marcadores }: VisorBoulderProps) {
       </div>
 
       {imagen && dimensiones && ancho > 0 && alto > 0 ? (
-        <div
-          className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col items-center gap-1 rounded-card border border-border bg-background p-1"
-          role="group"
-          aria-label="Controles de zoom"
-        >
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            aria-label="Alejar"
-            onClick={alejar}
-            disabled={vista.escala <= ZOOM_MIN}
-          >
-            <ZoomOut className="size-5" aria-hidden="true" />
-          </Button>
-          <span
-            className="min-w-11 py-1 text-center text-caption tabular-nums text-muted-foreground"
-            aria-live="polite"
-          >
-            {Math.round(vista.escala * 100)}%
-          </span>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            aria-label="Acercar"
-            onClick={acercar}
-            disabled={vista.escala >= ZOOM_MAX}
-          >
-            <ZoomIn className="size-5" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            aria-label="Restablecer zoom"
-            onClick={restablecer}
-            disabled={!puedeRestablecer}
-          >
-            <RotateCcw className="size-5" aria-hidden="true" />
-          </Button>
-        </div>
+        <ControlesZoom
+          escala={vista.escala}
+          puedeRestablecer={puedeRestablecer}
+          onAlejar={alejar}
+          onAcercar={acercar}
+          onRestablecer={restablecer}
+        />
       ) : null}
     </div>
   );

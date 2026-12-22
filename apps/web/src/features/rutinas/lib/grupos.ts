@@ -107,6 +107,36 @@ export function duplicarGrupo(grupo: BorradorGrupo): BorradorGrupo {
   };
 }
 
+export function duplicarEjercicio(
+  grupos: BorradorGrupo[],
+  itemId: string,
+): { grupos: BorradorGrupo[]; copiaId: string | null } {
+  let copiaId: string | null = null;
+
+  const resultado = grupos.map((grupo) => {
+    const index = grupo.ejercicios.findIndex((item) => item.id === itemId);
+
+    if (index < 0) {
+      return grupo;
+    }
+
+    const original = grupo.ejercicios[index];
+
+    if (!original) {
+      return grupo;
+    }
+
+    const copia = { ...original, id: crypto.randomUUID() };
+    copiaId = copia.id;
+    const ejercicios = [...grupo.ejercicios];
+    ejercicios.splice(index + 1, 0, copia);
+
+    return { ...grupo, ejercicios };
+  });
+
+  return { grupos: resultado, copiaId };
+}
+
 export function contarEjercicios(grupos: BorradorGrupo[]): number {
   return grupos.reduce((total, grupo) => total + grupo.ejercicios.length, 0);
 }

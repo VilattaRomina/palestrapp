@@ -7,11 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { pluralizar } from '@/lib/plural';
 import { toastError, toastExito } from '@/lib/toast';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { FotoUploader } from '../components/FotoUploader';
 import { MuroForm } from '../components/MuroForm';
-import { PageHeader } from '../components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { useBouldersListado } from '../hooks/useBoulders';
 import {
   useDarDeBajaMuro,

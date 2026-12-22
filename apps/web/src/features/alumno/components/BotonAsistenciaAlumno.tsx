@@ -1,6 +1,7 @@
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
-import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
 import { mensajeErrorAsistencia } from '../lib/asistencia';
 import { mensajeError } from '../lib/errores';
 import { useMiEstado } from '../hooks/useMiEstado';
@@ -13,7 +14,7 @@ interface BotonAsistenciaAlumnoProps {
 
 export function BotonAsistenciaAlumno({
   rutinaId,
-  texto = 'Empezar',
+  texto = 'Registrar mi asistencia de hoy',
 }: BotonAsistenciaAlumnoProps) {
   const { usuario } = useSesion();
   const estadoQuery = useMiEstado(usuario?.id);
@@ -51,8 +52,15 @@ export function BotonAsistenciaAlumno({
           registrar.mutate(rutinaId ? { rutinaId } : {});
         }}
       >
+        <Check className="size-4" aria-hidden="true" />
         {etiqueta}
       </Button>
+
+      {!registrada && !estadoQuery.isPending ? (
+        <p className="text-caption text-muted-foreground">
+          Se registra tu asistencia de hoy, una sola vez por día.
+        </p>
+      ) : null}
 
       {sinClasesRestantes ? (
         <p

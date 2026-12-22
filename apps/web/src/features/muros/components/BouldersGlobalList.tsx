@@ -14,8 +14,8 @@ import {
 } from '../lib/boulders';
 import { mensajeError } from '../lib/errores';
 import { BoulderCard } from './BoulderCard';
-import { EmptyState } from './EmptyState';
-import { ErrorBanner } from './ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { FiltroEstado } from './FiltroEstado';
 import { FiltroGrado } from './FiltroGrado';
 
@@ -107,8 +107,12 @@ export function BouldersGlobalList({ onNuevoBoulder }: BouldersGlobalListProps) 
             ))}
           </Select>
         </div>
-        <FiltroGrado grados={grados} seleccionado={grado} onChange={setGrado} />
-        <FiltroEstado seleccionado={estado} onChange={setEstado} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <FiltroGrado grados={grados} seleccionado={grado} onChange={setGrado} />
+          </div>
+          <FiltroEstado seleccionado={estado} onChange={setEstado} />
+        </div>
       </div>
 
       {filtrados.length === 0 ? (

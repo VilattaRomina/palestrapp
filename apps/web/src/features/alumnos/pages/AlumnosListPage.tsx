@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { useAlumnos } from '../hooks/useAlumnos';
 import { filtrarAlumnos, type FiltroEstado } from '../lib/filtro';
 import { mensajeError } from '../lib/errores';
@@ -29,7 +29,7 @@ export function AlumnosListPage() {
   const visibles = filtrarAlumnos(activos, { busqueda, estado });
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader title="Alumnos" subtitle={`${activos.length} activos`} />
 
       <div className="relative">
@@ -149,6 +149,6 @@ export function AlumnosListPage() {
           <Plus className="size-6" aria-hidden="true" />
         </Link>
       </Button>
-    </PageContainer>
+    </Page>
   );
 }

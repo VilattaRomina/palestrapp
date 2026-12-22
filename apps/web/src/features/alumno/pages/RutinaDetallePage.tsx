@@ -1,9 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/features/muros/components/EmptyState';
-import { ErrorBanner } from '@/features/muros/components/ErrorBanner';
-import { PageHeader } from '@/features/muros/components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { PageHeader } from '@/components/PageHeader';
 import { BotonAsistenciaAlumno } from '../components/BotonAsistenciaAlumno';
 import { TarjetaRutina } from '../components/TarjetaRutina';
 import { useMiRutinaDetalle } from '../hooks/useMisRutinas';
@@ -72,8 +72,8 @@ export function RutinaDetallePage() {
     <Page>
       <PageHeader title={rutina.rutina.nombre} backTo="/rutina" />
       <div className="flex flex-col gap-4">
-        <TarjetaRutina rutina={rutina} mostrarNotas />
         <BotonAsistenciaAlumno rutinaId={rutina.rutina.id} />
+        <TarjetaRutina rutina={rutina} mostrarNotas />
       </div>
     </Page>
   );

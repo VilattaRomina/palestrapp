@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { anularAsistenciaSchema } from '@/services/asistenciaSchemas';
 import type { Asistencia } from '@/services/types';
 import { formatoFechaAsistencia } from '../lib/formato';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 
 interface AnularAsistenciaDialogProps {
   asistencia: Asistencia | null;

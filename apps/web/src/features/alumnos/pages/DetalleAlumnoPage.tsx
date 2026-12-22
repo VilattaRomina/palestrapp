@@ -6,13 +6,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AnularAsistenciaDialog } from '../components/AnularAsistenciaDialog';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormularioDatosAlumno } from '../components/FormularioDatosAlumno';
 import { FormularioPago } from '../components/FormularioPago';
 import { LinkInvitacion } from '../components/LinkInvitacion';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { SeccionRutinas } from '../components/SeccionRutinas';
 import { FichaTecnica } from '@/features/mediciones/components/FichaTecnica';
 import {
@@ -116,24 +116,24 @@ export function DetalleAlumnoPage() {
 
   if (alumnoQuery.isPending) {
     return (
-      <PageContainer>
+      <Page>
         <p className="text-body text-muted-foreground">Cargando alumno…</p>
-      </PageContainer>
+      </Page>
     );
   }
 
   if (alumnoQuery.isError) {
     return (
-      <PageContainer>
+      <Page>
         <PageHeader title="Alumno" backTo="/alumnos" />
         <ErrorBanner message={mensajeError(alumnoQuery.error)} />
-      </PageContainer>
+      </Page>
     );
   }
 
   if (!alumno) {
     return (
-      <PageContainer>
+      <Page>
         <PageHeader title="Alumno" backTo="/alumnos" />
         <EmptyState
           title="Alumno no encontrado"
@@ -144,12 +144,12 @@ export function DetalleAlumnoPage() {
             </Button>
           }
         />
-      </PageContainer>
+      </Page>
     );
   }
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader
         title={nombreCompleto(alumno)}
         subtitle={`${alumno.email} · ${alumno.plan}`}
@@ -386,6 +386,6 @@ export function DetalleAlumnoPage() {
       <SeccionRutinas alumnoId={alumno.id} />
 
       <FichaTecnica alumnoId={alumno.id} editable />
-    </PageContainer>
+    </Page>
   );
 }

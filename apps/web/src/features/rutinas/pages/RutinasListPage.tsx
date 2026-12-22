@@ -1,22 +1,52 @@
 import { BookOpen, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { PageContainer } from '../components/PageContainer';
-import { PageHeader } from '../components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { Page } from '@/components/Page';
+import { PageHeader } from '@/components/PageHeader';
 import { useEliminarRutina, useRutinas } from '../hooks/useRutinas';
 import { mensajeError } from '../lib/errores';
 import type { RutinaConAlumno } from '@/services/types';
+
+interface GrupoAlumno {
+  alumnoId: string;
+  alumnoNombre: string;
+  alumnoEmail: string;
+  rutinas: RutinaConAlumno[];
+}
+
+function agruparPorAlumno(rutinas: readonly RutinaConAlumno[]): GrupoAlumno[] {
+  const grupos = new Map<string, GrupoAlumno>();
+
+  for (const rutina of rutinas) {
+    const grupo = grupos.get(rutina.alumnoId);
+
+    if (grupo) {
+      grupo.rutinas.push(rutina);
+      continue;
+    }
+
+    grupos.set(rutina.alumnoId, {
+      alumnoId: rutina.alumnoId,
+      alumnoNombre: rutina.alumnoNombre,
+      alumnoEmail: rutina.alumnoEmail,
+      rutinas: [rutina],
+    });
+  }
+
+  return [...grupos.values()];
+}
 
 export function RutinasListPage() {
   const rutinasQuery = useRutinas();
   const eliminarRutina = useEliminarRutina();
   const [rutinaAEliminar, setRutinaAEliminar] = useState<RutinaConAlumno | null>(null);
-  const rutinas = rutinasQuery.data ?? [];
+  const rutinas = useMemo(() => rutinasQuery.data ?? [], [rutinasQuery.data]);
+  const grupos = useMemo(() => agruparPorAlumno(rutinas), [rutinas]);
 
   async function confirmarEliminar() {
     if (!rutinaAEliminar) {
@@ -32,7 +62,7 @@ export function RutinasListPage() {
   }
 
   return (
-    <PageContainer>
+    <Page>
       <PageHeader
         title="Rutinas"
         subtitle={`${rutinas.length} en total`}
@@ -76,36 +106,57 @@ export function RutinasListPage() {
       ) : null}
 
       {rutinas.length > 0 ? (
-        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
-          {rutinas.map((rutina) => (
-            <li key={rutina.id} className="flex items-center gap-1 p-2">
-              <Link
-                to={`/rutinas/${rutina.id}`}
-                className="flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-field p-2 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{rutina.nombre}</span>
-                  <span className="block truncate text-caption text-muted-foreground">
-                    {rutina.alumnoNombre} · {rutina.alumnoEmail}
-                  </span>
-                </span>
-                <Badge variant={rutina.activa ? 'filled' : 'outline'}>
-                  {rutina.activa ? 'Activa' : 'Inactiva'}
-                </Badge>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                aria-label={`Eliminar ${rutina.nombre}`}
-                onClick={() => setRutinaAEliminar(rutina)}
-              >
-                <Trash2 className="size-5" aria-hidden="true" />
-              </Button>
-            </li>
+        <div className="flex flex-col gap-6">
+          {grupos.map((grupo) => (
+            <section
+              key={grupo.alumnoId}
+              className="flex flex-col gap-2"
+              aria-labelledby={`alumno-${grupo.alumnoId}`}
+            >
+              <div className="flex min-w-0 flex-col">
+                <h2 id={`alumno-${grupo.alumnoId}`} className="text-subtitle break-words">
+                  {grupo.alumnoNombre}
+                </h2>
+                {grupo.alumnoEmail ? (
+                  <p className="text-caption break-words text-muted-foreground">
+                    {grupo.alumnoEmail}
+                  </p>
+                ) : null}
+              </div>
+
+              <ul className="divide-y divide-border overflow-hidden rounded-card border border-border">
+                {grupo.rutinas.map((rutina) => (
+                  <li key={rutina.id} className="flex items-center gap-1 p-2">
+                    <Link
+                      to={`/rutinas/${rutina.id}`}
+                      className="flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-field p-2 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-body font-medium">
+                        {rutina.nombre}
+                      </span>
+                      <Badge variant={rutina.activa ? 'filled' : 'outline'}>
+                        {rutina.activa ? 'Activa' : 'Inactiva'}
+                      </Badge>
+                      <ChevronRight
+                        className="size-5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      aria-label={`Eliminar ${rutina.nombre}`}
+                      onClick={() => setRutinaAEliminar(rutina)}
+                    >
+                      <Trash2 className="size-5" aria-hidden="true" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : null}
 
       <ConfirmacionDialog
@@ -123,6 +174,6 @@ export function RutinasListPage() {
           void confirmarEliminar();
         }}
       />
-    </PageContainer>
+    </Page>
   );
 }

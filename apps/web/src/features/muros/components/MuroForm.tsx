@@ -10,7 +10,7 @@ import { crearMuroSchema } from '@/services/muroSchemas';
 import type { CrearMuroInput, GuardarMuroInput, Muro } from '@/services/types';
 import { useGuardarMuro } from '../hooks/useMuros';
 import { mensajeError } from '../lib/errores';
-import { ErrorBanner } from './ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 
 interface MuroFormProps {
   muro?: Muro | undefined;
