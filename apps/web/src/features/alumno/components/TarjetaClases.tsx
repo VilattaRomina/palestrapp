@@ -23,10 +23,10 @@ export function TarjetaClases({ restantes, total }: TarjetaClasesProps) {
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={restantes}
-          className="h-1.5 overflow-hidden rounded-chip bg-border"
+          className="h-1.5 overflow-hidden rounded-full bg-border"
         >
           <div
-            className="h-full rounded-chip bg-foreground"
+            className="h-full rounded-full bg-foreground"
             style={{ width: `${proporcion * 100}%` }}
           />
         </div>

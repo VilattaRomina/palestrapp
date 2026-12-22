@@ -22,7 +22,7 @@ export function FuerzaPassword({ id, valor }: FuerzaPasswordProps) {
           <span
             key={indice}
             className={cn(
-              'h-1 flex-1 rounded-chip',
+              'h-1 flex-1 rounded-full',
               indice < activos
                 ? nivel === 'debil'
                   ? 'bg-destructive'

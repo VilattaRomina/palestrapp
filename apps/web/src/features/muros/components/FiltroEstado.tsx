@@ -64,8 +64,7 @@ export function FiltroEstado({ seleccionado, onChange }: FiltroEstadoProps) {
         aria-haspopup="menu"
         aria-expanded={abierto}
         className={cn(
-          hayFiltro &&
-            'border-primary bg-primary text-primary-foreground hover:bg-primary hover:opacity-90',
+          hayFiltro && 'border-foreground bg-surface text-foreground hover:bg-surface',
         )}
         onClick={() => setAbierto((actual) => !actual)}
       >

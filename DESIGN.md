@@ -24,7 +24,7 @@ Se definen una sola vez como variables CSS en `apps/web/src/index.css` (formato 
 
 Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es un punto relleno en `--foreground` con la etiqueta en `--foreground`, y "Pendiente" / "Sin pago" son círculos con borde y la etiqueta en `--muted-foreground`, siempre con texto y sin pastilla de fondo. Los errores usan texto + ícono + borde, no solo color.
 
-Mientras carga una pantalla o sección no se muestra el texto "Cargando…": se muestra un ícono propio de trazo en `--muted-foreground`, un mosquetón, siempre centrado horizontalmente, con una pulsación suave (desactivada con `prefers-reduced-motion`) y el texto "Cargando…" solo para lectores de pantalla (`role="status"`).
+Mientras carga una pantalla o sección no se muestra el texto "Cargando…": se muestra un ícono propio de trazo en `--muted-foreground`, una montaña picuda de dos picos sin base (con un pico más bajo que el otro), siempre centrada horizontalmente, con una pulsación suave (desactivada con `prefers-reduced-motion`) y el texto "Cargando…" solo para lectores de pantalla (`role="status"`).
 
 **Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es una de las excepciones al monocromo y se mantiene documentada acá.
 
@@ -53,17 +53,17 @@ Mientras carga una pantalla o sección no se muestra el texto "Cargando…": se 
 
 ## Tipografía
 
-Una sola familia: Inter (autoalojada con Fontsource). Títulos de pantalla 26/700, subtítulos 17/700, métricas grandes 40/700 (por ejemplo, clases restantes), cuerpo 15/400, etiquetas 13/500, texto secundario 12–13 en `--muted-foreground`. La marca se escribe en mayúsculas con espaciado ancho (`letter-spacing` 0.18em para BÍCEPS MENTAL y 0.32em para ESCALADA).
+Una sola familia: Inter (autoalojada con Fontsource). Títulos de pantalla 22/700, subtítulos 17/700, métricas grandes 40/700 (por ejemplo, clases restantes), cuerpo 15/400, etiquetas 13/500, texto secundario 12–13 en `--muted-foreground`. La marca se escribe en mayúsculas con espaciado ancho (`letter-spacing` 0.18em para BÍCEPS MENTAL y 0.32em para ESCALADA).
 
 ## Forma y espaciado
 
-Radios: 10 px en campos y botones, 14 px en tarjetas, 999 px en chips e insignias. Bordes de 1 px en `--border`; los elementos seleccionados invierten colores (fondo `--primary`). Espaciado en múltiplos de 4. Sin sombras ni degradados decorativos; la elevación se expresa con borde y superficie.
+Radios: 10 px en campos y botones, 14 px en tarjetas, 6 px en chips e insignias; las pastillas (switch, barras de progreso y tiradores de paneles) son completamente redondas. Bordes de 1 px en `--border`; los elementos seleccionados se marcan con borde `--foreground` y fondo `--surface` o invirtiendo colores (fondo `--primary`). Espaciado en múltiplos de 4. Sin sombras ni degradados decorativos; la elevación se expresa con borde y superficie.
 
 ## Componentes clave
 
 Navegación inferior de cuatro ítems con ícono de trazo y etiqueta; el activo va en negrita y color `--foreground`. En el alumno las pestañas son Inicio, Rutina, Boulders y Perfil; en el profe, Alumnos, Rutinas, Boulders y Más. Botón primario relleno, secundario con borde, ambos de 50 px de alto. Tarjetas con `--surface` y borde. Listas con separadores de 1 px.
 
-**Boulders** es la pestaña principal del profe. El listado usa tarjetas con miniatura de foto, nombre, grado, estado y muro; los filtros se combinan por muro (selector), grado (chips) y estado (menú de tres puntos junto a los grados) y la paginación es "Mostrar más". La gestión de muros y fotos es una pantalla secundaria, más utilitaria: filas con portada chica y cantidad de boulders, y acciones destructivas siempre acompañadas de un diálogo que dice cuántos boulders se ven afectados.
+**Boulders** es la pestaña principal del profe. El listado usa tarjetas con miniatura de foto, nombre, grado, estado y muro; los filtros se combinan por muro (selector), grado (chips) y estado (menú de tres puntos junto a los grados) y la paginación es "Mostrar más". Los botones del listado son secundarios con borde (sin relleno negro), los grados y estados van como insignias con borde o fondo `--surface` y los filtros activos se marcan con borde `--foreground` y fondo `--surface`. La gestión de muros y fotos es una pantalla secundaria, más utilitaria: filas con portada chica y cantidad de boulders, y acciones destructivas siempre acompañadas de un diálogo que dice cuántos boulders se ven afectados. El detalle del alumno organiza su contenido en pestañas: Resumen, Rutinas, Ficha técnica y Datos.
 
 **Boulders (alumno)** es la pestaña de consulta. El listado usa tarjetas de una fila con el nombre y el grado como chip relleno (el mismo chip que usa el profe), sin miniatura, nombre de muro ni galería. Los filtros van en chips por grado, el orden es más recientes primero y la carga es incremental con "Mostrar más"; el estado vacío dice "Todavía no hay boulders disponibles". El detalle es de solo lectura e inmersivo a pantalla completa: la vista ocupa todo el viewport con fondo `--background` y la foto se ve completa sin recortes (`contain`), centrada, con sus marcadores, nombre y grado flotantes arriba, leyenda flotante abajo y zoom lateral, sin acciones de edición, ocultar ni eliminar.
 

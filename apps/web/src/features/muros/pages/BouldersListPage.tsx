@@ -17,17 +17,18 @@ export function BouldersListPage() {
             <Button asChild variant="outline" size="sm">
               <Link to="/boulders/muros">
                 <Mountain className="size-4" aria-hidden="true" />
-                Muros y fotos
+                Muros
               </Link>
             </Button>
             <Button
-              size="icon"
-              aria-label="Nuevo boulder"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 void navigate('/boulders/nuevo');
               }}
             >
-              <Plus className="size-5" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
+              Nuevo boulder
             </Button>
           </div>
         }

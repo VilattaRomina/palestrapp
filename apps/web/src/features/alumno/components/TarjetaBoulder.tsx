@@ -13,7 +13,7 @@ export function TarjetaBoulder({ boulder }: TarjetaBoulderProps) {
       className="flex min-h-touch items-center gap-3 rounded-card border border-border px-4 py-3 transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <span className="min-w-0 flex-1 truncate text-body font-medium">{boulder.nombre}</span>
-      <Badge variant="filled">{boulder.grado}</Badge>
+      <Badge variant="outline">{boulder.grado}</Badge>
     </Link>
   );
 }

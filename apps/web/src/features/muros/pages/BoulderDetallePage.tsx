@@ -95,7 +95,7 @@ export function BoulderDetallePage() {
           title="Boulder no encontrado"
           description="Puede haberse eliminado o el enlace no es válido."
           action={
-            <Button asChild>
+            <Button asChild variant="outline">
               <Link to="/boulders">Volver a boulders</Link>
             </Button>
           }
@@ -117,10 +117,8 @@ export function BoulderDetallePage() {
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="filled">{boulder.grado}</Badge>
-        <Badge
-          variant={estado === 'visible' ? 'outline' : estado === 'oculto' ? 'muted' : 'filled'}
-        >
+        <Badge variant="outline">{boulder.grado}</Badge>
+        <Badge variant={estado === 'oculto' ? 'muted' : 'outline'}>
           {estado === 'visible' ? 'Visible' : estado === 'oculto' ? 'Oculto' : 'Vencido'}
         </Badge>
         {boulder.fechaVencimiento ? (
@@ -134,7 +132,7 @@ export function BoulderDetallePage() {
       <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
 
       <div className="flex flex-wrap gap-2">
-        <Button asChild>
+        <Button asChild variant="outline">
           <Link to={`/boulders/${boulder.id}/editar`}>
             <Pencil className="size-4" aria-hidden="true" />
             Editar

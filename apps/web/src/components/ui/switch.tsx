@@ -21,7 +21,7 @@ export function Switch({
       aria-checked={checked}
       disabled={disabled}
       className={cn(
-        'inline-flex h-7 w-12 shrink-0 items-center rounded-chip border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50',
+        'inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50',
         checked ? 'border-primary bg-primary' : 'border-border bg-surface',
         className,
       )}

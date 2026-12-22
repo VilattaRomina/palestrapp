@@ -191,7 +191,7 @@ export function SelectorFoto({ fotoSeleccionada, onSeleccionar, onCancelar }: Se
                             loading="lazy"
                           />
                           {activa ? (
-                            <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-chip bg-primary text-primary-foreground">
+                            <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
                               <Check className="size-4" aria-hidden="true" />
                             </span>
                           ) : null}

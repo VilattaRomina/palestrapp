@@ -22,8 +22,8 @@ export function BotonFiltro({ activo, onClick, children }: BotonFiltroProps) {
       className={cn(
         'min-h-touch shrink-0 rounded-chip border px-4 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         activo
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border text-foreground hover:bg-surface',
+          ? 'border-foreground bg-surface text-foreground'
+          : 'border-border text-muted-foreground hover:bg-surface',
       )}
     >
       {children}

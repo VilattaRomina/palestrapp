@@ -43,7 +43,7 @@ export function BoulderAlumnoDetallePage() {
           title="Boulder no encontrado"
           description="Puede haberse ocultado, vencido o eliminado."
           action={
-            <Button asChild>
+            <Button asChild variant="outline">
               <Link to="/alumno/boulders">Volver a boulders</Link>
             </Button>
           }
@@ -71,7 +71,7 @@ export function BoulderAlumnoDetallePage() {
         <div className="pointer-events-auto min-w-0 flex-1 rounded-card border border-border bg-background px-3 py-2">
           <div className="flex items-start gap-2">
             <h1 className="min-w-0 flex-1 text-balance text-subtitle">{boulder.nombre}</h1>
-            <Badge variant="filled" className="shrink-0">
+            <Badge variant="outline" className="shrink-0">
               {boulder.grado}
             </Badge>
           </div>

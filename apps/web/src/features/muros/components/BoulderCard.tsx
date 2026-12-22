@@ -59,8 +59,8 @@ export function BoulderCard({
       <div className="min-w-0 flex-1">
         <span className="block truncate text-body font-medium">{boulder.nombre}</span>
         <span className="mt-1 flex flex-wrap items-center gap-2">
-          <Badge variant="filled">{boulder.grado}</Badge>
-          <Badge variant={estado === 'visible' ? 'outline' : estado === 'oculto' ? 'muted' : 'filled'}>
+          <Badge variant="outline">{boulder.grado}</Badge>
+          <Badge variant={estado === 'oculto' ? 'muted' : 'outline'}>
             {ETIQUETA_ESTADO[estado]}
           </Badge>
         </span>

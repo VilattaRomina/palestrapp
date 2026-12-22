@@ -36,7 +36,7 @@ export function PanelDetallesBoulder({
       className="absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md overflow-y-auto overscroll-contain rounded-card border border-border bg-background p-4"
     >
       <div className="mx-auto flex max-w-md flex-col gap-4">
-        <div className="mx-auto h-1 w-10 rounded-chip bg-border" aria-hidden="true" />
+        <div className="mx-auto h-1 w-10 rounded-full bg-border" aria-hidden="true" />
         <div className="flex items-center justify-between gap-2">
           <h2 id="panel-detalles-boulder-titulo" className="text-subtitle">
             Detalles del boulder

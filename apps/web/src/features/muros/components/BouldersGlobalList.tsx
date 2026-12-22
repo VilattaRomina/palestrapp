@@ -79,7 +79,7 @@ export function BouldersGlobalList({ onNuevoBoulder }: BouldersGlobalListProps) 
         title="Todavía no hay boulders"
         description="Marcá boulders en las fotos de tus muros para verlos acá."
         action={
-          <Button onClick={onNuevoBoulder}>
+          <Button variant="outline" onClick={onNuevoBoulder}>
             <Plus className="size-4" aria-hidden="true" />
             Nuevo boulder
           </Button>
