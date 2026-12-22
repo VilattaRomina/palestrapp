@@ -7,6 +7,7 @@ import {
 import { Plus, Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { PanelInferior } from '@/components/PanelInferior';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -111,7 +112,7 @@ export function PanelAgregarEjercicio({
           </div>
 
           {cargandoEjercicios ? (
-            <p className="text-caption text-muted-foreground">Cargando ejercicios…</p>
+            <Cargando className="py-4" etiqueta="Cargando ejercicios…" />
           ) : ejerciciosDisponibles.length === 0 ? (
             <p className="text-caption text-muted-foreground">
               No hay más ejercicios en la biblioteca para agregar.

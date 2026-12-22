@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Cargando } from '@/components/Cargando';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { LeyendaMarcadores } from '@/features/muros/components/LeyendaMarcadores';
@@ -20,7 +21,7 @@ export function BoulderAlumnoDetallePage() {
     return (
       <Page>
         <PageHeader title="Boulder" backTo="/alumno/boulders" />
-        <p className="text-body text-muted-foreground">Cargando boulder…</p>
+        <Cargando etiqueta="Cargando boulder…" />
       </Page>
     );
   }

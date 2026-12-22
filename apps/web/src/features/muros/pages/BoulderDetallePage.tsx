@@ -2,6 +2,7 @@ import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,7 +73,7 @@ export function BoulderDetallePage() {
     return (
       <Page>
         <PageHeader title="Boulder" backTo="/boulders" />
-        <p className="text-body text-muted-foreground">Cargando boulder…</p>
+        <Cargando etiqueta="Cargando boulder…" />
       </Page>
     );
   }

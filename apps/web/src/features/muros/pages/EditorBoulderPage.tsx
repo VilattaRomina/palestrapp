@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Grado } from '@pale/shared';
 import { Page } from '@/components/Page';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarBoulderSchema } from '@/services/muroSchemas';
@@ -207,7 +208,7 @@ export function EditorBoulderPage() {
       <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
         <Page>
           <PageHeader title="Editar boulder" backTo={volver} />
-          <p className="text-body text-muted-foreground">Cargando boulder…</p>
+          <Cargando etiqueta="Cargando boulder…" />
         </Page>
       </div>
     );
@@ -248,7 +249,7 @@ export function EditorBoulderPage() {
       <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
         <Page>
           <PageHeader title="Editar boulder" backTo={volver} />
-          <p className="text-body text-muted-foreground">Cargando boulder…</p>
+          <Cargando etiqueta="Cargando boulder…" />
         </Page>
       </div>
     );

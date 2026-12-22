@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Cargando } from '@/components/Cargando';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { IndicadorPago } from '@/components/IndicadorPago';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
 import { useAlumnos } from '../hooks/useAlumnos';
@@ -66,9 +68,7 @@ export function AlumnosListPage() {
         ))}
       </div>
 
-      {alumnosQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando alumnos…</p>
-      ) : null}
+      {alumnosQuery.isPending ? <Cargando etiqueta="Cargando alumnos…" /> : null}
 
       {alumnosQuery.isError ? (
         <ErrorBanner message={mensajeError(alumnosQuery.error)} />
@@ -126,9 +126,7 @@ export function AlumnosListPage() {
                     </Badge>
                   ) : null}
                 </span>
-                <Badge variant={alumno.alDia ? 'filled' : 'outline'}>
-                  {alumno.alDia ? 'Al día' : 'Pendiente'}
-                </Badge>
+                <IndicadorPago estado={alumno.alDia ? 'al-dia' : 'pendiente'} />
                 <ChevronRight
                   className="size-5 shrink-0 text-muted-foreground"
                   aria-hidden="true"

@@ -1,5 +1,5 @@
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { IndicadorPago } from '@/components/IndicadorPago';
 import type { EstadoPago } from '@/services/types';
 import { finDePeriodo } from '../lib/formato';
 
@@ -10,7 +10,6 @@ interface TarjetaPagoProps {
 }
 
 export function TarjetaPago({ alDia, estado, periodo }: TarjetaPagoProps) {
-  const texto = alDia ? 'Al día' : estado === 'pendiente' ? 'Pendiente' : 'Sin pago';
   const detalle = alDia
     ? `Vigente hasta el ${finDePeriodo(periodo)}`
     : estado === 'pendiente'
@@ -21,9 +20,9 @@ export function TarjetaPago({ alDia, estado, periodo }: TarjetaPagoProps) {
     <Card>
       <div className="flex flex-col gap-2 p-4">
         <p className="text-label text-muted-foreground">Pago</p>
-        <Badge variant={alDia ? 'filled' : 'outline'} className="w-fit">
-          {texto}
-        </Badge>
+        <IndicadorPago
+          estado={alDia ? 'al-dia' : estado === 'pendiente' ? 'pendiente' : 'sin-pago'}
+        />
         <p className="text-caption text-muted-foreground">{detalle}</p>
       </div>
     </Card>

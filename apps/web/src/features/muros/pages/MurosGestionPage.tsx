@@ -2,6 +2,7 @@ import { ChevronRight, Mountain, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Page } from '@/components/Page';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { pluralizar } from '@/lib/plural';
 import { EmptyState } from '@/components/EmptyState';
@@ -40,9 +41,7 @@ export function MurosGestionPage() {
         />
       ) : null}
 
-      {murosQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando muros…</p>
-      ) : null}
+      {murosQuery.isPending ? <Cargando etiqueta="Cargando muros…" /> : null}
 
       {murosQuery.isError ? <ErrorBanner message={mensajeError(murosQuery.error)} /> : null}
 

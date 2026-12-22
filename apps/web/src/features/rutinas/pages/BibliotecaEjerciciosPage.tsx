@@ -4,6 +4,7 @@ import { Archive, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -264,7 +265,7 @@ export function BibliotecaEjerciciosPage() {
       </div>
 
       {ejerciciosQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando ejercicios…</p>
+        <Cargando etiqueta="Cargando ejercicios…" />
       ) : null}
 
       {ejerciciosQuery.isError ? (

@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconoCargando } from '@/components/Cargando';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
 import { mensajeErrorAsistencia } from '../lib/asistencia';
@@ -24,11 +25,10 @@ export function BotonAsistenciaAlumno({
   const sinClasesRestantes = registrada && estado?.clasesRestantes === 0;
   const deshabilitado = !estado || registrada || registrar.isPending;
 
+  const cargandoEstado = estadoQuery.isPending;
   let etiqueta = texto;
 
-  if (estadoQuery.isPending) {
-    etiqueta = 'Cargando…';
-  } else if (registrar.isPending) {
+  if (registrar.isPending) {
     etiqueta = 'Registrando…';
   } else if (registrada) {
     etiqueta = 'Asistencia de hoy registrada';
@@ -47,13 +47,17 @@ export function BotonAsistenciaAlumno({
         type="button"
         className="w-full"
         disabled={deshabilitado}
-        aria-busy={registrar.isPending}
+        aria-busy={cargandoEstado || registrar.isPending}
         onClick={() => {
           registrar.mutate(rutinaId ? { rutinaId } : {});
         }}
       >
-        <Check className="size-4" aria-hidden="true" />
-        {etiqueta}
+        {cargandoEstado ? (
+          <IconoCargando className="size-4" />
+        ) : (
+          <Check className="size-4" aria-hidden="true" />
+        )}
+        {cargandoEstado ? <span className="sr-only">Cargando…</span> : etiqueta}
       </Button>
 
       {!registrada && !estadoQuery.isPending ? (

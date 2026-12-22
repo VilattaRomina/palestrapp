@@ -1,4 +1,5 @@
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
+import { Cargando } from '@/components/Cargando';
 import { escalarParaContenedor } from '@/lib/images';
 import { useImagen } from '../hooks/useImagen';
 import { useMedidasElemento } from '../hooks/useMedidasElemento';
@@ -80,8 +81,8 @@ export function VisorBoulder({ imagenUrl, marcadores }: VisorBoulderProps) {
             </Layer>
           </Stage>
         ) : (
-          <div className="flex h-full items-center justify-center bg-surface text-body text-muted-foreground">
-            Cargando imagen…
+          <div className="flex h-full items-center justify-center bg-surface">
+            <Cargando className="py-0" etiqueta="Cargando imagen…" />
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { AlertCircle } from 'lucide-react';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 
 interface PantallaErrorProps {
@@ -9,9 +10,7 @@ interface PantallaErrorProps {
 export function PantallaCargando() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-4 text-foreground">
-      <p role="status" className="text-body text-muted-foreground">
-        Cargando…
-      </p>
+      <Cargando className="py-0" />
     </main>
   );
 }

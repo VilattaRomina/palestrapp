@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Grado } from '@pale/shared';
 import { Button } from '@/components/ui/button';
+import { Cargando } from '@/components/Cargando';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { hoyIso } from '@/lib/fecha';
@@ -65,7 +66,7 @@ export function BouldersGlobalList({ onNuevoBoulder }: BouldersGlobalListProps) 
   }
 
   if (listadoQuery.isPending) {
-    return <p className="text-body text-muted-foreground">Cargando boulders…</p>;
+    return <Cargando etiqueta="Cargando boulders…" />;
   }
 
   if (listadoQuery.isError) {

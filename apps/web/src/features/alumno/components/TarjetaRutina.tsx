@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
+import { Cargando } from '@/components/Cargando';
 import type { RutinaDetalle, RutinaEjercicio } from '@/services/types';
 import { capitalizarInicial, resumenEjercicioAlumno } from '../lib/formato';
 import { TarjetaEjercicio } from './TarjetaEjercicio';
@@ -62,7 +63,7 @@ export function TarjetaRutina({
           {error ? (
             <p className="text-body text-muted-foreground">No se pudo cargar la rutina.</p>
           ) : cargando ? (
-            <p className="text-body text-muted-foreground">Cargando rutina…</p>
+            <Cargando className="py-2" etiqueta="Cargando rutina…" />
           ) : !rutina ? (
             <p className="text-body text-muted-foreground">
               Todavía no tenés una rutina asignada.
@@ -106,7 +107,7 @@ export function TarjetaRutina({
         </Card>
       ) : cargando ? (
         <Card className="p-4">
-          <p className="text-body text-muted-foreground">Cargando rutina…</p>
+          <Cargando className="py-2" etiqueta="Cargando rutina…" />
         </Card>
       ) : !rutina ? (
         <Card className="p-4">

@@ -1,7 +1,9 @@
-import { Plus } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { Medicion } from '@/services/types';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormularioMedicion } from './FormularioMedicion';
@@ -28,6 +30,7 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
   const [formulario, setFormulario] = useState<FormularioAbierto>(null);
   const [eliminando, setEliminando] = useState<Medicion | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [historialAbierto, setHistorialAbierto] = useState(false);
 
   const mediciones = fichaQuery.data?.mediciones ?? [];
   const ultimo = ultimoRegistro(mediciones);
@@ -87,9 +90,7 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      {fichaQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando ficha técnica…</p>
-      ) : null}
+      {fichaQuery.isPending ? <Cargando etiqueta="Cargando ficha técnica…" /> : null}
 
       {fichaQuery.isError ? (
         <ErrorBanner message={mensajeError(fichaQuery.error)} />
@@ -128,20 +129,39 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
           {mediciones.length > 0 ? (
             <section className="flex flex-col gap-2" aria-labelledby="historial-titulo">
               <h3 id="historial-titulo" className="text-label text-foreground">
-                Historial
+                <button
+                  type="button"
+                  aria-expanded={historialAbierto}
+                  aria-controls="historial-mediciones"
+                  className="flex min-h-touch w-full items-center justify-between gap-2 rounded-card border border-border bg-surface px-3 text-left text-label text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  onClick={() => setHistorialAbierto((actual) => !actual)}
+                >
+                  <span>Historial</span>
+                  <ChevronDown
+                    className={cn(
+                      'size-4 shrink-0 text-muted-foreground transition-transform',
+                      historialAbierto && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
               </h3>
-              <HistorialMediciones
-                mediciones={mediciones}
-                editable={editable}
-                onEditar={(medicion) => {
-                  setErrorAccion(null);
-                  setFormulario({ modo: 'editar', medicion });
-                }}
-                onEliminar={(medicion) => {
-                  setErrorAccion(null);
-                  setEliminando(medicion);
-                }}
-              />
+              {historialAbierto ? (
+                <div id="historial-mediciones">
+                  <HistorialMediciones
+                    mediciones={mediciones}
+                    editable={editable}
+                    onEditar={(medicion) => {
+                      setErrorAccion(null);
+                      setFormulario({ modo: 'editar', medicion });
+                    }}
+                    onEliminar={(medicion) => {
+                      setErrorAccion(null);
+                      setEliminando(medicion);
+                    }}
+                  />
+                </div>
+              ) : null}
             </section>
           ) : null}
         </>

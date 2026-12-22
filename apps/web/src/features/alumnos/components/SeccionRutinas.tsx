@@ -2,6 +2,7 @@ import { Eye, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { toastError, toastExito } from '@/lib/toast';
@@ -86,9 +87,7 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
         </Button>
       </div>
 
-      {rutinasQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando rutinas…</p>
-      ) : null}
+      {rutinasQuery.isPending ? <Cargando etiqueta="Cargando rutinas…" /> : null}
 
       {rutinasQuery.isError ? (
         <ErrorBanner message={mensajeError(rutinasQuery.error)} />

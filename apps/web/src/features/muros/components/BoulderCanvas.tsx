@@ -1,6 +1,7 @@
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
 import { Button } from '@/components/ui/button';
+import { Cargando } from '@/components/Cargando';
 import { escalarParaContenedor } from '@/lib/images';
 import { cn } from '@/lib/utils';
 import type { TipoMarcador } from '@/services/types';
@@ -152,7 +153,9 @@ export function BoulderCanvas({
           )}
           style={diferido ? { height: altoMaximo } : undefined}
         >
-          {!diferido || enPantalla ? 'Cargando imagen…' : null}
+          {!diferido || enPantalla ? (
+            <Cargando className="py-0" etiqueta="Cargando imagen…" />
+          ) : null}
         </div>
       )}
     </div>

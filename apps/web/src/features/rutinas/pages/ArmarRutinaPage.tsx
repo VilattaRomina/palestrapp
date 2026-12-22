@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -407,7 +408,7 @@ export function ArmarRutinaPage() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {rutinaId && detalleQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando rutina…</p>
+        <Cargando etiqueta="Cargando rutina…" />
       ) : null}
 
       {rutinaId && detalleQuery.isError ? (

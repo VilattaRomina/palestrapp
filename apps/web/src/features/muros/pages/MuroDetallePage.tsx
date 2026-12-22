@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Page } from '@/components/Page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -94,7 +95,7 @@ export function MuroDetallePage() {
     return (
       <Page>
         <PageHeader title="Muro" backTo="/boulders/muros" />
-        <p className="text-body text-muted-foreground">Cargando muro…</p>
+        <Cargando etiqueta="Cargando muro…" />
       </Page>
     );
   }
@@ -165,9 +166,7 @@ export function MuroDetallePage() {
           </span>
         </div>
 
-        {fotosQuery.isPending ? (
-          <p className="text-body text-muted-foreground">Cargando fotos…</p>
-        ) : null}
+        {fotosQuery.isPending ? <Cargando etiqueta="Cargando fotos…" /> : null}
 
         {fotosQuery.isError ? <ErrorBanner message={mensajeError(fotosQuery.error)} /> : null}
 

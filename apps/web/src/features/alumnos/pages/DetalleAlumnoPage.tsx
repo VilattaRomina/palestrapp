@@ -2,6 +2,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { Cargando } from '@/components/Cargando';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormularioDatosAlumno } from '../components/FormularioDatosAlumno';
 import { FormularioPago } from '../components/FormularioPago';
 import { LinkInvitacion } from '../components/LinkInvitacion';
+import { IndicadorPago } from '@/components/IndicadorPago';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
 import { SeccionRutinas } from '../components/SeccionRutinas';
@@ -117,7 +119,7 @@ export function DetalleAlumnoPage() {
   if (alumnoQuery.isPending) {
     return (
       <Page>
-        <p className="text-body text-muted-foreground">Cargando alumno…</p>
+        <Cargando etiqueta="Cargando alumno…" />
       </Page>
     );
   }
@@ -154,11 +156,7 @@ export function DetalleAlumnoPage() {
         title={nombreCompleto(alumno)}
         subtitle={`${alumno.email} · ${alumno.plan}`}
         backTo="/alumnos"
-        actions={
-          <Badge variant={alumno.alDia ? 'filled' : 'outline'}>
-            {alumno.alDia ? 'Al día' : 'Pendiente'}
-          </Badge>
-        }
+        actions={<IndicadorPago estado={alumno.alDia ? 'al-dia' : 'pendiente'} />}
       />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
@@ -212,9 +210,7 @@ export function DetalleAlumnoPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-subtitle">Pagos</h2>
 
-        {pagosQuery.isPending ? (
-          <p className="text-body text-muted-foreground">Cargando pagos…</p>
-        ) : null}
+        {pagosQuery.isPending ? <Cargando etiqueta="Cargando pagos…" /> : null}
 
         {pagosQuery.isError ? (
           <ErrorBanner message={mensajeError(pagosQuery.error)} />
@@ -258,7 +254,7 @@ export function DetalleAlumnoPage() {
         </p>
 
         {asistenciasQuery.isPending ? (
-          <p className="text-body text-muted-foreground">Cargando asistencias…</p>
+          <Cargando etiqueta="Cargando asistencias…" />
         ) : null}
 
         {asistenciasQuery.isError ? (
@@ -351,6 +347,10 @@ export function DetalleAlumnoPage() {
         ) : null}
       </section>
 
+      <SeccionRutinas alumnoId={alumno.id} />
+
+      <FichaTecnica alumnoId={alumno.id} editable />
+
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-subtitle">Link de acceso</h2>
@@ -382,10 +382,6 @@ export function DetalleAlumnoPage() {
           </Button>
         )}
       </section>
-
-      <SeccionRutinas alumnoId={alumno.id} />
-
-      <FichaTecnica alumnoId={alumno.id} editable />
     </Page>
   );
 }

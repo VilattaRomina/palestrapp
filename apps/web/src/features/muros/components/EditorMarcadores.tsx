@@ -4,6 +4,7 @@ import type { Group as KonvaGroup } from 'konva/lib/Group';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Transformer as KonvaTransformer } from 'konva/lib/shapes/Transformer';
 import { escalarParaCubrir } from '@/lib/images';
+import { Cargando } from '@/components/Cargando';
 import type { MarcadorInput } from '@/services/types';
 import { useImagen } from '../hooks/useImagen';
 import { useMedidasElemento } from '../hooks/useMedidasElemento';
@@ -532,8 +533,8 @@ export function EditorMarcadores({
           />
         </>
       ) : (
-        <div className="flex h-full items-center justify-center bg-surface text-body text-muted-foreground">
-          Cargando imagen…
+        <div className="flex h-full items-center justify-center bg-surface">
+          <Cargando className="py-0" etiqueta="Cargando imagen…" />
         </div>
       )}
     </div>

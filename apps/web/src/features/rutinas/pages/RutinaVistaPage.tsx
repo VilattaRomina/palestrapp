@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { Cargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { TarjetaRutina } from '@/features/alumno/components/TarjetaRutina';
 import { mensajeError } from '@/features/alumnos/lib/errores';
@@ -33,9 +34,7 @@ export function RutinaVistaPage() {
         }
       />
 
-      {query.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando rutina…</p>
-      ) : null}
+      {query.isPending ? <Cargando etiqueta="Cargando rutina…" /> : null}
 
       {query.isError ? <ErrorBanner message={mensajeError(query.error)} /> : null}
 

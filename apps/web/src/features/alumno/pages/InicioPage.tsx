@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page } from '@/components/Page';
+import { Cargando } from '@/components/Cargando';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
@@ -34,7 +35,7 @@ export function InicioPage() {
       {error ? <ErrorBanner message={mensajeError(error)} /> : null}
 
       {estadoQuery.isError ? null : estadoQuery.isPending ? (
-        <p className="text-body text-muted-foreground">Cargando tu estado…</p>
+        <Cargando etiqueta="Cargando tu estado…" />
       ) : estado ? (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
