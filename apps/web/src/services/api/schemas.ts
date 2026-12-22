@@ -1,9 +1,6 @@
 import {
   CATEGORIAS_EJERCICIO,
-  CRITERIOS_RESUMEN_MEDICION,
-  FORMATOS_MEDICION,
   GRADOS,
-  MANOS_MEDICION,
   MEDIDAS_EJERCICIO,
 } from '@pale/shared';
 import { z } from 'zod';
@@ -226,40 +223,20 @@ export const bouldersSchema = z.array(boulderSchema);
 export const bouldersConMarcadoresSchema = z.array(boulderConMarcadoresSchema);
 export const bouldersListadoSchema = z.array(boulderListadoSchema);
 
-export const tipoMedicionSchema = z.object({
-  codigo: z.string(),
-  nombre: z.string(),
-  formato: z.enum(FORMATOS_MEDICION),
-  unidad: z.string().optional(),
-  minValor: z.number().optional(),
-  maxValor: z.number().optional(),
-  permiteMano: z.boolean(),
-  permiteBorde: z.boolean(),
-  permitePesoCorporal: z.boolean(),
-  criterioResumen: z.enum(CRITERIOS_RESUMEN_MEDICION),
-  calculaFuerzaRelativa: z.boolean(),
-  orden: z.number().int(),
-  activo: z.boolean(),
-});
-
 export const medicionSchema = z.object({
   id: z.uuid(),
   alumnoId: z.uuid(),
   fecha: z.iso.date(),
-  tipo: z.string(),
-  valorNumerico: z.number().optional(),
-  valorGrado: z.string().optional(),
-  valorTexto: z.string().optional(),
-  unidad: z.string().optional(),
-  mano: z.enum(MANOS_MEDICION).optional(),
-  bordeMm: z.number().int().optional(),
-  pesoCorporalKg: z.number().optional(),
-  nota: z.string().optional(),
+  pesoKg: z.number().optional(),
+  fuerzaMaxDerechaKg: z.number().optional(),
+  fuerzaMaxIzquierdaKg: z.number().optional(),
+  relacionFuerzaPesoDerechaPct: z.number().optional(),
+  relacionFuerzaPesoIzquierdaPct: z.number().optional(),
+  simetriaPct: z.number().optional(),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
 
 export const fichaMedicionesSchema = z.object({
-  tipos: z.array(tipoMedicionSchema),
   mediciones: z.array(medicionSchema),
 });

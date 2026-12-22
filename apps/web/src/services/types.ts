@@ -1,9 +1,6 @@
 import type {
   CategoriaEjercicio,
-  CriterioResumenMedicion,
-  FormatoMedicion,
   Grado,
-  ManoMedicion,
   MedidaEjercicio,
   Rol,
   TipoMarcador,
@@ -327,55 +324,33 @@ export interface MarcadorInput {
   ry: number;
 }
 
-export interface TipoMedicion {
-  codigo: string;
-  nombre: string;
-  formato: FormatoMedicion;
-  unidad?: string | undefined;
-  minValor?: number | undefined;
-  maxValor?: number | undefined;
-  permiteMano: boolean;
-  permiteBorde: boolean;
-  permitePesoCorporal: boolean;
-  criterioResumen: CriterioResumenMedicion;
-  calculaFuerzaRelativa: boolean;
-  orden: number;
-  activo: boolean;
-}
-
 export interface Medicion {
   id: string;
   alumnoId: string;
   fecha: IsoDate;
-  tipo: string;
-  valorNumerico?: number | undefined;
-  valorGrado?: string | undefined;
-  valorTexto?: string | undefined;
-  unidad?: string | undefined;
-  mano?: ManoMedicion | undefined;
-  bordeMm?: number | undefined;
-  pesoCorporalKg?: number | undefined;
-  nota?: string | undefined;
+  pesoKg?: number | undefined;
+  fuerzaMaxDerechaKg?: number | undefined;
+  fuerzaMaxIzquierdaKg?: number | undefined;
+  relacionFuerzaPesoDerechaPct?: number | undefined;
+  relacionFuerzaPesoIzquierdaPct?: number | undefined;
+  simetriaPct?: number | undefined;
   createdAt: IsoDate;
   updatedAt: IsoDate;
 }
 
 export interface FichaMediciones {
-  tipos: TipoMedicion[];
   mediciones: Medicion[];
 }
 
 export interface CrearMedicionInput {
   alumnoId: string;
   fecha: IsoDate;
-  tipo: string;
-  valorNumerico?: number | undefined;
-  valorGrado?: string | undefined;
-  valorTexto?: string | undefined;
-  mano?: ManoMedicion | undefined;
-  bordeMm?: number | undefined;
-  pesoCorporalKg?: number | undefined;
-  nota?: string | undefined;
+  pesoKg?: number | undefined;
+  fuerzaMaxDerechaKg?: number | undefined;
+  fuerzaMaxIzquierdaKg?: number | undefined;
+  relacionFuerzaPesoDerechaPct?: number | undefined;
+  relacionFuerzaPesoIzquierdaPct?: number | undefined;
+  simetriaPct?: number | undefined;
 }
 
 export type ActualizarMedicionInput = Omit<CrearMedicionInput, 'alumnoId'>;

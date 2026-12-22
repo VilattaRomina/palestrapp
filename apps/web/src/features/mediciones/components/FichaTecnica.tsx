@@ -5,16 +5,12 @@ import { Button } from '@/components/ui/button';
 import type { Medicion } from '@/services/types';
 import { ErrorBanner } from './ErrorBanner';
 import { FormularioMedicion } from './FormularioMedicion';
-import { GraficoEvolucion } from './GraficoEvolucion';
+import { GraficoRelacion } from './GraficoRelacion';
 import { HistorialMediciones } from './HistorialMediciones';
-import { ResumenFicha } from './ResumenFicha';
+import { UltimoRegistro } from './UltimoRegistro';
 import { useEliminarMedicion, useMediciones } from '../hooks/useMediciones';
 import { mensajeError } from '../lib/errores';
-import {
-  formatearFecha,
-  resumenPorTipo,
-  seriesDisponibles,
-} from '../lib/ficha';
+import { formatearFecha, ultimoRegistro } from '../lib/ficha';
 
 interface FichaTecnicaProps {
   alumnoId: string;
@@ -33,16 +29,8 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
   const [eliminando, setEliminando] = useState<Medicion | null>(null);
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
 
-  const ficha = fichaQuery.data;
-  const tipos = ficha?.tipos ?? [];
-  const mediciones = ficha?.mediciones ?? [];
-  const tiposActivos = tipos.filter((tipo) => tipo.activo);
-  const resumen = ficha ? resumenPorTipo(tipos, mediciones) : [];
-  const series = ficha ? seriesDisponibles(tipos, mediciones) : [];
-  const tipoEliminando = eliminando
-    ? tipos.find((tipo) => tipo.codigo === eliminando.tipo)
-    : undefined;
-  const nombreEliminando = tipoEliminando?.nombre ?? eliminando?.tipo ?? '';
+  const mediciones = fichaQuery.data?.mediciones ?? [];
+  const ultimo = ultimoRegistro(mediciones);
 
   function cerrarFormulario() {
     setFormulario(null);
@@ -77,12 +65,12 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
           </h2>
           <p className="text-caption text-muted-foreground">
             {editable
-              ? 'Mediciones y evolución del alumno.'
-              : 'Tus mediciones y evolución.'}
+              ? 'Registros de fuerza y peso del alumno.'
+              : 'Tus registros de fuerza y peso.'}
           </p>
         </div>
 
-        {editable && !formulario && tiposActivos.length > 0 ? (
+        {editable && !formulario ? (
           <Button
             variant="outline"
             size="sm"
@@ -92,7 +80,7 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
             }}
           >
             <Plus className="size-4" aria-hidden="true" />
-            Agregar medición
+            Agregar registro
           </Button>
         ) : null}
       </div>
@@ -107,13 +95,12 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
         <ErrorBanner message={mensajeError(fichaQuery.error)} />
       ) : null}
 
-      {ficha ? (
+      {fichaQuery.data ? (
         <>
           {formulario && editable ? (
             <FormularioMedicion
               key={formulario.modo === 'editar' ? formulario.medicion.id : 'nueva'}
               alumnoId={alumnoId}
-              tipos={tipos}
               medicion={
                 formulario.modo === 'editar' ? formulario.medicion : undefined
               }
@@ -127,14 +114,14 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
             </p>
           ) : null}
 
-          {resumen.length > 0 ? <ResumenFicha resumen={resumen} /> : null}
+          {ultimo ? <UltimoRegistro medicion={ultimo} /> : null}
 
-          {series.length > 0 ? (
+          {mediciones.length > 0 ? (
             <section className="flex flex-col gap-2" aria-labelledby="evolucion-titulo">
               <h3 id="evolucion-titulo" className="text-label text-foreground">
                 Evolución
               </h3>
-              <GraficoEvolucion series={series} />
+              <GraficoRelacion mediciones={mediciones} />
             </section>
           ) : null}
 
@@ -145,7 +132,6 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
               </h3>
               <HistorialMediciones
                 mediciones={mediciones}
-                tipos={tipos}
                 editable={editable}
                 onEditar={(medicion) => {
                   setErrorAccion(null);
@@ -168,10 +154,10 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
             setEliminando(null);
           }
         }}
-        titulo="Eliminar medición"
+        titulo="Eliminar registro"
         descripcion={
           eliminando
-            ? `Se eliminará la medición de ${nombreEliminando} del ${formatearFecha(eliminando.fecha)}. No se puede deshacer.`
+            ? `Se eliminará el registro del ${formatearFecha(eliminando.fecha)}. No se puede deshacer.`
             : ''
         }
         textoConfirmar="Eliminar"

@@ -13,14 +13,8 @@ export type { Grado } from './grados';
 export { CATEGORIAS_EJERCICIO, MEDIDAS_EJERCICIO } from './ejercicios';
 export type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
 export {
-  CRITERIOS_RESUMEN_MEDICION,
-  FORMATOS_MEDICION,
-  MANOS_MEDICION,
-} from './mediciones';
-export type {
-  CriterioResumenMedicion,
-  FormatoMedicion,
-  ManoMedicion,
+  MEDICION_DECIMALES_MAX,
+  MEDICION_RANGOS,
 } from './mediciones';
 export type {
   AlumnoEstadoRow,
@@ -42,5 +36,4 @@ export type {
   TipoMarcador,
   UsuarioRow,
   MedicionRow,
-  MedicionTipoRow,
 } from './database';

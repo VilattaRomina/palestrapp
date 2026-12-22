@@ -1,10 +1,7 @@
 import type {
   CategoriaEjercicio,
-  CriterioResumenMedicion,
   EstadoPago,
-  FormatoMedicion,
   Grado,
-  ManoMedicion,
   MedidaEjercicio,
   Rol,
   TipoMarcador,
@@ -245,40 +242,20 @@ export interface BoulderListadoDto extends BoulderConMarcadoresDto {
   thumbPath: string;
 }
 
-export interface TipoMedicionDto {
-  codigo: string;
-  nombre: string;
-  formato: FormatoMedicion;
-  unidad?: string;
-  minValor?: number;
-  maxValor?: number;
-  permiteMano: boolean;
-  permiteBorde: boolean;
-  permitePesoCorporal: boolean;
-  criterioResumen: CriterioResumenMedicion;
-  calculaFuerzaRelativa: boolean;
-  orden: number;
-  activo: boolean;
-}
-
 export interface MedicionDto {
   id: string;
   alumnoId: string;
   fecha: string;
-  tipo: string;
-  valorNumerico?: number;
-  valorGrado?: string;
-  valorTexto?: string;
-  unidad?: string;
-  mano?: ManoMedicion;
-  bordeMm?: number;
-  pesoCorporalKg?: number;
-  nota?: string;
+  pesoKg?: number;
+  fuerzaMaxDerechaKg?: number;
+  fuerzaMaxIzquierdaKg?: number;
+  relacionFuerzaPesoDerechaPct?: number;
+  relacionFuerzaPesoIzquierdaPct?: number;
+  simetriaPct?: number;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface FichaMedicionesDto {
-  tipos: TipoMedicionDto[];
   mediciones: MedicionDto[];
 }

@@ -7,7 +7,6 @@ import type {
   BoulderRow,
   EjercicioRow,
   MedicionRow,
-  MedicionTipoRow,
   MuroFotoRow,
   MuroRow,
   PagoRow,
@@ -35,7 +34,6 @@ import type {
   RutinaEjercicioDto,
   RutinaGrupoDto,
   RutinaResumenDto,
-  TipoMedicionDto,
   UsuarioDto,
 } from '../types';
 
@@ -292,40 +290,28 @@ export function toBoulderListadoDto(row: BoulderListadoJoinRow): BoulderListadoD
   };
 }
 
-export function toTipoMedicionDto(row: MedicionTipoRow): TipoMedicionDto {
-  return {
-    codigo: row.codigo,
-    nombre: row.nombre,
-    formato: row.formato,
-    ...(row.unidad === null ? {} : { unidad: row.unidad }),
-    ...(row.min_valor === null ? {} : { minValor: row.min_valor }),
-    ...(row.max_valor === null ? {} : { maxValor: row.max_valor }),
-    permiteMano: row.permite_mano,
-    permiteBorde: row.permite_borde,
-    permitePesoCorporal: row.permite_peso_corporal,
-    criterioResumen: row.criterio_resumen,
-    calculaFuerzaRelativa: row.calcula_fuerza_relativa,
-    orden: row.orden,
-    activo: row.activo,
-  };
-}
-
 export function toMedicionDto(row: MedicionRow): MedicionDto {
   return {
     id: row.id,
     alumnoId: row.alumno_id,
     fecha: row.fecha,
-    tipo: row.tipo,
-    ...(row.valor_numerico === null ? {} : { valorNumerico: row.valor_numerico }),
-    ...(row.valor_grado === null ? {} : { valorGrado: row.valor_grado }),
-    ...(row.valor_texto === null ? {} : { valorTexto: row.valor_texto }),
-    ...(row.unidad === null ? {} : { unidad: row.unidad }),
-    ...(row.mano === null ? {} : { mano: row.mano }),
-    ...(row.borde_mm === null ? {} : { bordeMm: row.borde_mm }),
-    ...(row.peso_corporal_kg === null
+    ...(row.peso_kg === null ? {} : { pesoKg: row.peso_kg }),
+    ...(row.fuerza_max_derecha_kg === null
       ? {}
-      : { pesoCorporalKg: row.peso_corporal_kg }),
-    ...(row.nota === null ? {} : { nota: row.nota }),
+      : { fuerzaMaxDerechaKg: row.fuerza_max_derecha_kg }),
+    ...(row.fuerza_max_izquierda_kg === null
+      ? {}
+      : { fuerzaMaxIzquierdaKg: row.fuerza_max_izquierda_kg }),
+    ...(row.relacion_fuerza_peso_derecha_pct === null
+      ? {}
+      : { relacionFuerzaPesoDerechaPct: row.relacion_fuerza_peso_derecha_pct }),
+    ...(row.relacion_fuerza_peso_izquierda_pct === null
+      ? {}
+      : {
+          relacionFuerzaPesoIzquierdaPct:
+            row.relacion_fuerza_peso_izquierda_pct,
+        }),
+    ...(row.simetria_pct === null ? {} : { simetriaPct: row.simetria_pct }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

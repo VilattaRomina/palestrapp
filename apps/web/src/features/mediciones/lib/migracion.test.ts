@@ -5,15 +5,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const migracion = path.resolve(
   process.cwd(),
-  '../../supabase/migrations/202612210001_medicion_ficha_tecnica.sql',
+  '../../supabase/migrations/202612210004_ficha_tecnica_simplificada.sql',
 );
 
 const profeUsuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoUsuarioId = '22222222-2222-4222-8222-222222222222';
 const otroAlumnoUsuarioId = '33333333-3333-4333-8333-333333333333';
+const inactivoUsuarioId = '77777777-7777-4777-8777-777777777777';
 const alumnoId = '44444444-4444-4444-8444-444444444444';
 const otroAlumnoId = '55555555-5555-4555-8555-555555555555';
-const profeId = '66666666-6666-4666-8666-666666666666';
+const inactivoAlumnoId = '88888888-8888-4888-8888-888888888888';
 
 const preEstado = `
   create role authenticated;
@@ -77,17 +78,37 @@ const preEstado = `
   insert into public.usuario (id, rol, nombre)
     values ('${profeUsuarioId}', 'profe', 'Profe'),
            ('${alumnoUsuarioId}', 'alumno', 'Alumno'),
-           ('${otroAlumnoUsuarioId}', 'alumno', 'Otro');
-  insert into public.alumno (id, usuario_id)
-    values ('${alumnoId}', '${alumnoUsuarioId}'),
-           ('${otroAlumnoId}', '${otroAlumnoUsuarioId}');
+           ('${otroAlumnoUsuarioId}', 'alumno', 'Otro'),
+           ('${inactivoUsuarioId}', 'alumno', 'Inactivo');
+  insert into public.alumno (id, usuario_id, activo)
+    values ('${alumnoId}', '${alumnoUsuarioId}', true),
+           ('${otroAlumnoId}', '${otroAlumnoUsuarioId}', true),
+           ('${inactivoAlumnoId}', '${inactivoUsuarioId}', false);
 
   grant usage on schema public to authenticated, anon, service_role;
 `;
 
-describe('migración de ficha técnica', () => {
+async function comoRol(
+  db: PGlite,
+  usuarioId: string,
+  fn: () => Promise<void>,
+) {
+  await db.query(`set role authenticated`);
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [
+    usuarioId,
+  ]);
+
+  try {
+    await fn();
+  } finally {
+    await db.query(`reset role`);
+  }
+}
+
+describe('migración de ficha técnica simplificada', () => {
   let db: PGlite;
   let medicionId: string;
+  let medicionParcialId: string;
 
   beforeAll(async () => {
     db = new PGlite();
@@ -95,8 +116,6 @@ describe('migración de ficha técnica', () => {
     await db.exec(await readFile(migracion, 'utf8'));
     await db.exec(`
       grant select, insert, update, delete on all tables in schema public to authenticated;
-      insert into public.usuario (id, rol, nombre)
-        values ('${profeId}', 'profe', 'Profe API');
     `);
   }, 60_000);
 
@@ -104,172 +123,164 @@ describe('migración de ficha técnica', () => {
     await db.close();
   });
 
-  it('crea el catálogo con los siete tipos activos y las dos tablas con RLS', async () => {
-    const tipos = await db.query<{ total: number }>(
-      'select count(*)::int as total from public.medicion_tipo where activo',
+  it('crea solo la tabla medicion con sus columnas y RLS', async () => {
+    const columnas = await db.query<{ column_name: string }>(
+      `select column_name
+       from information_schema.columns
+       where table_schema = 'public' and table_name = 'medicion'
+       order by ordinal_position`,
     );
     const rls = await db.query<{ relname: string; relrowsecurity: boolean }>(
       `select c.relname, c.relrowsecurity
        from pg_class c
        join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname = 'public' and c.relname in ('medicion', 'medicion_tipo')
-       order by c.relname`,
+       where n.nspname = 'public' and c.relname = 'medicion'`,
     );
     const policies = await db.query<{ total: number }>(
       `select count(*)::int as total
        from pg_policies
-       where schemaname = 'public' and tablename in ('medicion', 'medicion_tipo')`,
+       where schemaname = 'public' and tablename = 'medicion'`,
+    );
+    const tipoViejo = await db.query<{ tabla: string | null }>(
+      `select to_regclass('public.medicion_tipo')::text as tabla`,
     );
 
-    expect(tipos.rows[0]?.total).toBe(7);
-    expect(rls.rows).toEqual([
-      { relname: 'medicion', relrowsecurity: true },
-      { relname: 'medicion_tipo', relrowsecurity: true },
+    expect(columnas.rows.map((fila) => fila.column_name)).toEqual([
+      'id',
+      'alumno_id',
+      'fecha',
+      'peso_kg',
+      'fuerza_max_derecha_kg',
+      'fuerza_max_izquierda_kg',
+      'relacion_fuerza_peso_derecha_pct',
+      'relacion_fuerza_peso_izquierda_pct',
+      'simetria_pct',
+      'created_by',
+      'created_at',
+      'updated_at',
     ]);
-    expect(policies.rows[0]?.total).toBe(8);
+    expect(rls.rows).toEqual([{ relname: 'medicion', relrowsecurity: true }]);
+    expect(policies.rows[0]?.total).toBe(4);
+    expect(tipoViejo.rows[0]?.tabla).toBeNull();
   });
 
-  it('permite al profe crear mediciones válidas y valida contra el catálogo', async () => {
-    await db.query(`set role authenticated`);
-    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [profeUsuarioId]);
-
-    try {
-      const creada = await db.query<{ id: string; unidad: string }>(
-        `insert into public.medicion
-          (alumno_id, fecha, tipo, valor_numerico, unidad, mano, borde_mm, peso_corporal_kg, nota, created_by)
-         values ($1, '2026-12-21', 'tindeq_fuerza_maxima', 45.5, 'kg', 'derecha', 20, 72.5, 'Buena', $2)
-         returning id, unidad`,
-        [alumnoId, profeUsuarioId],
+  it('permite al profe guardar valores exactos, registros parciales y varios por fecha', async () => {
+    await comoRol(db, profeUsuarioId, async () => {
+      const creada = await db.query<{
+        id: string;
+        peso: number;
+        derecha: number;
+        izquierda: number;
+        relacion_derecha: number;
+        relacion_izquierda: number;
+        simetria: number;
+      }>(
+        `insert into public.medicion (
+           alumno_id, fecha, peso_kg, fuerza_max_derecha_kg,
+           fuerza_max_izquierda_kg, relacion_fuerza_peso_derecha_pct,
+           relacion_fuerza_peso_izquierda_pct, simetria_pct
+         ) values ($1, '2026-12-21', 72.5, 45.25, 44.5, 62.75, 61.5, 97.24)
+         returning id, peso_kg::float8 as peso,
+           fuerza_max_derecha_kg::float8 as derecha,
+           fuerza_max_izquierda_kg::float8 as izquierda,
+           relacion_fuerza_peso_derecha_pct::float8 as relacion_derecha,
+           relacion_fuerza_peso_izquierda_pct::float8 as relacion_izquierda,
+           simetria_pct::float8 as simetria`,
+        [alumnoId],
       );
       medicionId = creada.rows[0]?.id ?? '';
 
-      expect(creada.rows[0]?.unidad).toBe('kg');
+      expect(creada.rows[0]).toMatchObject({
+        peso: 72.5,
+        derecha: 45.25,
+        izquierda: 44.5,
+        relacion_derecha: 62.75,
+        relacion_izquierda: 61.5,
+        simetria: 97.24,
+      });
 
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, created_by)
-           values ($1, 'tindeq_fuerza_maxima', 301, 'kg', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
+      const parcial = await db.query<{
+        id: string;
+        peso_kg: number | null;
+        fecha: string;
+      }>(
+        `insert into public.medicion (alumno_id, fecha)
+         values ($1, '2026-12-21')
+         returning id, peso_kg, fecha::text as fecha`,
+        [alumnoId],
+      );
+      medicionParcialId = parcial.rows[0]?.id ?? '';
 
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, created_by)
-           values ($1, 'tindeq_fuerza_maxima', 40, 'cm', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
+      expect(parcial.rows[0]?.peso_kg).toBeNull();
+      expect(parcial.rows[0]?.fecha).toBe('2026-12-21');
+      expect(medicionParcialId).not.toBe(medicionId);
 
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_grado, created_by)
-           values ($1, 'grado_maximo_boulder', '7b+', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).resolves.toBeDefined();
-
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_grado, created_by)
-           values ($1, 'grado_maximo_boulder', '9z', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
-
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_texto, created_by)
-           values ($1, 'nota_libre', 'Mejoré la técnica', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).resolves.toBeDefined();
-
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, borde_mm, created_by)
-           values ($1, 'peso_corporal', 70, 'kg', 20, $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
-
-      await expect(
-        db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_grado, created_by)
-           values ($1, 'grado_maximo_boulder', '7a', $2)`,
-          [alumnoId, profeUsuarioId],
-        ),
-      ).resolves.toBeDefined();
-    } finally {
-      await db.query(`reset role`);
-    }
+      const mismoDia = await db.query<{ total: number }>(
+        `select count(*)::int as total
+         from public.medicion
+         where alumno_id = $1 and fecha = '2026-12-21'`,
+        [alumnoId],
+      );
+      expect(mismoDia.rows[0]?.total).toBe(2);
+    });
   });
 
-  it('no deja crear con un tipo inactivo pero sí editar una medición vieja de ese tipo', async () => {
-    await db.query(`update public.medicion_tipo set activo = false where codigo = 'altura'`);
-
-    await db.query(`set role authenticated`);
-    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [profeUsuarioId]);
-
-    try {
+  it('rechaza valores fuera de los rangos amplios en la base', async () => {
+    await comoRol(db, profeUsuarioId, async () => {
       await expect(
         db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, created_by)
-           values ($1, 'altura', 175, 'cm', $2)`,
-          [alumnoId, profeUsuarioId],
+          `insert into public.medicion (alumno_id, fecha, peso_kg)
+           values ($1, '2026-12-20', 19.99)`,
+          [alumnoId],
         ),
-      ).rejects.toThrow('MEDICION_TIPO_INACTIVO');
+      ).rejects.toThrow();
 
-      const vieja = await db.query<{ id: string }>(
-        `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, created_by)
-         values ($1, 'envergadura', 180, 'cm', $2)
+      await expect(
+        db.query(
+          `insert into public.medicion (alumno_id, fecha, peso_kg)
+           values ($1, '2026-12-20', 250.01)`,
+          [alumnoId],
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        db.query(
+          `insert into public.medicion (alumno_id, fecha, fuerza_max_derecha_kg)
+           values ($1, '2026-12-20', 300.01)`,
+          [alumnoId],
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        db.query(
+          `insert into public.medicion (alumno_id, fecha, relacion_fuerza_peso_derecha_pct)
+           values ($1, '2026-12-20', 500.01)`,
+          [alumnoId],
+        ),
+      ).rejects.toThrow();
+
+      await expect(
+        db.query(
+          `insert into public.medicion (alumno_id, fecha, simetria_pct)
+           values ($1, '2026-12-20', 500.01)`,
+          [alumnoId],
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
+  it('deja al alumno leer solo sus propios registros activos y no escribir', async () => {
+    await comoRol(db, profeUsuarioId, async () => {
+      const creada = await db.query<{ id: string }>(
+        `insert into public.medicion (alumno_id, fecha, peso_kg)
+         values ($1, '2026-12-19', 68)
          returning id`,
-        [alumnoId, profeUsuarioId],
+        [otroAlumnoId],
       );
-      const viejaId = vieja.rows[0]?.id;
+      expect(creada.rows[0]?.id).toBeDefined();
+    });
 
-      await db.query(`update public.medicion_tipo set activo = false where codigo = 'envergadura'`);
-
-      await expect(
-        db.query(
-          `update public.medicion set valor_numerico = 181 where id = $1`,
-          [viejaId],
-        ),
-      ).resolves.toBeDefined();
-
-      await expect(
-        db.query(
-          `update public.medicion set tipo = 'altura', valor_numerico = 175, unidad = 'cm' where id = $1`,
-          [viejaId],
-        ),
-      ).rejects.toThrow('MEDICION_TIPO_INACTIVO');
-
-      await expect(
-        db.query(
-          `update public.medicion set alumno_id = $1 where id = $2`,
-          [otroAlumnoId, viejaId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
-
-      await expect(
-        db.query(
-          `update public.medicion set created_by = $1 where id = $2`,
-          [alumnoUsuarioId, viejaId],
-        ),
-      ).rejects.toThrow('MEDICION_INVALIDA');
-    } finally {
-      await db.query(`reset role`);
-      await db.query(
-        `update public.medicion_tipo set activo = true where codigo in ('altura', 'envergadura')`,
-      );
-    }
-  });
-
-  it('deja al alumno leer solo sus mediciones y no escribir', async () => {
-    await db.query(`set role authenticated`);
-    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [alumnoUsuarioId]);
-
-    try {
+    await comoRol(db, alumnoUsuarioId, async () => {
       const propias = await db.query<{ total: number }>(
         `select count(*)::int as total
          from public.medicion
@@ -279,23 +290,20 @@ describe('migración de ficha técnica', () => {
       const todas = await db.query<{ total: number }>(
         'select count(*)::int as total from public.medicion',
       );
-      const tipos = await db.query<{ total: number }>(
-        'select count(*)::int as total from public.medicion_tipo',
-      );
 
-      expect(propias.rows[0]?.total).toBe(todas.rows[0]?.total);
-      expect(tipos.rows[0]?.total).toBe(7);
+      expect(propias.rows[0]?.total).toBe(2);
+      expect(todas.rows[0]?.total).toBe(2);
 
       await expect(
         db.query(
-          `insert into public.medicion (alumno_id, tipo, valor_numerico, unidad, created_by)
-           values ($1, 'altura', 175, 'cm', $2)`,
-          [alumnoId, alumnoUsuarioId],
+          `insert into public.medicion (alumno_id, fecha, peso_kg)
+           values ($1, '2026-12-20', 70)`,
+          [alumnoId],
         ),
       ).rejects.toThrow();
 
       const actualizadas = await db.query<{ id: string }>(
-        `update public.medicion set nota = 'Cambio' where id = $1 returning id`,
+        `update public.medicion set peso_kg = 80 where id = $1 returning id`,
         [medicionId],
       );
       const eliminadas = await db.query<{ id: string }>(
@@ -305,39 +313,65 @@ describe('migración de ficha técnica', () => {
 
       expect(actualizadas.rows).toHaveLength(0);
       expect(eliminadas.rows).toHaveLength(0);
-    } finally {
-      await db.query(`reset role`);
-    }
-  });
+    });
 
-  it('impide a un alumno leer mediciones ajenas', async () => {
-    await db.query(`set role authenticated`);
-    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [otroAlumnoUsuarioId]);
-
-    try {
-      const ajenas = await db.query<{ total: number }>(
+    await comoRol(db, otroAlumnoUsuarioId, async () => {
+      const todas = await db.query<{ total: number }>(
         'select count(*)::int as total from public.medicion',
       );
+      expect(todas.rows[0]?.total).toBe(1);
 
+      const ajenas = await db.query<{ total: number }>(
+        `select count(*)::int as total
+         from public.medicion
+         where id = $1`,
+        [medicionId],
+      );
       expect(ajenas.rows[0]?.total).toBe(0);
-    } finally {
-      await db.query(`reset role`);
-    }
+
+      await expect(
+        db.query(
+          `insert into public.medicion (alumno_id, fecha, peso_kg)
+           values ($1, '2026-12-20', 70)`,
+          [otroAlumnoId],
+        ),
+      ).rejects.toThrow();
+    });
+
+    await comoRol(db, inactivoUsuarioId, async () => {
+      const todas = await db.query<{ total: number }>(
+        'select count(*)::int as total from public.medicion',
+      );
+      expect(todas.rows[0]?.total).toBe(0);
+    });
   });
 
-  it('deja al profe eliminar mediciones', async () => {
-    await db.query(`set role authenticated`);
-    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [profeUsuarioId]);
+  it('deja al profe editar y eliminar mediciones', async () => {
+    await comoRol(db, profeUsuarioId, async () => {
+      const editada = await db.query<{
+        id: string;
+        peso_kg: number | null;
+        fuerza_max_derecha_kg: number | null;
+      }>(
+        `update public.medicion
+         set peso_kg = null, fuerza_max_derecha_kg = 50
+         where id = $1
+         returning id, peso_kg::float8 as peso_kg,
+           fuerza_max_derecha_kg::float8 as fuerza_max_derecha_kg`,
+        [medicionId],
+      );
 
-    try {
+      expect(editada.rows[0]).toMatchObject({
+        id: medicionId,
+        peso_kg: null,
+        fuerza_max_derecha_kg: 50,
+      });
+
       const eliminada = await db.query<{ id: string }>(
         `delete from public.medicion where id = $1 returning id`,
         [medicionId],
       );
-
       expect(eliminada.rows[0]?.id).toBe(medicionId);
-    } finally {
-      await db.query(`reset role`);
-    }
+    });
   });
 });

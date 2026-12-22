@@ -1,8 +1,4 @@
-import { compareGrados, esGradoValido, GRADOS } from '@pale/shared';
-import type { ManoMedicion } from '@pale/shared';
-import type { Medicion, TipoMedicion } from '@/services/types';
-
-export const TIPO_PESO_CORPORAL = 'peso_corporal';
+import type { Medicion } from '@/services/types';
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
 
@@ -57,67 +53,81 @@ export function formatearFechaHistorial(iso: string): string {
   return `${dia} ${formatearFecha(iso)}`.trim();
 }
 
-export function formatearNumero(valor: number): string {
-  const redondeado = Math.round(valor * 100) / 100;
-  return String(redondeado).replace('.', ',');
+export function formatearDecimal(valor: number): string {
+  return String(valor).replace('.', ',');
 }
 
-export function formatearFuerzaRelativa(ratio: number): string {
-  return `${ratio.toFixed(2)}×`;
+export const CAMPOS_MEDICION = [
+  {
+    campo: 'pesoKg',
+    etiqueta: 'Peso',
+    etiquetaFormulario: 'Peso (kg, opcional)',
+    unidad: 'kg',
+    placeholder: 'Entre 20 y 250',
+  },
+  {
+    campo: 'fuerzaMaxDerechaKg',
+    etiqueta: 'Fuerza máxima derecha',
+    etiquetaFormulario: 'Fuerza máxima derecha (kg, opcional)',
+    unidad: 'kg',
+    placeholder: 'Entre 0 y 300',
+  },
+  {
+    campo: 'fuerzaMaxIzquierdaKg',
+    etiqueta: 'Fuerza máxima izquierda',
+    etiquetaFormulario: 'Fuerza máxima izquierda (kg, opcional)',
+    unidad: 'kg',
+    placeholder: 'Entre 0 y 300',
+  },
+  {
+    campo: 'relacionFuerzaPesoDerechaPct',
+    etiqueta: 'Relación fuerza-peso derecha',
+    etiquetaFormulario: 'Relación fuerza-peso derecha (%, opcional)',
+    unidad: '%',
+    placeholder: 'Entre 0 y 500',
+  },
+  {
+    campo: 'relacionFuerzaPesoIzquierdaPct',
+    etiqueta: 'Relación fuerza-peso izquierda',
+    etiquetaFormulario: 'Relación fuerza-peso izquierda (%, opcional)',
+    unidad: '%',
+    placeholder: 'Entre 0 y 500',
+  },
+  {
+    campo: 'simetriaPct',
+    etiqueta: 'Simetría',
+    etiquetaFormulario: 'Simetría (%, opcional)',
+    unidad: '%',
+    placeholder: 'Entre 0 y 500',
+  },
+] as const;
+
+export type CampoMedicion = (typeof CAMPOS_MEDICION)[number]['campo'];
+
+export interface ValorCargado {
+  campo: CampoMedicion;
+  etiqueta: string;
+  texto: string;
 }
 
-const ETIQUETAS_MANO: Record<ManoMedicion, string> = {
-  ambas: 'Ambas',
-  izquierda: 'Izquierda',
-  derecha: 'Derecha',
-};
+export function valoresCargados(medicion: Medicion): ValorCargado[] {
+  const valores: ValorCargado[] = [];
 
-export function etiquetaMano(mano: ManoMedicion): string {
-  return ETIQUETAS_MANO[mano];
-}
+  for (const def of CAMPOS_MEDICION) {
+    const valor = medicion[def.campo];
 
-export function formatearValorMedicion(
-  medicion: Medicion,
-  tipo?: TipoMedicion,
-): string {
-  if (
-    tipo?.formato === 'grado' ||
-    (tipo === undefined && medicion.valorGrado !== undefined)
-  ) {
-    return medicion.valorGrado ?? '';
+    if (valor === undefined) {
+      continue;
+    }
+
+    valores.push({
+      campo: def.campo,
+      etiqueta: def.etiqueta,
+      texto: `${formatearDecimal(valor)}${def.unidad ? ` ${def.unidad}` : ''}`,
+    });
   }
 
-  if (
-    tipo?.formato === 'texto' ||
-    (tipo === undefined && medicion.valorTexto !== undefined)
-  ) {
-    return medicion.valorTexto ?? '';
-  }
-
-  if (medicion.valorNumerico !== undefined) {
-    const unidad = medicion.unidad ?? tipo?.unidad;
-    return `${formatearNumero(medicion.valorNumerico)}${unidad ? ` ${unidad}` : ''}`;
-  }
-
-  return '';
-}
-
-export function detallesMedicion(medicion: Medicion): string[] {
-  const detalles: string[] = [];
-
-  if (medicion.mano !== undefined) {
-    detalles.push(`Mano: ${etiquetaMano(medicion.mano)}`);
-  }
-
-  if (medicion.bordeMm !== undefined) {
-    detalles.push(`Borde: ${medicion.bordeMm} mm`);
-  }
-
-  if (medicion.pesoCorporalKg !== undefined) {
-    detalles.push(`Peso corporal: ${formatearNumero(medicion.pesoCorporalKg)} kg`);
-  }
-
-  return detalles;
+  return valores;
 }
 
 function compararRecientesPrimero(a: Medicion, b: Medicion): number {
@@ -140,228 +150,58 @@ export function ordenarRecientesPrimero(mediciones: Medicion[]): Medicion[] {
   return [...mediciones].sort(compararRecientesPrimero);
 }
 
-export interface GrupoFecha {
-  fecha: string;
-  mediciones: Medicion[];
+export function ultimoRegistro(mediciones: Medicion[]): Medicion | undefined {
+  return ordenarRecientesPrimero(mediciones)[0];
 }
 
-export function agruparPorFecha(mediciones: Medicion[]): GrupoFecha[] {
-  const ordenadas = ordenarRecientesPrimero(mediciones);
-  const grupos: GrupoFecha[] = [];
+export type SerieGraficoId = 'derecha' | 'izquierda';
 
-  for (const medicion of ordenadas) {
-    const ultimo = grupos[grupos.length - 1];
-
-    if (ultimo && ultimo.fecha === medicion.fecha) {
-      ultimo.mediciones.push(medicion);
-    } else {
-      grupos.push({ fecha: medicion.fecha, mediciones: [medicion] });
-    }
-  }
-
-  return grupos;
-}
-
-export function pesoCorporalDeReferencia(
-  medicion: Medicion,
-  mediciones: Medicion[],
-): number | undefined {
-  if (medicion.pesoCorporalKg !== undefined && medicion.pesoCorporalKg > 0) {
-    return medicion.pesoCorporalKg;
-  }
-
-  const candidatas = ordenarRecientesPrimero(mediciones).filter(
-    (candidata) =>
-      candidata.tipo === TIPO_PESO_CORPORAL &&
-      candidata.fecha === medicion.fecha &&
-      candidata.valorNumerico !== undefined &&
-      candidata.valorNumerico > 0,
-  );
-
-  return candidatas[0]?.valorNumerico;
-}
-
-export function fuerzaRelativaDeMedicion(
-  medicion: Medicion,
-  mediciones: Medicion[],
-  tipo?: TipoMedicion,
-): number | undefined {
-  if (!tipo?.calculaFuerzaRelativa) {
-    return undefined;
-  }
-
-  if (medicion.valorNumerico === undefined || medicion.valorNumerico <= 0) {
-    return undefined;
-  }
-
-  const peso = pesoCorporalDeReferencia(medicion, mediciones);
-
-  if (peso === undefined) {
-    return undefined;
-  }
-
-  return medicion.valorNumerico / peso;
-}
-
-export interface ResumenMedicionTipo {
-  tipo: TipoMedicion;
-  ultima: Medicion;
-  mejor?: Medicion;
-  fuerzaRelativa?: number;
-}
-
-function mejorNumerica(delTipo: Medicion[]): Medicion | undefined {
-  let mejor: Medicion | undefined;
-
-  for (const medicion of delTipo) {
-    if (medicion.valorNumerico === undefined) {
-      continue;
-    }
-
-    if (
-      mejor === undefined ||
-      mejor.valorNumerico === undefined ||
-      medicion.valorNumerico > mejor.valorNumerico
-    ) {
-      mejor = medicion;
-    }
-  }
-
-  return mejor;
-}
-
-function mejorGrado(delTipo: Medicion[]): Medicion | undefined {
-  let mejor: Medicion | undefined;
-
-  for (const medicion of delTipo) {
-    if (!medicion.valorGrado || !esGradoValido(medicion.valorGrado)) {
-      continue;
-    }
-
-    if (
-      mejor === undefined ||
-      !mejor.valorGrado ||
-      !esGradoValido(mejor.valorGrado) ||
-      compareGrados(medicion.valorGrado, mejor.valorGrado) > 0
-    ) {
-      mejor = medicion;
-    }
-  }
-
-  return mejor;
-}
-
-export function resumenPorTipo(
-  tipos: TipoMedicion[],
-  mediciones: Medicion[],
-): ResumenMedicionTipo[] {
-  const ordenados = [...tipos].sort(
-    (a, b) => a.orden - b.orden || a.codigo.localeCompare(b.codigo),
-  );
-  const resumenes: ResumenMedicionTipo[] = [];
-
-  for (const tipo of ordenados) {
-    const delTipo = ordenarRecientesPrimero(
-      mediciones.filter((medicion) => medicion.tipo === tipo.codigo),
-    );
-    const ultima = delTipo[0];
-
-    if (!ultima) {
-      continue;
-    }
-
-    let mejor: Medicion | undefined;
-
-    if (tipo.criterioResumen === 'mayor') {
-      if (tipo.formato === 'numero') {
-        mejor = mejorNumerica(delTipo);
-      } else if (tipo.formato === 'grado') {
-        mejor = mejorGrado(delTipo);
-      }
-    }
-
-    const fuerzaRelativa = fuerzaRelativaDeMedicion(ultima, mediciones, tipo);
-
-    resumenes.push({
-      tipo,
-      ultima,
-      ...(mejor ? { mejor } : {}),
-      ...(fuerzaRelativa !== undefined ? { fuerzaRelativa } : {}),
-    });
-  }
-
-  return resumenes;
-}
-
-export interface PuntoSerie {
+export interface PuntoGrafico {
   medicion: Medicion;
+  fecha: string;
   valor: number;
-  etiqueta: string;
 }
 
-export interface SerieTipo {
-  tipo: TipoMedicion;
-  puntos: PuntoSerie[];
+export interface SerieGrafico {
+  id: SerieGraficoId;
+  nombre: string;
+  puntos: PuntoGrafico[];
 }
 
-export function construirSerie(
-  tipo: TipoMedicion,
+function puntosDeSerie(
   mediciones: Medicion[],
-): PuntoSerie[] {
-  if (tipo.formato !== 'numero' && tipo.formato !== 'grado') {
-    return [];
+  campo: 'relacionFuerzaPesoDerechaPct' | 'relacionFuerzaPesoIzquierdaPct',
+): PuntoGrafico[] {
+  const puntos: PuntoGrafico[] = [];
+
+  for (const medicion of mediciones) {
+    const valor = medicion[campo];
+
+    if (valor === undefined) {
+      continue;
+    }
+
+    puntos.push({ medicion, fecha: medicion.fecha, valor });
   }
-
-  const puntos: PuntoSerie[] = [];
-
-  for (const medicion of mediciones.filter((item) => item.tipo === tipo.codigo)) {
-    if (tipo.formato === 'numero') {
-      if (medicion.valorNumerico === undefined) {
-        continue;
-      }
-
-      puntos.push({
-        medicion,
-        valor: medicion.valorNumerico,
-        etiqueta: formatearValorMedicion(medicion, tipo),
-      });
-      continue;
-    }
-
-    if (!medicion.valorGrado || !esGradoValido(medicion.valorGrado)) {
-      continue;
-    }
-
-    const valor = GRADOS.findIndex((grado) => grado === medicion.valorGrado);
-
-    if (valor < 0) {
-      continue;
-    }
-
-    puntos.push({ medicion, valor, etiqueta: medicion.valorGrado });
-  }
-
-  puntos.sort((a, b) => compararCronologico(a.medicion, b.medicion));
 
   return puntos;
 }
 
-export function seriesDisponibles(
-  tipos: TipoMedicion[],
+export function construirSeriesGrafico(
   mediciones: Medicion[],
-): SerieTipo[] {
-  const ordenados = [...tipos].sort(
-    (a, b) => a.orden - b.orden || a.codigo.localeCompare(b.codigo),
-  );
-  const series: SerieTipo[] = [];
+): SerieGrafico[] {
+  const cronologicas = [...mediciones].sort(compararCronologico);
 
-  for (const tipo of ordenados) {
-    const puntos = construirSerie(tipo, mediciones);
-
-    if (puntos.length > 0) {
-      series.push({ tipo, puntos });
-    }
-  }
-
-  return series;
+  return [
+    {
+      id: 'derecha',
+      nombre: 'Mano derecha',
+      puntos: puntosDeSerie(cronologicas, 'relacionFuerzaPesoDerechaPct'),
+    },
+    {
+      id: 'izquierda',
+      nombre: 'Mano izquierda',
+      puntos: puntosDeSerie(cronologicas, 'relacionFuerzaPesoIzquierdaPct'),
+    },
+  ];
 }

@@ -20,13 +20,13 @@ export function useCrearMedicion() {
   return useMutation({
     mutationFn: (input: CrearMedicionInput) => medicionesService.crearMedicion(input),
     onSuccess: (medicion) => {
-      toastExito('Medición registrada');
+      toastExito('Registro guardado');
       void queryClient.invalidateQueries({
         queryKey: medicionesQueryKey(medicion.alumnoId),
       });
     },
     onError: (error) => {
-      toastError(error, 'No se pudo registrar la medición');
+      toastError(error, 'No se pudo guardar el registro');
     },
   });
 }
@@ -38,13 +38,13 @@ export function useActualizarMedicion() {
     mutationFn: ({ id, input }: { id: string; input: ActualizarMedicionInput }) =>
       medicionesService.actualizarMedicion(id, input),
     onSuccess: (medicion) => {
-      toastExito('Medición actualizada');
+      toastExito('Registro actualizado');
       void queryClient.invalidateQueries({
         queryKey: medicionesQueryKey(medicion.alumnoId),
       });
     },
     onError: (error) => {
-      toastError(error, 'No se pudo actualizar la medición');
+      toastError(error, 'No se pudo actualizar el registro');
     },
   });
 }
@@ -56,11 +56,11 @@ export function useEliminarMedicion() {
     mutationFn: ({ id }: { id: string; alumnoId: string }) =>
       medicionesService.eliminarMedicion(id),
     onSuccess: (_data, { alumnoId }) => {
-      toastExito('Medición eliminada');
+      toastExito('Registro eliminado');
       void queryClient.invalidateQueries({ queryKey: medicionesQueryKey(alumnoId) });
     },
     onError: (error) => {
-      toastError(error, 'No se pudo eliminar la medición');
+      toastError(error, 'No se pudo eliminar el registro');
     },
   });
 }

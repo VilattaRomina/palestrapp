@@ -1,11 +1,7 @@
-import {
-  esGradoValido,
-  MANOS_MEDICION,
-  type ManoMedicion,
-} from '@pale/shared';
+import { MEDICION_DECIMALES_MAX, MEDICION_RANGOS } from '@pale/shared';
 import { z } from 'zod';
-import type { ActualizarMedicionInput, Medicion, TipoMedicion } from '@/services/types';
-import { formatearNumero } from './ficha';
+import type { ActualizarMedicionInput, Medicion } from '@/services/types';
+import { formatearDecimal } from './ficha';
 
 export const FECHA_MINIMA_MEDICION = '2000-01-01';
 
@@ -18,245 +14,189 @@ export function fechaHoyIso(): string {
 
 const formularioBaseSchema = z.object({
   fecha: z.string(),
-  tipo: z.string(),
-  valorNumerico: z.string(),
-  valorGrado: z.string(),
-  valorTexto: z.string(),
-  mano: z.string(),
-  bordeMm: z.string(),
-  pesoCorporalKg: z.string(),
-  nota: z.string(),
+  pesoKg: z.string(),
+  fuerzaMaxDerechaKg: z.string(),
+  fuerzaMaxIzquierdaKg: z.string(),
+  relacionFuerzaPesoDerechaPct: z.string(),
+  relacionFuerzaPesoIzquierdaPct: z.string(),
+  simetriaPct: z.string(),
 });
 
 export type MedicionFormValues = z.infer<typeof formularioBaseSchema>;
 
-export function valoresVacios(fecha: string, tipo: string): MedicionFormValues {
+export function valoresVacios(fecha = fechaHoyIso()): MedicionFormValues {
   return {
     fecha,
-    tipo,
-    valorNumerico: '',
-    valorGrado: '',
-    valorTexto: '',
-    mano: '',
-    bordeMm: '',
-    pesoCorporalKg: '',
-    nota: '',
+    pesoKg: '',
+    fuerzaMaxDerechaKg: '',
+    fuerzaMaxIzquierdaKg: '',
+    relacionFuerzaPesoDerechaPct: '',
+    relacionFuerzaPesoIzquierdaPct: '',
+    simetriaPct: '',
   };
 }
 
-export function valoresIniciales(tipo?: TipoMedicion): MedicionFormValues {
-  return valoresVacios(fechaHoyIso(), tipo?.codigo ?? '');
+export function valoresIniciales(): MedicionFormValues {
+  return valoresVacios();
 }
 
-function parseDecimal(valor: string): number | null {
+function parseDecimal(valor: string): {
+  numero: number | null;
+  error?: string;
+} {
   const normalizado = valor.trim().replace(',', '.');
 
   if (normalizado === '') {
-    return null;
+    return { numero: null };
+  }
+
+  if (!/^\d+(\.\d+)?$/.test(normalizado)) {
+    return {
+      numero: null,
+      error: 'Ingresá un valor numérico válido con coma o punto',
+    };
+  }
+
+  const decimales = normalizado.split('.')[1]?.length ?? 0;
+
+  if (decimales > MEDICION_DECIMALES_MAX) {
+    return { numero: null, error: 'Usá hasta 2 decimales' };
   }
 
   const numero = Number(normalizado);
-  return Number.isFinite(numero) ? numero : null;
+
+  if (!Number.isFinite(numero)) {
+    return { numero: null, error: 'Ingresá un valor numérico válido' };
+  }
+
+  return { numero };
 }
 
-function aMano(valor: string): ManoMedicion | undefined {
-  return MANOS_MEDICION.find((mano) => mano === valor);
-}
+const CAMPOS_NUMERICOS = [
+  {
+    campo: 'pesoKg',
+    min: MEDICION_RANGOS.pesoKg.min,
+    max: MEDICION_RANGOS.pesoKg.max,
+    mensaje: 'Ingresá un peso entre 20 y 250 kg',
+  },
+  {
+    campo: 'fuerzaMaxDerechaKg',
+    min: MEDICION_RANGOS.fuerzaKg.min,
+    max: MEDICION_RANGOS.fuerzaKg.max,
+    mensaje: 'Ingresá una fuerza entre 0 y 300 kg',
+  },
+  {
+    campo: 'fuerzaMaxIzquierdaKg',
+    min: MEDICION_RANGOS.fuerzaKg.min,
+    max: MEDICION_RANGOS.fuerzaKg.max,
+    mensaje: 'Ingresá una fuerza entre 0 y 300 kg',
+  },
+  {
+    campo: 'relacionFuerzaPesoDerechaPct',
+    min: MEDICION_RANGOS.porcentaje.min,
+    max: MEDICION_RANGOS.porcentaje.max,
+    mensaje: 'Ingresá un porcentaje entre 0 y 500',
+  },
+  {
+    campo: 'relacionFuerzaPesoIzquierdaPct',
+    min: MEDICION_RANGOS.porcentaje.min,
+    max: MEDICION_RANGOS.porcentaje.max,
+    mensaje: 'Ingresá un porcentaje entre 0 y 500',
+  },
+  {
+    campo: 'simetriaPct',
+    min: MEDICION_RANGOS.porcentaje.min,
+    max: MEDICION_RANGOS.porcentaje.max,
+    mensaje: 'Ingresá un porcentaje entre 0 y 500',
+  },
+] as const;
 
-export function crearMedicionFormSchema(tipos: TipoMedicion[]) {
-  return formularioBaseSchema.superRefine((values, ctx) => {
-    const errorFecha = (message: string) => {
-      ctx.addIssue({ code: 'custom', path: ['fecha'], message });
-    };
-
+export const medicionFormSchema = formularioBaseSchema.superRefine(
+  (values, ctx) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(values.fecha)) {
-      errorFecha('Ingresá una fecha válida');
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fecha'],
+        message: 'Ingresá una fecha válida',
+      });
     } else if (
       values.fecha < FECHA_MINIMA_MEDICION ||
       values.fecha > fechaHoyIso()
     ) {
-      errorFecha('La fecha debe ser entre el 2000-01-01 y hoy');
-    }
-
-    if (!values.tipo) {
       ctx.addIssue({
         code: 'custom',
-        path: ['tipo'],
-        message: 'Elegí un tipo de medición',
-      });
-      return;
-    }
-
-    const tipo = tipos.find((item) => item.codigo === values.tipo);
-
-    if (!tipo) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['tipo'],
-        message: 'El tipo de medición no existe',
-      });
-      return;
-    }
-
-    if (tipo.formato === 'numero') {
-      const valor = parseDecimal(values.valorNumerico);
-
-      if (valor === null) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorNumerico'],
-          message: 'Ingresá un valor numérico',
-        });
-      } else if (
-        (tipo.minValor !== undefined && valor < tipo.minValor) ||
-        (tipo.maxValor !== undefined && valor > tipo.maxValor)
-      ) {
-        const minimo = tipo.minValor === undefined ? '' : formatearNumero(tipo.minValor);
-        const maximo = tipo.maxValor === undefined ? '' : formatearNumero(tipo.maxValor);
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorNumerico'],
-          message: `Ingresá un valor entre ${minimo} y ${maximo}${tipo.unidad ? ` ${tipo.unidad}` : ''}`,
-        });
-      }
-    } else if (tipo.formato === 'grado') {
-      if (!values.valorGrado) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorGrado'],
-          message: 'Elegí un grado',
-        });
-      } else if (!esGradoValido(values.valorGrado)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorGrado'],
-          message: 'Elegí un grado válido',
-        });
-      }
-    } else {
-      const texto = values.valorTexto.trim();
-
-      if (!texto) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorTexto'],
-          message: 'Ingresá el texto',
-        });
-      } else if (texto.length > 500) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['valorTexto'],
-          message: 'El texto no puede superar los 500 caracteres',
-        });
-      }
-    }
-
-    if (tipo.permiteMano && values.mano && aMano(values.mano) === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['mano'],
-        message: 'Elegí una mano válida',
+        path: ['fecha'],
+        message: 'La fecha debe ser entre el 2000-01-01 y hoy',
       });
     }
 
-    if (tipo.permiteBorde && values.bordeMm.trim() !== '') {
-      const borde = parseDecimal(values.bordeMm);
+    for (const def of CAMPOS_NUMERICOS) {
+      const { numero, error } = parseDecimal(values[def.campo]);
 
-      if (
-        borde === null ||
-        !Number.isInteger(borde) ||
-        borde < 1 ||
-        borde > 100
-      ) {
+      if (error) {
         ctx.addIssue({
           code: 'custom',
-          path: ['bordeMm'],
-          message: 'Ingresá un borde entre 1 y 100 mm',
+          path: [def.campo],
+          message: error,
+        });
+        continue;
+      }
+
+      if (numero === null) {
+        continue;
+      }
+
+      if (numero < def.min || numero > def.max) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [def.campo],
+          message: def.mensaje,
         });
       }
     }
-
-    if (tipo.permitePesoCorporal && values.pesoCorporalKg.trim() !== '') {
-      const peso = parseDecimal(values.pesoCorporalKg);
-
-      if (peso === null || peso < 20 || peso > 300) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['pesoCorporalKg'],
-          message: 'Ingresá un peso corporal entre 20 y 300 kg',
-        });
-      }
-    }
-
-    if (values.nota.trim().length > 500) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['nota'],
-        message: 'La nota no puede superar los 500 caracteres',
-      });
-    }
-  });
-}
-
-function notaOpcional(valor: string): string | undefined {
-  const nota = valor.trim();
-  return nota ? nota : undefined;
-}
+  },
+);
 
 export function aInputMedicion(
   values: MedicionFormValues,
-  tipo: TipoMedicion,
 ): ActualizarMedicionInput {
-  const nota = notaOpcional(values.nota);
-  const mano = tipo.permiteMano ? aMano(values.mano) : undefined;
-  const bordeMm = tipo.permiteBorde ? parseDecimal(values.bordeMm) : null;
-  const pesoCorporalKg = tipo.permitePesoCorporal
-    ? parseDecimal(values.pesoCorporalKg)
-    : null;
-  const base = {
-    fecha: values.fecha,
-    tipo: tipo.codigo,
-    ...(nota === undefined ? {} : { nota }),
-    ...(mano === undefined ? {} : { mano }),
-    ...(bordeMm === null ? {} : { bordeMm }),
-    ...(pesoCorporalKg === null ? {} : { pesoCorporalKg }),
-  };
+  const input: ActualizarMedicionInput = { fecha: values.fecha };
 
-  if (tipo.formato === 'numero') {
-    const valorNumerico = parseDecimal(values.valorNumerico);
-    return {
-      ...base,
-      ...(valorNumerico === null ? {} : { valorNumerico }),
-    };
+  for (const def of CAMPOS_NUMERICOS) {
+    const { numero } = parseDecimal(values[def.campo]);
+
+    if (numero !== null) {
+      input[def.campo] = numero;
+    }
   }
 
-  if (tipo.formato === 'grado') {
-    const valorGrado = values.valorGrado.trim();
-    return {
-      ...base,
-      ...(valorGrado ? { valorGrado } : {}),
-    };
-  }
-
-  const valorTexto = values.valorTexto.trim();
-  return {
-    ...base,
-    ...(valorTexto ? { valorTexto } : {}),
-  };
+  return input;
 }
 
 export function aValoresFormulario(medicion: Medicion): MedicionFormValues {
   return {
     fecha: medicion.fecha,
-    tipo: medicion.tipo,
-    valorNumerico:
-      medicion.valorNumerico !== undefined ? String(medicion.valorNumerico) : '',
-    valorGrado: medicion.valorGrado ?? '',
-    valorTexto: medicion.valorTexto ?? '',
-    mano: medicion.mano ?? '',
-    bordeMm: medicion.bordeMm !== undefined ? String(medicion.bordeMm) : '',
-    pesoCorporalKg:
-      medicion.pesoCorporalKg !== undefined ? String(medicion.pesoCorporalKg) : '',
-    nota: medicion.nota ?? '',
+    pesoKg:
+      medicion.pesoKg !== undefined ? formatearDecimal(medicion.pesoKg) : '',
+    fuerzaMaxDerechaKg:
+      medicion.fuerzaMaxDerechaKg !== undefined
+        ? formatearDecimal(medicion.fuerzaMaxDerechaKg)
+        : '',
+    fuerzaMaxIzquierdaKg:
+      medicion.fuerzaMaxIzquierdaKg !== undefined
+        ? formatearDecimal(medicion.fuerzaMaxIzquierdaKg)
+        : '',
+    relacionFuerzaPesoDerechaPct:
+      medicion.relacionFuerzaPesoDerechaPct !== undefined
+        ? formatearDecimal(medicion.relacionFuerzaPesoDerechaPct)
+        : '',
+    relacionFuerzaPesoIzquierdaPct:
+      medicion.relacionFuerzaPesoIzquierdaPct !== undefined
+        ? formatearDecimal(medicion.relacionFuerzaPesoIzquierdaPct)
+        : '',
+    simetriaPct:
+      medicion.simetriaPct !== undefined
+        ? formatearDecimal(medicion.simetriaPct)
+        : '',
   };
 }

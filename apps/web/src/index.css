@@ -15,6 +15,8 @@
   --primary-foreground: #FFFFFF;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
+  --grafico-fuerza-derecha: #2563EB;
+  --grafico-fuerza-izquierda: #EA580C;
   --marcador-salida: #2563EB;
   --marcador-mano: #EA580C;
   --marcador-pie: #16A34A;
@@ -39,6 +41,8 @@
   --primary-foreground: #0A0A0A;
   --destructive: #F87171;
   --destructive-foreground: #0A0A0A;
+  --grafico-fuerza-derecha: #60A5FA;
+  --grafico-fuerza-izquierda: #FB923C;
   color-scheme: dark;
 }
 
@@ -52,6 +56,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-grafico-derecha: var(--grafico-fuerza-derecha);
+  --color-grafico-izquierda: var(--grafico-fuerza-izquierda);
   --color-marcador-salida: var(--marcador-salida);
   --color-marcador-mano: var(--marcador-mano);
   --color-marcador-pie: var(--marcador-pie);

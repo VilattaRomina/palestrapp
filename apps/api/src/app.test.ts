@@ -324,8 +324,8 @@ describe('rutas de la API', () => {
     const payload = JSON.stringify({
       alumnoId: '11111111-1111-4111-8111-111111111111',
       fecha: '2026-12-21',
-      tipo: 'tindeq_fuerza_maxima',
-      valorNumerico: 40,
+      pesoKg: 72.5,
+      fuerzaMaxDerechaKg: 45.5,
     });
 
     const crear = await crearApp('alumno').request('/mediciones', {
@@ -367,8 +367,9 @@ describe('rutas de la API', () => {
       body: JSON.stringify({
         alumnoId: 'invalido',
         fecha: '1999-01-01',
-        tipo: 'Tipo Inválido',
-        bordeMm: 500,
+        pesoKg: 500,
+        simetriaPct: 501,
+        fuerzaMaxDerechaKg: '40',
       }),
     });
 
@@ -475,8 +476,7 @@ describe('rutas de la API', () => {
       body: JSON.stringify({
         alumnoId: '11111111-1111-4111-8111-111111111111',
         fecha: manana,
-        tipo: 'tindeq_fuerza_maxima',
-        valorNumerico: 40,
+        pesoKg: 70,
       }),
     });
 

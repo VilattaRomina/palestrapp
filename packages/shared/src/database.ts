@@ -1,9 +1,4 @@
 import type { CategoriaEjercicio, MedidaEjercicio } from './ejercicios';
-import type {
-  CriterioResumenMedicion,
-  FormatoMedicion,
-  ManoMedicion,
-} from './mediciones';
 
 export type Json =
   | string
@@ -388,71 +383,16 @@ type BoulderMarcadorUpdate = {
   updated_at?: string;
 };
 
-export type MedicionTipoRow = {
-  codigo: string;
-  nombre: string;
-  formato: FormatoMedicion;
-  unidad: string | null;
-  min_valor: number | null;
-  max_valor: number | null;
-  permite_mano: boolean;
-  permite_borde: boolean;
-  permite_peso_corporal: boolean;
-  criterio_resumen: CriterioResumenMedicion;
-  calcula_fuerza_relativa: boolean;
-  orden: number;
-  activo: boolean;
-  created_at: string;
-  updated_at: string;
-};
-
-type MedicionTipoInsert = {
-  codigo: string;
-  nombre: string;
-  formato: FormatoMedicion;
-  unidad?: string | null;
-  min_valor?: number | null;
-  max_valor?: number | null;
-  permite_mano?: boolean;
-  permite_borde?: boolean;
-  permite_peso_corporal?: boolean;
-  criterio_resumen?: CriterioResumenMedicion;
-  calcula_fuerza_relativa?: boolean;
-  orden?: number;
-  activo?: boolean;
-  created_at?: string;
-  updated_at?: string;
-};
-
-type MedicionTipoUpdate = {
-  nombre?: string;
-  formato?: FormatoMedicion;
-  unidad?: string | null;
-  min_valor?: number | null;
-  max_valor?: number | null;
-  permite_mano?: boolean;
-  permite_borde?: boolean;
-  permite_peso_corporal?: boolean;
-  criterio_resumen?: CriterioResumenMedicion;
-  calcula_fuerza_relativa?: boolean;
-  orden?: number;
-  activo?: boolean;
-  updated_at?: string;
-};
-
 export type MedicionRow = {
   id: string;
   alumno_id: string;
   fecha: string;
-  tipo: string;
-  valor_numerico: number | null;
-  valor_grado: string | null;
-  valor_texto: string | null;
-  unidad: string | null;
-  mano: ManoMedicion | null;
-  borde_mm: number | null;
-  peso_corporal_kg: number | null;
-  nota: string | null;
+  peso_kg: number | null;
+  fuerza_max_derecha_kg: number | null;
+  fuerza_max_izquierda_kg: number | null;
+  relacion_fuerza_peso_derecha_pct: number | null;
+  relacion_fuerza_peso_izquierda_pct: number | null;
+  simetria_pct: number | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -462,15 +402,12 @@ type MedicionInsert = {
   id?: string;
   alumno_id: string;
   fecha?: string;
-  tipo: string;
-  valor_numerico?: number | null;
-  valor_grado?: string | null;
-  valor_texto?: string | null;
-  unidad?: string | null;
-  mano?: ManoMedicion | null;
-  borde_mm?: number | null;
-  peso_corporal_kg?: number | null;
-  nota?: string | null;
+  peso_kg?: number | null;
+  fuerza_max_derecha_kg?: number | null;
+  fuerza_max_izquierda_kg?: number | null;
+  relacion_fuerza_peso_derecha_pct?: number | null;
+  relacion_fuerza_peso_izquierda_pct?: number | null;
+  simetria_pct?: number | null;
   created_by?: string;
   created_at?: string;
   updated_at?: string;
@@ -478,15 +415,12 @@ type MedicionInsert = {
 
 type MedicionUpdate = {
   fecha?: string;
-  tipo?: string;
-  valor_numerico?: number | null;
-  valor_grado?: string | null;
-  valor_texto?: string | null;
-  unidad?: string | null;
-  mano?: ManoMedicion | null;
-  borde_mm?: number | null;
-  peso_corporal_kg?: number | null;
-  nota?: string | null;
+  peso_kg?: number | null;
+  fuerza_max_derecha_kg?: number | null;
+  fuerza_max_izquierda_kg?: number | null;
+  relacion_fuerza_peso_derecha_pct?: number | null;
+  relacion_fuerza_peso_izquierda_pct?: number | null;
+  simetria_pct?: number | null;
   updated_at?: string;
 };
 
@@ -583,12 +517,6 @@ export interface Database {
         Row: BoulderMarcadorRow;
         Insert: BoulderMarcadorInsert;
         Update: BoulderMarcadorUpdate;
-        Relationships: [];
-      };
-      medicion_tipo: {
-        Row: MedicionTipoRow;
-        Insert: MedicionTipoInsert;
-        Update: MedicionTipoUpdate;
         Relationships: [];
       };
       medicion: {
