@@ -52,14 +52,22 @@ export function BoulderAlumnoDetallePage() {
   }
 
   return (
-    <main className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background text-foreground">
-      <header className="flex shrink-0 items-start gap-2 px-3 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <Button asChild variant="outline" size="icon" aria-label="Volver" className="shrink-0">
+    <main className="fixed inset-0 z-50 overflow-hidden bg-background text-foreground">
+      <VisorBoulder imagenUrl={boulder.url} marcadores={boulder.marcadores} />
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          aria-label="Volver"
+          className="pointer-events-auto shrink-0 bg-background"
+        >
           <Link to="/alumno/boulders">
             <ArrowLeft className="size-5" aria-hidden="true" />
           </Link>
         </Button>
-        <div className="min-w-0 flex-1 rounded-card border border-border bg-background px-3 py-2">
+        <div className="pointer-events-auto min-w-0 flex-1 rounded-card border border-border bg-background px-3 py-2">
           <div className="flex items-start gap-2">
             <h1 className="min-w-0 flex-1 text-balance text-subtitle">{boulder.nombre}</h1>
             <Badge variant="filled" className="shrink-0">
@@ -69,12 +77,8 @@ export function BoulderAlumnoDetallePage() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1">
-        <VisorBoulder imagenUrl={boulder.url} marcadores={boulder.marcadores} />
-      </div>
-
-      <footer className="shrink-0 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-md rounded-card border border-border bg-background p-3">
+      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="pointer-events-auto mx-auto max-w-md rounded-card border border-border bg-background p-3">
           <LeyendaMarcadores className="grid grid-cols-2 gap-x-4 gap-y-2" />
         </div>
       </footer>

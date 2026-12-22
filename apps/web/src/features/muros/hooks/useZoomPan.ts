@@ -4,7 +4,9 @@ import {
   desplazarVista,
   distanciaEntrePuntos,
   puntoMedio,
+  puedePanearVista,
   VISTA_INICIAL,
+  vistaInicial,
   ZOOM_PASO,
   zoomEnPunto,
   type Punto,
@@ -16,6 +18,8 @@ const UMBRAL_PANEO = 6;
 interface UseZoomPanOptions {
   ancho: number;
   alto: number;
+  anchoContenido?: number;
+  altoContenido?: number;
   habilitado: boolean;
   resetKey: string;
   permitirPaneoDesdeCualquierNodo?: boolean;
@@ -24,11 +28,19 @@ interface UseZoomPanOptions {
 export function useZoomPan({
   ancho,
   alto,
+  anchoContenido,
+  altoContenido,
   habilitado,
   resetKey,
   permitirPaneoDesdeCualquierNodo = false,
 }: UseZoomPanOptions) {
-  const [vista, setVista] = useState<VistaZoom>(VISTA_INICIAL);
+  const contenidoAncho = anchoContenido ?? ancho;
+  const contenidoAlto = altoContenido ?? alto;
+  const hayContenido = contenidoAncho > 0 && contenidoAlto > 0;
+  const vistaBase = hayContenido
+    ? vistaInicial(contenidoAncho, contenidoAlto, ancho, alto)
+    : VISTA_INICIAL;
+  const [vista, setVista] = useState<VistaZoom>(vistaBase);
   const [interactuando, setInteractuando] = useState(false);
   const pinchRef = useRef<{ distancia: number; vista: VistaZoom } | null>(null);
   const paneoRef = useRef<{ inicio: Punto; vista: VistaZoom; movido: boolean } | null>(null);
@@ -37,11 +49,23 @@ export function useZoomPan({
     pinchRef.current = null;
     paneoRef.current = null;
     setInteractuando(false);
-    setVista(VISTA_INICIAL);
-  }, [resetKey, ancho, alto]);
+    setVista(
+      contenidoAncho > 0 && contenidoAlto > 0 && ancho > 0 && alto > 0
+        ? vistaInicial(contenidoAncho, contenidoAlto, ancho, alto)
+        : VISTA_INICIAL,
+    );
+  }, [resetKey, ancho, alto, contenidoAncho, contenidoAlto]);
+
+  function puedePanear(vistaActual: VistaZoom): boolean {
+    if (!hayContenido || ancho <= 0 || alto <= 0) {
+      return false;
+    }
+
+    return puedePanearVista(vistaActual, contenidoAncho, contenidoAlto, ancho, alto);
+  }
 
   function acercar() {
-    if (!habilitado || ancho <= 0 || alto <= 0) {
+    if (!habilitado || !hayContenido || ancho <= 0 || alto <= 0) {
       return;
     }
 
@@ -50,6 +74,8 @@ export function useZoomPan({
         actual,
         actual.escala + ZOOM_PASO,
         { x: ancho / 2, y: alto / 2 },
+        contenidoAncho,
+        contenidoAlto,
         ancho,
         alto,
       ),
@@ -57,7 +83,7 @@ export function useZoomPan({
   }
 
   function alejar() {
-    if (!habilitado || ancho <= 0 || alto <= 0) {
+    if (!habilitado || !hayContenido || ancho <= 0 || alto <= 0) {
       return;
     }
 
@@ -66,6 +92,8 @@ export function useZoomPan({
         actual,
         actual.escala - ZOOM_PASO,
         { x: ancho / 2, y: alto / 2 },
+        contenidoAncho,
+        contenidoAlto,
         ancho,
         alto,
       ),
@@ -76,7 +104,7 @@ export function useZoomPan({
     pinchRef.current = null;
     paneoRef.current = null;
     setInteractuando(false);
-    setVista(VISTA_INICIAL);
+    setVista(vistaBase);
   }
 
   function iniciarToque(event: KonvaEventObject<TouchEvent>) {
@@ -109,7 +137,7 @@ export function useZoomPan({
     if (
       inicio &&
       stage &&
-      vista.escala > VISTA_INICIAL.escala &&
+      puedePanear(vista) &&
       (permitirPaneoDesdeCualquierNodo || event.target === stage)
     ) {
       paneoRef.current = { inicio, vista, movido: false };
@@ -118,7 +146,7 @@ export function useZoomPan({
   }
 
   function moverToque(event: KonvaEventObject<TouchEvent>) {
-    if (!habilitado || ancho <= 0 || alto <= 0) {
+    if (!habilitado || !hayContenido || ancho <= 0 || alto <= 0) {
       return;
     }
 
@@ -150,6 +178,8 @@ export function useZoomPan({
           pinch.vista,
           escala,
           puntoMedio(primero, segundo),
+          contenidoAncho,
+          contenidoAlto,
           ancho,
           alto,
         ),
@@ -173,7 +203,17 @@ export function useZoomPan({
     }
 
     paneo.movido = true;
-    setVista(desplazarVista(paneo.vista, dx, dy, ancho, alto));
+    setVista(
+      desplazarVista(
+        paneo.vista,
+        dx,
+        dy,
+        contenidoAncho,
+        contenidoAlto,
+        ancho,
+        alto,
+      ),
+    );
     event.evt.preventDefault();
   }
 
@@ -198,7 +238,7 @@ export function useZoomPan({
 
     if (
       !inicio ||
-      vista.escala <= VISTA_INICIAL.escala ||
+      !puedePanear(vista) ||
       (!permitirPaneoDesdeCualquierNodo && event.target !== stage)
     ) {
       return;
@@ -209,7 +249,7 @@ export function useZoomPan({
   }
 
   function moverRaton(event: KonvaEventObject<MouseEvent>) {
-    if (!habilitado || ancho <= 0 || alto <= 0) {
+    if (!habilitado || !hayContenido || ancho <= 0 || alto <= 0) {
       return;
     }
 
@@ -229,7 +269,17 @@ export function useZoomPan({
     }
 
     paneo.movido = true;
-    setVista(desplazarVista(paneo.vista, dx, dy, ancho, alto));
+    setVista(
+      desplazarVista(
+        paneo.vista,
+        dx,
+        dy,
+        contenidoAncho,
+        contenidoAlto,
+        ancho,
+        alto,
+      ),
+    );
   }
 
   function terminarRaton() {
@@ -238,7 +288,7 @@ export function useZoomPan({
   }
 
   function rueda(event: KonvaEventObject<WheelEvent>) {
-    if (!habilitado || ancho <= 0 || alto <= 0) {
+    if (!habilitado || !hayContenido || ancho <= 0 || alto <= 0) {
       return;
     }
 
@@ -249,7 +299,17 @@ export function useZoomPan({
     const foco: Punto = posicion ?? { x: ancho / 2, y: alto / 2 };
     const paso = event.evt.deltaY > 0 ? -ZOOM_PASO : ZOOM_PASO;
 
-    setVista((actual) => zoomEnPunto(actual, actual.escala + paso, foco, ancho, alto));
+    setVista((actual) =>
+      zoomEnPunto(
+        actual,
+        actual.escala + paso,
+        foco,
+        contenidoAncho,
+        contenidoAlto,
+        ancho,
+        alto,
+      ),
+    );
   }
 
   return {

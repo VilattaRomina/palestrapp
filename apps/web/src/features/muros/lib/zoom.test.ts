@@ -5,6 +5,7 @@ import {
   limitarVista,
   limitarZoom,
   puntoMedio,
+  puedePanearVista,
   VISTA_INICIAL,
   ZOOM_MAX,
   ZOOM_MIN,
@@ -63,6 +64,26 @@ describe('vistaInicial con imagen que cubre el viewport', () => {
       x: -680,
       y: 0,
     });
+  });
+});
+
+describe('puedePanearVista', () => {
+  it('no permite panear cuando la imagen entra completa en la vista', () => {
+    expect(puedePanearVista(VISTA_INICIAL, 360, 640, 390, 844)).toBe(false);
+  });
+
+  it('permite panear en escala 1 cuando la imagen cubre y se recorta', () => {
+    expect(puedePanearVista(VISTA_INICIAL, 1040, 520, 360, 520)).toBe(true);
+    expect(puedePanearVista(VISTA_INICIAL, 360, 844, 390, 844)).toBe(false);
+  });
+
+  it('permite panear al hacer zoom aunque la imagen entre completa', () => {
+    expect(puedePanearVista({ escala: 2, x: -50, y: -50 }, 360, 640, 390, 844)).toBe(true);
+  });
+
+  it('no permite panear sin contenido o sin vista', () => {
+    expect(puedePanearVista(VISTA_INICIAL, 0, 640, 390, 844)).toBe(false);
+    expect(puedePanearVista(VISTA_INICIAL, 360, 640, 0, 844)).toBe(false);
   });
 });
 

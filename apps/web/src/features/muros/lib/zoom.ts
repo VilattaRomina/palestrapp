@@ -42,6 +42,24 @@ export function limitarZoom(escala: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, escala));
 }
 
+export function puedePanearVista(
+  vista: VistaZoom,
+  anchoContenido: number,
+  altoContenido: number,
+  anchoVista = anchoContenido,
+  altoVista = altoContenido,
+): boolean {
+  if (anchoContenido <= 0 || altoContenido <= 0 || anchoVista <= 0 || altoVista <= 0) {
+    return false;
+  }
+
+  return (
+    vista.escala > ZOOM_MIN ||
+    anchoContenido * vista.escala > anchoVista + 1 ||
+    altoContenido * vista.escala > altoVista + 1
+  );
+}
+
 function limitarEje(
   posicion: number,
   contenido: number,

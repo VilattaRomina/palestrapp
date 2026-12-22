@@ -15,6 +15,7 @@ import {
   desplazarVista,
   distanciaEntrePuntos,
   puntoMedio,
+  puedePanearVista,
   VISTA_INICIAL,
   vistaInicial,
   ZOOM_MAX,
@@ -26,7 +27,7 @@ import {
 } from '../lib/zoom';
 import { MarcadorShape } from './MarcadorShape';
 
-const UMBRAL_PANEO = 6;
+const UMBRAL_PANEO = 12;
 
 interface EditorMarcadoresProps {
   imagenUrl: string;
@@ -135,10 +136,12 @@ export function EditorMarcadores({
       return false;
     }
 
-    return (
-      vistaActual.escala > ZOOM_MIN ||
-      dimensiones.width > anchoVista + 1 ||
-      dimensiones.height > altoVista + 1
+    return puedePanearVista(
+      vistaActual,
+      dimensiones.width,
+      dimensiones.height,
+      anchoVista,
+      altoVista,
     );
   }
 
@@ -327,6 +330,10 @@ export function EditorMarcadores({
   }
 
   function terminarToque(event: KonvaEventObject<TouchEvent>) {
+    if (event.evt.cancelable) {
+      event.evt.preventDefault();
+    }
+
     if (event.evt.touches.length < 2) {
       pinchRef.current = null;
     }
