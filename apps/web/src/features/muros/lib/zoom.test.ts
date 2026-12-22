@@ -41,16 +41,26 @@ describe('limitarVista', () => {
   });
 });
 
-describe('vistaInicial con imagen que cubre el viewport', () => {
-  it('arranca en escala 1 centrada sobre el recorte', () => {
-    expect(vistaInicial(720, 1280, 360, 640)).toEqual({
+describe('vistaInicial con imagen completa en el viewport', () => {
+  it('centra la imagen sin recortar', () => {
+    expect(vistaInicial(360, 640, 390, 844)).toEqual({
       escala: 1,
-      x: -180,
-      y: -320,
+      x: 15,
+      y: 102,
     });
   });
 
-  it('permite recorrer el recorte al desplazar en escala 1', () => {
+  it('centra la imagen también cuando es más chica que la vista', () => {
+    expect(vistaInicial(300, 200, 360, 520)).toEqual({
+      escala: 1,
+      x: 30,
+      y: 160,
+    });
+  });
+});
+
+describe('vistaInicial con contenido que supera la vista', () => {
+  it('permite desplazar el contenido ampliado', () => {
     const inicial = vistaInicial(1040, 520, 360, 520);
 
     expect(inicial).toEqual({ escala: 1, x: -340, y: 0 });
@@ -72,7 +82,7 @@ describe('puedePanearVista', () => {
     expect(puedePanearVista(VISTA_INICIAL, 360, 640, 390, 844)).toBe(false);
   });
 
-  it('permite panear en escala 1 cuando la imagen cubre y se recorta', () => {
+  it('permite panear cuando el contenido supera la vista', () => {
     expect(puedePanearVista(VISTA_INICIAL, 1040, 520, 360, 520)).toBe(true);
     expect(puedePanearVista(VISTA_INICIAL, 360, 844, 390, 844)).toBe(false);
   });

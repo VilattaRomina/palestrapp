@@ -1,7 +1,7 @@
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
 import { Button } from '@/components/ui/button';
-import { escalarParaCubrir } from '@/lib/images';
+import { escalarParaContenedor } from '@/lib/images';
 import { useImagen } from '../hooks/useImagen';
 import { useMedidasElemento } from '../hooks/useMedidasElemento';
 import { useZoomPan } from '../hooks/useZoomPan';
@@ -22,7 +22,7 @@ export function VisorBoulder({ imagenUrl, marcadores }: VisorBoulderProps) {
 
   const dimensiones =
     imagen && ancho > 0 && alto > 0
-      ? escalarParaCubrir(imagen.naturalWidth, imagen.naturalHeight, ancho, alto)
+      ? escalarParaContenedor(imagen.naturalWidth, imagen.naturalHeight, ancho, alto)
       : null;
 
   const { vista, acercar, alejar, restablecer, handlers } = useZoomPan({
