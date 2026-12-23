@@ -26,7 +26,7 @@ export function SinAccesoPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 bg-background p-6 text-foreground">
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 bg-background pl-[calc(1.5rem+env(safe-area-inset-left))] pr-[calc(1.5rem+env(safe-area-inset-right))] pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-foreground">
       <BrandMark />
 
       <Card>

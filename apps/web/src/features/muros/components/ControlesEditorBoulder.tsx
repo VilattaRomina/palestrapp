@@ -20,7 +20,7 @@ export function ControlesEditorBoulder({
   onMostrarMarcadores,
 }: ControlesEditorBoulderProps) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between gap-2 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between gap-2 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
       <Button
         type="button"
         variant="outline"

@@ -15,16 +15,6 @@ function lanzarErrorBase(): never {
   );
 }
 
-function lanzarErrorEnUso(cantidad: number): never {
-  throw new ApiError(
-    409,
-    'EJERCICIO_EN_USO',
-    `El ejercicio se usa en ${cantidad} ${
-      cantidad === 1 ? 'rutina' : 'rutinas'
-    }. Archivalo para dejar de usarlo en nuevas rutinas.`,
-  );
-}
-
 function esErrorBase(error: { message: string }): boolean {
   return error.message.includes('EJERCICIO_BASE_FIJO');
 }
@@ -219,51 +209,23 @@ export async function duplicarEjercicio(
 }
 
 export async function eliminarEjercicio(client: UserClient, id: string): Promise<void> {
-  const { data: actual, error: errorActual } = await client
-    .from('ejercicio')
-    .select('id, es_base')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (errorActual) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar el ejercicio');
-  }
-
-  if (!actual) {
-    throw new ApiError(404, 'EJERCICIO_NO_ENCONTRADO', 'No se encontró el ejercicio');
-  }
-
-  if (actual.es_base) {
-    lanzarErrorBase();
-  }
-
-  const { data: usos, error: errorUsos } = await client
-    .from('rutina_ejercicio')
-    .select('rutina_id')
-    .eq('ejercicio_id', id);
-
-  if (errorUsos || !usos) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo verificar el uso del ejercicio');
-  }
-
-  const rutinas = new Set(usos.map((uso) => uso.rutina_id)).size;
-
-  if (rutinas > 0) {
-    lanzarErrorEnUso(rutinas);
-  }
-
-  const { data, error } = await client
-    .from('ejercicio')
-    .delete()
-    .eq('id', id)
-    .select('id')
-    .maybeSingle();
+  const { error } = await client.rpc('eliminar_ejercicio_biblioteca', {
+    p_ejercicio_id: id,
+  });
 
   if (error) {
-    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar el ejercicio');
-  }
+    if (esErrorBase(error)) {
+      lanzarErrorBase();
+    }
 
-  if (!data) {
-    throw new ApiError(404, 'EJERCICIO_NO_ENCONTRADO', 'No se encontró el ejercicio');
+    if (error.message.includes('EJERCICIO_NO_ENCONTRADO')) {
+      throw new ApiError(404, 'EJERCICIO_NO_ENCONTRADO', 'No se encontró el ejercicio');
+    }
+
+    if (error.message.includes('FORBIDDEN')) {
+      throw new ApiError(403, 'FORBIDDEN', 'No tenés permiso para eliminar el ejercicio');
+    }
+
+    throw new ApiError(500, 'INTERNAL_ERROR', 'No se pudo eliminar el ejercicio');
   }
 }

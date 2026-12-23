@@ -20,11 +20,11 @@ export function PageHeader({ title, subtitle, backTo, actions }: PageHeaderProps
           </Link>
         </Button>
       ) : null}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <h1 className="text-display text-balance">{title}</h1>
         {subtitle ? <p className="mt-1 text-body text-muted-foreground">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="ml-auto shrink-0">{actions}</div> : null}
+      {actions ? <div className="ml-auto max-w-full shrink-0">{actions}</div> : null}
     </header>
   );
 }

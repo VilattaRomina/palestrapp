@@ -27,8 +27,7 @@ export function InicioPage() {
 
   return (
     <Page>
-      <header className="flex flex-col gap-1">
-        <p className="text-caption text-muted-foreground">Bienvenida</p>
+      <header>
         <h1 className="text-display">Hola, {usuario.nombre}</h1>
       </header>
 

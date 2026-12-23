@@ -20,7 +20,7 @@ export function BottomNav({ items }: BottomNavProps) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex w-full max-w-md">
         {items.map(({ to, label, icon: Icon, end, activeWhen }) => {

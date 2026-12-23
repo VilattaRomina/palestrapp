@@ -37,6 +37,10 @@ const migracionTextoLibre = path.resolve(
   process.cwd(),
   '../../supabase/migrations/202612150001_rutina_texto_libre.sql',
 );
+const migracionEliminarEjercicio = path.resolve(
+  process.cwd(),
+  '../../supabase/migrations/202612220001_eliminar_ejercicio_biblioteca.sql',
+);
 
 const usuarioId = '11111111-1111-4111-8111-111111111111';
 const alumnoId = '22222222-2222-4222-8222-222222222222';
@@ -250,6 +254,7 @@ describe('migraciones de rutinas y catálogo', () => {
     await db.exec(await readFile(migracionVarias, 'utf8'));
     await db.exec(await readFile(migracionSinEtiqueta, 'utf8'));
     await db.exec(await readFile(migracionTextoLibre, 'utf8'));
+    await db.exec(await readFile(migracionEliminarEjercicio, 'utf8'));
     await db.exec(`
       create or replace function auth.uid()
       returns uuid
@@ -759,5 +764,67 @@ describe('migraciones de rutinas y catálogo', () => {
       duracion: '1 min con banda',
       descanso: 'lo que tarde en recuperar',
     });
+  });
+
+  it('al eliminar un ejercicio propio lo convierte en nombre libre en las rutinas', async () => {
+    const nombre = 'Ejercicio propio para borrar';
+    const ejercicio = await db.query<{ id: string }>(
+      `insert into public.ejercicio (nombre, categoria, medida, es_base, activo)
+       values ($1, 'fuerza', 'repeticiones', false, true)
+       returning id`,
+      [nombre],
+    );
+    const ejercicioId = ejercicio.rows[0]?.id ?? '';
+    const rutina = await db.query<{ id: string }>(
+      `insert into public.rutina (alumno_id, nombre)
+       values ($1, 'Rutina borrado')
+       returning id`,
+      [alumnoId],
+    );
+    const rutinaId = rutina.rows[0]?.id ?? '';
+    const grupo = await db.query<{ id: string }>(
+      `insert into public.rutina_grupo (rutina_id, titulo, orden)
+       values ($1, 'Grupo', 0)
+       returning id`,
+      [rutinaId],
+    );
+    const grupoId = grupo.rows[0]?.id ?? '';
+
+    await db.query(
+      `insert into public.rutina_ejercicio
+        (rutina_id, grupo_id, ejercicio_id, orden, series, repeticiones)
+       values ($1, $2, $3, 0, 3, 8)`,
+      [rutinaId, grupoId, ejercicioId],
+    );
+
+    await db.query('select public.eliminar_ejercicio_biblioteca($1)', [ejercicioId]);
+
+    const item = await db.query<{
+      ejercicio_id: string | null;
+      nombre_libre: string | null;
+    }>(
+      `select ejercicio_id, nombre_libre
+       from public.rutina_ejercicio
+       where rutina_id = $1`,
+      [rutinaId],
+    );
+    const restantes = await db.query<{ total: number }>(
+      'select count(*)::int as total from public.ejercicio where id = $1',
+      [ejercicioId],
+    );
+
+    expect(item.rows[0]).toEqual({ ejercicio_id: null, nombre_libre: nombre });
+    expect(restantes.rows[0]?.total).toBe(0);
+  });
+
+  it('rechaza eliminar un ejercicio base o inexistente', async () => {
+    await expect(
+      db.query('select public.eliminar_ejercicio_biblioteca($1)', [dominadasId]),
+    ).rejects.toThrow('EJERCICIO_BASE_FIJO');
+    await expect(
+      db.query('select public.eliminar_ejercicio_biblioteca($1)', [
+        '00000000-0000-4000-8000-000000000099',
+      ]),
+    ).rejects.toThrow('EJERCICIO_NO_ENCONTRADO');
   });
 });

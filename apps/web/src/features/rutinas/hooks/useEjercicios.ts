@@ -85,6 +85,7 @@ export function useEliminarEjercicio() {
     onSuccess: () => {
       toastExito('Ejercicio eliminado');
       void queryClient.invalidateQueries({ queryKey: ejerciciosQueryKey });
+      void queryClient.invalidateQueries({ queryKey: ['rutinas'] });
     },
     onError: (error) => {
       toastError(error, 'No se pudo eliminar el ejercicio');

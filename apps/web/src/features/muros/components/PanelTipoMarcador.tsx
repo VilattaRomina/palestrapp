@@ -28,7 +28,7 @@ export function PanelTipoMarcador({
     <section
       role="dialog"
       aria-labelledby="panel-tipo-marcador-titulo"
-      className="absolute inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-card border border-border bg-background p-4"
+      className="absolute left-[calc(0.75rem+env(safe-area-inset-left))] right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-card border border-border bg-background p-4"
     >
       <div className="mx-auto flex max-w-md flex-col gap-3">
         <div className="mx-auto h-1 w-10 rounded-full bg-border" aria-hidden="true" />

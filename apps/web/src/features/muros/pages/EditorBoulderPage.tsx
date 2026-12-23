@@ -261,7 +261,7 @@ export function EditorBoulderPage() {
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-background text-foreground">
       {mostrandoSelector || !fotoSeleccionada ? (
-        <main className="mx-auto flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain p-4 pb-10">
+        <main className="mx-auto flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
           <PageHeader
             title={esNueva ? 'Nuevo boulder' : 'Editar boulder'}
             backTo={fotoSeleccionada ? undefined : volver}
@@ -302,7 +302,7 @@ export function EditorBoulderPage() {
             onCambiar={mover}
           />
 
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3">
             <Button
               type="button"
               variant="outline"

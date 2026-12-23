@@ -3,12 +3,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Cargando } from '@/components/Cargando';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
+import { EstadoRutina } from '../components/EstadoRutina';
 import { useEliminarRutina, useRutinas } from '../hooks/useRutinas';
 import { mensajeError } from '../lib/errores';
 import type { RutinaConAlumno } from '@/services/types';
@@ -66,7 +66,6 @@ export function RutinasListPage() {
     <Page>
       <PageHeader
         title="Rutinas"
-        subtitle={`${rutinas.length} en total`}
         actions={
           <div className="flex gap-2">
             <Button asChild variant="outline" size="icon" aria-label="Biblioteca de ejercicios">
@@ -133,9 +132,7 @@ export function RutinasListPage() {
                       <span className="min-w-0 flex-1 truncate text-body font-medium">
                         {rutina.nombre}
                       </span>
-                      <Badge variant={rutina.activa ? 'filled' : 'outline'}>
-                        {rutina.activa ? 'Activa' : 'Inactiva'}
-                      </Badge>
+                      <EstadoRutina activa={rutina.activa} />
                       <ChevronRight
                         className="size-5 shrink-0 text-muted-foreground"
                         aria-hidden="true"

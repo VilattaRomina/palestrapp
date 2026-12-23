@@ -349,17 +349,15 @@ export function BibliotecaEjerciciosPage() {
                           >
                             <Archive className="size-4" aria-hidden="true" />
                           </Button>
-                          {ejercicio.rutinasCount === 0 ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              aria-label={`Eliminar ${ejercicio.nombre}`}
-                              onClick={() => setEliminando(ejercicio)}
-                            >
-                              <Trash2 className="size-4" aria-hidden="true" />
-                            </Button>
-                          ) : null}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label={`Eliminar ${ejercicio.nombre}`}
+                            onClick={() => setEliminando(ejercicio)}
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </Button>
                         </>
                       )}
                     </li>
@@ -391,17 +389,15 @@ export function BibliotecaEjerciciosPage() {
                         )}
                       </div>
                     </div>
-                    {ejercicio.rutinasCount === 0 ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Eliminar ${ejercicio.nombre}`}
-                        onClick={() => setEliminando(ejercicio)}
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </Button>
-                    ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Eliminar ${ejercicio.nombre}`}
+                      onClick={() => setEliminando(ejercicio)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -434,7 +430,13 @@ export function BibliotecaEjerciciosPage() {
           }
         }}
         titulo={`Eliminar “${eliminando?.nombre ?? 'ejercicio'}”`}
-        descripcion="Se borrará definitivamente de tu biblioteca. Esta acción no se puede deshacer."
+        descripcion={
+          eliminando && eliminando.rutinasCount > 0
+            ? `Se borrará definitivamente de tu biblioteca. En ${eliminando.rutinasCount} ${
+                eliminando.rutinasCount === 1 ? 'rutina que lo usa' : 'rutinas que lo usan'
+              } quedará como ejercicio libre.`
+            : 'Se borrará definitivamente de tu biblioteca. Esta acción no se puede deshacer.'
+        }
         textoConfirmar="Eliminar"
         pendiente={eliminarEjercicio.isPending}
         confirmar={() => {

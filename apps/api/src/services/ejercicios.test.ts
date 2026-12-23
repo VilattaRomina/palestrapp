@@ -204,62 +204,46 @@ describe('duplicarEjercicio', () => {
 });
 
 describe('eliminarEjercicio', () => {
-  function clienteEliminar(
-    actual: { id: string; es_base: boolean } | null,
-    usos: { rutina_id: string }[],
-  ) {
-    const actualMaybeSingle = vi.fn().mockResolvedValue({ data: actual, error: null });
-    const usosEq = vi.fn().mockResolvedValue({ data: usos, error: null });
-    const deleteMaybeSingle = vi.fn().mockResolvedValue({
-      data: { id: ejercicioId },
-      error: null,
-    });
-    const del = vi.fn(() => ({
-      eq: () => ({ select: () => ({ maybeSingle: deleteMaybeSingle }) }),
-    }));
-    const from = vi.fn((tabla: string) =>
-      tabla === 'ejercicio'
-        ? {
-            select: () => ({ eq: () => ({ maybeSingle: actualMaybeSingle }) }),
-            delete: del,
-          }
-        : { select: () => ({ eq: usosEq }) },
-    );
-    const client = { from } as unknown as UserClient;
+  function clienteConRpc(resultado: { error: { message: string } | null }) {
+    const rpc = vi.fn().mockResolvedValue(resultado);
+    const client = { rpc } as unknown as UserClient;
 
-    return { client, del };
+    return { client, rpc };
   }
 
-  it('elimina un ejercicio propio sin uso', async () => {
-    const { client, del } = clienteEliminar(
-      { id: ejercicioId, es_base: false },
-      [],
-    );
+  it('llama a la RPC que convierte las rutinas en texto libre y borra el ejercicio', async () => {
+    const { client, rpc } = clienteConRpc({ error: null });
 
     await expect(eliminarEjercicio(client, ejercicioId)).resolves.toBeUndefined();
-    expect(del).toHaveBeenCalled();
-  });
-
-  it('devuelve 409 con la cantidad si el ejercicio está en uso', async () => {
-    const { client, del } = clienteEliminar(
-      { id: ejercicioId, es_base: false },
-      [{ rutina_id: 'rutina-1' }, { rutina_id: 'rutina-2' }],
-    );
-
-    await expect(eliminarEjercicio(client, ejercicioId)).rejects.toMatchObject({
-      status: 409,
-      code: 'EJERCICIO_EN_USO',
-      message: 'El ejercicio se usa en 2 rutinas. Archivalo para dejar de usarlo en nuevas rutinas.',
+    expect(rpc).toHaveBeenCalledWith('eliminar_ejercicio_biblioteca', {
+      p_ejercicio_id: ejercicioId,
     });
-    expect(del).not.toHaveBeenCalled();
   });
 
   it('rechaza eliminar un ejercicio base', async () => {
-    const { client } = clienteEliminar({ id: ejercicioId, es_base: true }, []);
+    const { client } = clienteConRpc({ error: { message: 'EJERCICIO_BASE_FIJO' } });
 
     await expect(eliminarEjercicio(client, ejercicioId)).rejects.toMatchObject({
       status: 403,
       code: 'EJERCICIO_BASE_FIJO',
+    });
+  });
+
+  it('devuelve 404 si el ejercicio no existe', async () => {
+    const { client } = clienteConRpc({ error: { message: 'EJERCICIO_NO_ENCONTRADO' } });
+
+    await expect(eliminarEjercicio(client, ejercicioId)).rejects.toMatchObject({
+      status: 404,
+      code: 'EJERCICIO_NO_ENCONTRADO',
+    });
+  });
+
+  it('rechaza a quien no es profe', async () => {
+    const { client } = clienteConRpc({ error: { message: 'FORBIDDEN' } });
+
+    await expect(eliminarEjercicio(client, ejercicioId)).rejects.toMatchObject({
+      status: 403,
+      code: 'FORBIDDEN',
     });
   });
 });

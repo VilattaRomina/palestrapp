@@ -12,7 +12,6 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormularioDatosAlumno } from '../components/FormularioDatosAlumno';
 import { FormularioPago } from '../components/FormularioPago';
 import { LinkInvitacion } from '../components/LinkInvitacion';
-import { IndicadorPago } from '@/components/IndicadorPago';
 import { Page } from '@/components/Page';
 import { PageHeader } from '@/components/PageHeader';
 import { SeccionRutinas } from '../components/SeccionRutinas';
@@ -168,12 +167,7 @@ export function DetalleAlumnoPage() {
 
   return (
     <Page>
-      <PageHeader
-        title={nombreCompleto(alumno)}
-        subtitle={`${alumno.email} · ${alumno.plan}`}
-        backTo="/alumnos"
-        actions={<IndicadorPago estado={alumno.alDia ? 'al-dia' : 'pendiente'} />}
-      />
+      <PageHeader title={nombreCompleto(alumno)} backTo="/alumnos" />
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 

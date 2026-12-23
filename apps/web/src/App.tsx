@@ -54,7 +54,7 @@ function PaginaSuspendida({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 p-4 text-foreground">
+        <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-foreground">
           <Cargando className="flex-1 py-0" />
         </main>
       }

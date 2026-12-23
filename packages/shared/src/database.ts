@@ -590,6 +590,10 @@ export interface Database {
         };
         Returns: BoulderRow;
       };
+      eliminar_ejercicio_biblioteca: {
+        Args: { p_ejercicio_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

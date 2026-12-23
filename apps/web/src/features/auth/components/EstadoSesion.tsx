@@ -9,7 +9,7 @@ interface PantallaErrorProps {
 
 export function PantallaCargando() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background p-4 text-foreground">
+    <main className="flex min-h-dvh items-center justify-center bg-background pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground">
       <Cargando className="py-0" />
     </main>
   );
@@ -17,7 +17,7 @@ export function PantallaCargando() {
 
 export function PantallaError({ error, onReintentar }: PantallaErrorProps) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background p-4 text-foreground">
+    <main className="flex min-h-dvh items-center justify-center bg-background pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground">
       <div
         role="alert"
         className="flex w-full max-w-sm flex-col gap-3 rounded-card border-2 border-foreground bg-surface p-4"

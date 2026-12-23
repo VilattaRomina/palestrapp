@@ -48,10 +48,7 @@ export function TarjetaRutina({
   const hayMas = limite !== undefined && ejercicios.length > limite;
 
   const encabezado = mostrarEncabezado ? (
-    <div className="flex items-baseline justify-between gap-2">
-      <h2 className="text-subtitle">{rutina?.rutina.nombre ?? 'Tu rutina'}</h2>
-      <span className="text-caption text-muted-foreground">Actualizada por tu profe</span>
-    </div>
+    <h2 className="text-subtitle">{rutina?.rutina.nombre ?? 'Tu rutina'}</h2>
   ) : null;
 
   if (limite !== undefined) {

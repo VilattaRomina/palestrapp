@@ -141,7 +141,7 @@ export function AlumnosListPage() {
         asChild
         size="icon"
         aria-label="Nuevo alumno"
-        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-10 size-14 rounded-full"
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-10 size-14 rounded-full"
       >
         <Link to="/alumnos/nueva">
           <Plus className="size-6" aria-hidden="true" />

@@ -13,7 +13,7 @@ export function BouldersListPage() {
       <PageHeader
         title="Boulders"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button asChild variant="outline" size="sm">
               <Link to="/boulders/muros">
                 <Mountain className="size-4" aria-hidden="true" />

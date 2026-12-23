@@ -56,7 +56,7 @@ export function BoulderAlumnoDetallePage() {
     <main className="fixed inset-0 z-50 overflow-hidden bg-background text-foreground">
       <VisorBoulder imagenUrl={boulder.url} marcadores={boulder.marcadores} />
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start gap-2 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3">
         <Button
           asChild
           variant="outline"
@@ -78,7 +78,7 @@ export function BoulderAlumnoDetallePage() {
         </div>
       </header>
 
-      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-40 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto mx-auto max-w-md rounded-card border border-border bg-background p-3">
           <LeyendaMarcadores className="grid grid-cols-2 gap-x-4 gap-y-2" />
         </div>

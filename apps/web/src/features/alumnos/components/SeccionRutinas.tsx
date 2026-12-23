@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
 import { Cargando } from '@/components/Cargando';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { toastError, toastExito } from '@/lib/toast';
+import { EstadoRutina } from '@/features/rutinas/components/EstadoRutina';
 import {
   useActualizarRutinaActiva,
   useDuplicarRutina,
@@ -112,9 +112,7 @@ export function SeccionRutinas({ alumnoId }: SeccionRutinasProps) {
                       : `${rutina.ejerciciosCount} ejercicios`}
                   </span>
                 </div>
-                <Badge variant={rutina.activa ? 'filled' : 'muted'}>
-                  {rutina.activa ? 'Activa' : 'Inactiva'}
-                </Badge>
+                <EstadoRutina activa={rutina.activa} />
               </div>
 
               <div className="flex flex-wrap gap-1.5">
