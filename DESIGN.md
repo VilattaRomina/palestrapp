@@ -24,7 +24,7 @@ Se definen una sola vez como variables CSS en `apps/web/src/index.css` (formato 
 
 Como no hay color, los estados nunca se distinguen solo por tono: "Al día" es un punto relleno en `--foreground` con la etiqueta en `--foreground`, y "Pendiente" / "Sin pago" son círculos con borde y la etiqueta en `--muted-foreground`, siempre con texto y sin pastilla de fondo. Los errores usan texto + ícono + borde, no solo color.
 
-Mientras carga una pantalla o sección no se muestra el texto "Cargando…": se muestra un ícono propio de trazo en `--muted-foreground`, una montaña picuda de dos picos sin base (con un pico más bajo que el otro), siempre centrada horizontalmente, con una pulsación suave (desactivada con `prefers-reduced-motion`) y el texto "Cargando…" solo para lectores de pantalla (`role="status"`).
+Mientras carga una pantalla o sección no se muestra el texto "Cargando…": se muestra un ícono propio de trazo en `--muted-foreground`, una montaña picuda de dos picos sin base (con un pico más bajo que el otro), siempre centrada horizontalmente, que se dibuja de punta a punta en un ciclo suave (desactivado con `prefers-reduced-motion`) y el texto "Cargando…" solo para lectores de pantalla (`role="status"`).
 
 **Excepción funcional:** `--destructive` es el único color semántico de la app y se usa **exclusivamente** para validación de formularios (borde del campo inválido, mensaje de error y estados del medidor de fortaleza de contraseña). Nunca como color decorativo ni para estados que no sean errores de validación. Es una de las excepciones al monocromo y se mantiene documentada acá.
 
