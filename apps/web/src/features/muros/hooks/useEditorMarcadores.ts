@@ -37,6 +37,10 @@ export function useEditorMarcadores() {
     dispatch({ tipo: 'mover', indice, marcador });
   }, []);
 
+  const cambiarSecuencia = useCallback((secuencia: number | undefined) => {
+    dispatch({ tipo: 'cambiar-secuencia', secuencia });
+  }, []);
+
   const eliminarSeleccionado = useCallback(() => {
     dispatch({ tipo: 'eliminar-seleccionado' });
   }, []);
@@ -57,6 +61,7 @@ export function useEditorMarcadores() {
     elegirTipo,
     cerrarPanel,
     mover,
+    cambiarSecuencia,
     eliminarSeleccionado,
     reemplazarMarcadores,
   };

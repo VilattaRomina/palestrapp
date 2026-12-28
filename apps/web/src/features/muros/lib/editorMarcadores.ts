@@ -19,6 +19,7 @@ export type AccionEditorMarcadores =
   | { tipo: 'elegir-tipo'; marcadorTipo: TipoMarcador }
   | { tipo: 'cerrar-panel' }
   | { tipo: 'mover'; indice: number; marcador: MarcadorInput }
+  | { tipo: 'cambiar-secuencia'; secuencia: number | undefined }
   | { tipo: 'eliminar-seleccionado' }
   | { tipo: 'reemplazar-marcadores'; marcadores: MarcadorInput[] };
 
@@ -31,6 +32,25 @@ export const ESTADO_INICIAL_EDITOR: EstadoEditorMarcadores = {
 
 function indiceValido(estado: EstadoEditorMarcadores, indice: number): boolean {
   return indice >= 0 && indice < estado.marcadores.length;
+}
+
+function conSecuencia(
+  marcador: MarcadorInput,
+  secuencia: number | undefined,
+): MarcadorInput {
+  const copia = { ...marcador };
+
+  if (secuencia === undefined) {
+    delete copia.secuencia;
+  } else {
+    copia.secuencia = secuencia;
+  }
+
+  return copia;
+}
+
+function sinSecuencia(marcador: MarcadorInput): MarcadorInput {
+  return conSecuencia(marcador, undefined);
 }
 
 export function puedeEliminarMarcador(estado: EstadoEditorMarcadores): boolean {
@@ -92,8 +112,14 @@ export function reducirEditorMarcadores(
       };
     case 'elegir-tipo': {
       if (estado.borrador) {
-        const confirmado = { ...estado.borrador, tipo: accion.marcadorTipo };
-        const marcadores = [...estado.marcadores, confirmado];
+        const confirmado = {
+          ...estado.borrador,
+          tipo: accion.marcadorTipo,
+        };
+        const marcadores = [
+          ...estado.marcadores,
+          accion.marcadorTipo === 'mano' ? confirmado : sinSecuencia(confirmado),
+        ];
 
         return {
           ...estado,
@@ -112,11 +138,15 @@ export function reducirEditorMarcadores(
         ...estado,
         borrador: null,
         panelAbierto: false,
-        marcadores: estado.marcadores.map((marcador, indice) =>
-          indice === estado.seleccionado
-            ? { ...marcador, tipo: accion.marcadorTipo }
-            : marcador,
-        ),
+        marcadores: estado.marcadores.map((marcador, indice) => {
+          if (indice !== estado.seleccionado) {
+            return marcador;
+          }
+
+          const actualizado = { ...marcador, tipo: accion.marcadorTipo };
+
+          return accion.marcadorTipo === 'mano' ? actualizado : sinSecuencia(actualizado);
+        }),
       };
     }
     case 'cerrar-panel':
@@ -139,6 +169,36 @@ export function reducirEditorMarcadores(
           indice === accion.indice ? accion.marcador : marcador,
         ),
       };
+    case 'cambiar-secuencia': {
+      if (estado.borrador) {
+        return {
+          ...estado,
+          borrador: conSecuencia(estado.borrador, accion.secuencia),
+        };
+      }
+
+      if (
+        estado.seleccionado === null ||
+        !indiceValido(estado, estado.seleccionado)
+      ) {
+        return estado;
+      }
+
+      const actual = estado.marcadores[estado.seleccionado];
+
+      if (!actual || actual.tipo !== 'mano') {
+        return estado;
+      }
+
+      return {
+        ...estado,
+        marcadores: estado.marcadores.map((marcador, indice) =>
+          indice === estado.seleccionado
+            ? conSecuencia(marcador, accion.secuencia)
+            : marcador,
+        ),
+      };
+    }
     case 'eliminar-seleccionado': {
       if (!puedeEliminarMarcador(estado) || estado.seleccionado === null) {
         return estado;

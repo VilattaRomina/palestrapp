@@ -21,6 +21,7 @@ export interface MarcadorVisible {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number | undefined;
 }
 
 interface BoulderCanvasProps {
@@ -29,6 +30,7 @@ interface BoulderCanvasProps {
   altoMaximo?: number;
   diferido?: boolean;
   zoom?: boolean;
+  mostrarSecuencia?: boolean;
 }
 
 export function BoulderCanvas({
@@ -37,6 +39,7 @@ export function BoulderCanvas({
   altoMaximo = ALTO_MAXIMO_POR_DEFECTO,
   diferido = false,
   zoom = false,
+  mostrarSecuencia = false,
 }: BoulderCanvasProps) {
   const { ref, ancho } = useAnchoElemento<HTMLDivElement>();
   const enPantalla = useEnPantalla(ref, diferido);
@@ -93,6 +96,7 @@ export function BoulderCanvas({
                     y={marcador.y * dimensiones.height}
                     rx={marcador.rx * dimensiones.width}
                     ry={marcador.ry * dimensiones.height}
+                    secuencia={mostrarSecuencia ? marcador.secuencia : undefined}
                     colores={colores}
                   />
                 ))}

@@ -239,6 +239,7 @@ export function toMarcadorDto(row: BoulderMarcadorRow): MarcadorDto {
     y: row.y,
     rx: row.rx,
     ry: row.ry,
+    ...(row.secuencia == null ? {} : { secuencia: row.secuencia }),
   };
 }
 

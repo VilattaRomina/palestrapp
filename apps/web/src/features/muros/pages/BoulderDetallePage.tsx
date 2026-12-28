@@ -129,7 +129,7 @@ export function BoulderDetallePage() {
         ) : null}
       </div>
 
-      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom />
+      <BoulderCanvas imagenUrl={boulder.url} marcadores={boulder.marcadores} zoom mostrarSecuencia />
 
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">

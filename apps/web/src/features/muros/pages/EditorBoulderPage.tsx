@@ -48,6 +48,7 @@ export function EditorBoulderPage() {
     elegirTipo,
     cerrarPanel,
     mover,
+    cambiarSecuencia,
     eliminarSeleccionado,
     reemplazarMarcadores,
   } = useEditorMarcadores();
@@ -108,6 +109,7 @@ export function EditorBoulderPage() {
         y: marcador.y,
         rx: marcador.rx,
         ry: marcador.ry,
+        ...(marcador.secuencia === undefined ? {} : { secuencia: marcador.secuencia }),
       })),
     );
     setFotoSeleccionada(fotoActual);
@@ -353,7 +355,9 @@ export function EditorBoulderPage() {
               tipoActivo={borrador ? null : (marcadorSeleccionado?.tipo ?? null)}
               esBorrador={borrador !== null}
               puedeEliminar={puedeEliminar}
+              secuencia={borrador ? borrador.secuencia : marcadorSeleccionado?.secuencia}
               onElegir={elegirTipo}
+              onCambiarSecuencia={cambiarSecuencia}
               onEliminar={() => {
                 eliminarSeleccionado();
                 setMostrandoDetalles(false);

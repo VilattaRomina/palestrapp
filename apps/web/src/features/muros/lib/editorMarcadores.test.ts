@@ -167,6 +167,100 @@ describe('eliminar marcador seleccionado', () => {
   });
 });
 
+describe('secuencia de las tomas de mano', () => {
+  it('crea una mano con la secuencia cargada en el borrador', () => {
+    const conBorrador = reducirEditorMarcadores(ESTADO_INICIAL_EDITOR, {
+      tipo: 'tocar',
+      toque: { tipo: 'vacio', x: 0.25, y: 0.75 },
+    });
+    const conSecuencia = reducirEditorMarcadores(conBorrador, {
+      tipo: 'cambiar-secuencia',
+      secuencia: 2,
+    });
+    const nuevo = reducirEditorMarcadores(conSecuencia, {
+      tipo: 'elegir-tipo',
+      marcadorTipo: 'mano',
+    });
+
+    expect(nuevo.marcadores[0]).toMatchObject({ tipo: 'mano', secuencia: 2 });
+  });
+
+  it('descarta la secuencia si el borrador se confirma como otro tipo', () => {
+    const conBorrador = reducirEditorMarcadores(ESTADO_INICIAL_EDITOR, {
+      tipo: 'tocar',
+      toque: { tipo: 'vacio', x: 0.25, y: 0.75 },
+    });
+    const conSecuencia = reducirEditorMarcadores(conBorrador, {
+      tipo: 'cambiar-secuencia',
+      secuencia: 3,
+    });
+    const nuevo = reducirEditorMarcadores(conSecuencia, {
+      tipo: 'elegir-tipo',
+      marcadorTipo: 'pie',
+    });
+
+    expect(nuevo.marcadores[0]).toMatchObject({ tipo: 'pie' });
+    expect(nuevo.marcadores[0]).not.toHaveProperty('secuencia');
+  });
+
+  it('actualiza la secuencia de una mano existente', () => {
+    const estado = estadoCon({
+      seleccionado: 0,
+      panelAbierto: true,
+      marcadores: [{ ...marcador('mano'), secuencia: 1 }],
+    });
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'cambiar-secuencia',
+      secuencia: 4,
+    });
+
+    expect(nuevo.marcadores[0]?.secuencia).toBe(4);
+  });
+
+  it('quitar la secuencia de una mano existente la elimina del marcador', () => {
+    const estado = estadoCon({
+      seleccionado: 0,
+      panelAbierto: true,
+      marcadores: [{ ...marcador('mano'), secuencia: 1 }],
+    });
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'cambiar-secuencia',
+      secuencia: undefined,
+    });
+
+    expect(nuevo.marcadores[0]).not.toHaveProperty('secuencia');
+  });
+
+  it('no asigna secuencia a un marcador que no es mano', () => {
+    const estado = estadoCon({
+      seleccionado: 0,
+      panelAbierto: true,
+      marcadores: [marcador('pie')],
+    });
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'cambiar-secuencia',
+      secuencia: 2,
+    });
+
+    expect(nuevo.marcadores[0]).not.toHaveProperty('secuencia');
+  });
+
+  it('cambiar el tipo de una mano a otro descarta la secuencia', () => {
+    const estado = estadoCon({
+      seleccionado: 0,
+      panelAbierto: true,
+      marcadores: [{ ...marcador('mano'), secuencia: 1 }],
+    });
+    const nuevo = reducirEditorMarcadores(estado, {
+      tipo: 'elegir-tipo',
+      marcadorTipo: 'pie',
+    });
+
+    expect(nuevo.marcadores[0]?.tipo).toBe('pie');
+    expect(nuevo.marcadores[0]).not.toHaveProperty('secuencia');
+  });
+});
+
 describe('carga y reemplazo', () => {
   it('carga marcadores sin selección ni panel abierto', () => {
     const nuevo = reducirEditorMarcadores(

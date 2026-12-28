@@ -189,6 +189,7 @@ export const marcadorSchema = z.object({
   y: z.number(),
   rx: z.number(),
   ry: z.number(),
+  secuencia: z.number().int().positive().optional(),
 });
 
 export const boulderSchema = z.object({

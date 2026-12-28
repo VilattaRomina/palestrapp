@@ -314,6 +314,7 @@ export interface Marcador {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number | undefined;
 }
 
 export interface MarcadorInput {
@@ -322,6 +323,7 @@ export interface MarcadorInput {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number | undefined;
 }
 
 export interface Medicion {

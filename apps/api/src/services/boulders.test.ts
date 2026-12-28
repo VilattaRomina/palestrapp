@@ -36,6 +36,7 @@ const marcador: BoulderMarcadorRow = {
   y: 0.5,
   rx: 0.1,
   ry: 0.1,
+  secuencia: null,
   created_at: '2026-11-23T10:00:00.000Z',
   updated_at: '2026-11-23T10:00:00.000Z',
 };
@@ -250,6 +251,56 @@ describe('guardarBoulder', () => {
       p_fecha_vencimiento: null,
     });
     expect(resultado.id).toBe(boulderId);
+  });
+
+  it('envía la secuencia del marcador cuando existe', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: boulder, error: null });
+    const client = { rpc } as unknown as UserClient;
+
+    await guardarBoulder(client, {
+      ...input,
+      marcadores: [{ ...input.marcadores[0]!, secuencia: 2 }],
+    });
+
+    expect(rpc).toHaveBeenCalledWith('guardar_boulder', {
+      p_boulder_id: null,
+      p_muro_foto_id: fotoId,
+      p_nombre: 'Travesía',
+      p_grado: '6a',
+      p_marcadores: [{ tipo: 'mano', x: 0.5, y: 0.5, rx: 0.1, ry: 0.1, secuencia: 2 }],
+      p_fecha_vencimiento: null,
+    });
+  });
+
+  it('devuelve la secuencia del marcador en el DTO', async () => {
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'boulder') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: vi.fn().mockResolvedValue({ data: [boulder], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+
+      return {
+        select: () => ({
+          in: () => ({
+            order: vi
+              .fn()
+              .mockResolvedValue({ data: [{ ...marcador, secuencia: 3 }], error: null }),
+          }),
+        }),
+      };
+    });
+    const client = { from } as unknown as UserClient;
+
+    const resultado = await getBoulders(client, fotoId);
+
+    expect(resultado[0]?.marcadores[0]?.secuencia).toBe(3);
   });
 
   it('pasa la fecha de vencimiento cuando existe', async () => {

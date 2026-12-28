@@ -5,6 +5,7 @@ import {
   type MedidaEjercicio,
 } from '@pale/shared';
 import { Copy, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { PanelInferior } from '@/components/PanelInferior';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,31 @@ export function PanelEditarEjercicio({
   onQuitar,
 }: PanelEditarEjercicioProps) {
   const idBase = `ejercicio-${item.id}`;
+  const [seriesTexto, setSeriesTexto] = useState(item.series > 0 ? String(item.series) : '');
+  const [repeticionesTexto, setRepeticionesTexto] = useState(
+    item.repeticiones !== undefined && item.repeticiones > 0 ? String(item.repeticiones) : '',
+  );
+
+  useEffect(() => {
+    setSeriesTexto(item.series > 0 ? String(item.series) : '');
+  }, [item.id, item.series]);
+
+  useEffect(() => {
+    setRepeticionesTexto(item.repeticiones !== undefined && item.repeticiones > 0 ? String(item.repeticiones) : '');
+  }, [item.id, item.repeticiones]);
+
+  function cambiarNumero(
+    texto: string,
+    aplicar: (actual: BorradorEjercicio, numero: number) => BorradorEjercicio,
+  ) {
+    const numero = texto.length === 0 ? 0 : Number(texto);
+
+    if (Number.isNaN(numero)) {
+      return;
+    }
+
+    onActualizar((actual) => aplicar(actual, numero));
+  }
 
   function cambiarMetrica(metrica: Metrica) {
     onActualizar((actual) => {
@@ -102,13 +128,13 @@ export function PanelEditarEjercicio({
             type="number"
             min={1}
             inputMode="numeric"
-            value={item.series}
-            onChange={(event) =>
-              onActualizar((actual) => ({
-                ...actual,
-                series: Number(event.currentTarget.value),
-              }))
-            }
+            value={seriesTexto}
+            onChange={(event) => {
+              const texto = event.currentTarget.value;
+
+              setSeriesTexto(texto);
+              cambiarNumero(texto, (actual, series) => ({ ...actual, series }));
+            }}
           />
         </div>
 
@@ -142,13 +168,13 @@ export function PanelEditarEjercicio({
               type="number"
               min={1}
               inputMode="numeric"
-              value={item.repeticiones ?? 0}
-              onChange={(event) =>
-                onActualizar((actual) => ({
-                  ...actual,
-                  repeticiones: Number(event.currentTarget.value),
-                }))
-              }
+              value={repeticionesTexto}
+              onChange={(event) => {
+                const texto = event.currentTarget.value;
+
+                setRepeticionesTexto(texto);
+                cambiarNumero(texto, (actual, repeticiones) => ({ ...actual, repeticiones }));
+              }}
             />
           </div>
         ) : (
@@ -160,12 +186,14 @@ export function PanelEditarEjercicio({
               autoComplete="off"
               placeholder="Ej. 40 segundos o 1 min"
               value={item.duracion ?? ''}
-              onChange={(event) =>
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+
                 onActualizar((actual) => ({
                   ...actual,
-                  duracion: event.currentTarget.value,
-                }))
-              }
+                  duracion: value,
+                }));
+              }}
             />
           </div>
         )}
@@ -209,12 +237,14 @@ export function PanelEditarEjercicio({
                 <Select
                   id={`${idBase}-categoria`}
                   value={item.categoria ?? 'escalada'}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const value = event.currentTarget.value as CategoriaEjercicio;
+
                     onActualizar((actual) => ({
                       ...actual,
-                      categoria: event.currentTarget.value as CategoriaEjercicio,
-                    }))
-                  }
+                      categoria: value,
+                    }));
+                  }}
                 >
                   {CATEGORIAS_EJERCICIO.map((categoria) => (
                     <option key={categoria} value={categoria}>
@@ -229,12 +259,14 @@ export function PanelEditarEjercicio({
                 <Select
                   id={`${idBase}-medida`}
                   value={item.medida ?? 'repeticiones'}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const value = event.currentTarget.value as MedidaEjercicio;
+
                     onActualizar((actual) => ({
                       ...actual,
-                      medida: event.currentTarget.value as MedidaEjercicio,
-                    }))
-                  }
+                      medida: value,
+                    }));
+                  }}
                 >
                   {MEDIDAS_EJERCICIO.map((medida) => (
                     <option key={medida} value={medida}>

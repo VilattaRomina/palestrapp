@@ -357,6 +357,7 @@ export type BoulderMarcadorRow = {
   y: number;
   rx: number;
   ry: number;
+  secuencia: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -369,6 +370,7 @@ type BoulderMarcadorInsert = {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -380,6 +382,7 @@ type BoulderMarcadorUpdate = {
   y?: number;
   rx?: number;
   ry?: number;
+  secuencia?: number | null;
   updated_at?: string;
 };
 

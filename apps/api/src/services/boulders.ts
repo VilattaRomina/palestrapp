@@ -156,6 +156,7 @@ export async function guardarBoulder(
     y: marcador.y,
     rx: marcador.rx,
     ry: marcador.ry,
+    ...(marcador.secuencia === undefined ? {} : { secuencia: marcador.secuencia }),
   }));
 
   const { data, error } = await client.rpc('guardar_boulder', {

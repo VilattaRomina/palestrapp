@@ -19,6 +19,7 @@ export const marcadorInputSchema = z.object({
   y: z.number().min(0).max(1),
   rx: z.number().gt(0).lte(0.5),
   ry: z.number().gt(0).lte(0.5),
+  secuencia: z.number().int().positive().max(32767).optional(),
 });
 
 export const guardarBoulderSchema = z.object({

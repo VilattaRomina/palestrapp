@@ -216,6 +216,7 @@ export interface MarcadorDto {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number;
 }
 
 export interface BoulderDto {

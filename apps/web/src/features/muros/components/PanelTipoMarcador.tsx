@@ -1,5 +1,8 @@
 import { Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { TipoMarcador } from '@/services/types';
 import { useColoresMarcador } from '../lib/konvaTheme';
 import { TIPOS_MARCADOR } from '../lib/marcadores';
@@ -9,7 +12,9 @@ interface PanelTipoMarcadorProps {
   tipoActivo: TipoMarcador | null;
   esBorrador: boolean;
   puedeEliminar: boolean;
+  secuencia: number | undefined;
   onElegir: (tipo: TipoMarcador) => void;
+  onCambiarSecuencia: (secuencia: number | undefined) => void;
   onEliminar: () => void;
   onCerrar: () => void;
 }
@@ -18,11 +23,32 @@ export function PanelTipoMarcador({
   tipoActivo,
   esBorrador,
   puedeEliminar,
+  secuencia,
   onElegir,
+  onCambiarSecuencia,
   onEliminar,
   onCerrar,
 }: PanelTipoMarcadorProps) {
   const colores = useColoresMarcador();
+  const [secuenciaTexto, setSecuenciaTexto] = useState(
+    secuencia === undefined ? '' : String(secuencia),
+  );
+  const mostrarSecuencia = esBorrador || tipoActivo === 'mano';
+
+  function cambiarSecuencia(texto: string) {
+    setSecuenciaTexto(texto);
+
+    if (texto.length === 0) {
+      onCambiarSecuencia(undefined);
+      return;
+    }
+
+    const numero = Number(texto);
+
+    if (Number.isInteger(numero) && numero > 0 && numero <= 32767) {
+      onCambiarSecuencia(numero);
+    }
+  }
 
   return (
     <section
@@ -46,6 +72,28 @@ export function PanelTipoMarcador({
             <X className="size-5" aria-hidden="true" />
           </Button>
         </div>
+
+        {mostrarSecuencia ? (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="secuencia-marcador">Número de secuencia</Label>
+            <Input
+              id="secuencia-marcador"
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              placeholder="Opcional"
+              value={secuenciaTexto}
+              onChange={(event) => cambiarSecuencia(event.currentTarget.value)}
+              onBlur={() =>
+                setSecuenciaTexto(secuencia === undefined ? '' : String(secuencia))
+              }
+            />
+            <p className="text-caption text-muted-foreground">
+              Opcional. Se muestra sobre la toma de Mano.
+            </p>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-2 gap-2">
           {TIPOS_MARCADOR.map(({ tipo, etiqueta }) => (

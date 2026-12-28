@@ -1,4 +1,4 @@
-import { Ellipse, Group, Line, Rect } from 'react-konva';
+import { Ellipse, Group, Line, Rect, Text } from 'react-konva';
 import type { Group as KonvaGroup } from 'konva/lib/Group';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { TipoMarcador } from '@/services/types';
@@ -12,6 +12,7 @@ interface MarcadorShapeProps {
   y: number;
   rx: number;
   ry: number;
+  secuencia?: number | undefined;
   colores: ColoresMarcador;
   provisional?: boolean | undefined;
   draggable?: boolean | undefined;
@@ -188,6 +189,7 @@ export function MarcadorShape({
   y,
   rx,
   ry,
+  secuencia,
   colores,
   provisional,
   draggable,
@@ -200,6 +202,7 @@ export function MarcadorShape({
 }: MarcadorShapeProps) {
   const anchoToque = Math.max(rx * 2, ZONA_TOQUE_MINIMA);
   const altoToque = Math.max(ry * 2, ZONA_TOQUE_MINIMA);
+  const fuenteSecuencia = Math.max(7, Math.min(ry * 0.55, 16));
 
   const eventos = {
     ...(onSeleccionar ? { onClick: onSeleccionar, onTap: onSeleccionar } : {}),
@@ -261,6 +264,26 @@ export function MarcadorShape({
         colores={colores}
         provisional={provisional}
       />
+      {secuencia !== undefined && tipo === 'mano' ? (
+        <Text
+          text={String(secuencia)}
+          x={-rx}
+          y={-ry}
+          width={rx * 2}
+          height={ry * 2}
+          align="center"
+          verticalAlign="middle"
+          fontSize={fuenteSecuencia}
+          fontFamily="Inter, sans-serif"
+          fontStyle="bold"
+          fill={colores.tipos.mano}
+          stroke={colores.contorno}
+          strokeWidth={Math.max(1.5, fuenteSecuencia * 0.08)}
+          fillAfterStrokeEnabled
+          strokeScaleEnabled={false}
+          listening={false}
+        />
+      ) : null}
     </Group>
   );
 }

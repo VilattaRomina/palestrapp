@@ -75,6 +75,7 @@ export function VisorBoulder({ imagenUrl, marcadores }: VisorBoulderProps) {
                   y={marcador.y * dimensiones.height}
                   rx={marcador.rx * dimensiones.width}
                   ry={marcador.ry * dimensiones.height}
+                  secuencia={marcador.secuencia}
                   colores={colores}
                 />
               ))}

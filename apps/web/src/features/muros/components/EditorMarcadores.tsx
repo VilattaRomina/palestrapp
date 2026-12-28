@@ -461,6 +461,7 @@ export function EditorMarcadores({
                       y={marcador.y * dimensiones.height}
                       rx={marcador.rx * dimensiones.width}
                       ry={marcador.ry * dimensiones.height}
+                      secuencia={marcador.secuencia}
                       colores={colores}
                       draggable
                       seleccionado={seleccionado === indice}
@@ -492,6 +493,7 @@ export function EditorMarcadores({
                   y={borrador.y * dimensiones.height}
                   rx={borrador.rx * dimensiones.width}
                   ry={borrador.ry * dimensiones.height}
+                  secuencia={borrador.secuencia}
                   colores={colores}
                   provisional
                   seleccionado
