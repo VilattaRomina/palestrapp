@@ -4,7 +4,8 @@ import { Archive, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
-import { Cargando } from '@/components/Cargando';
+import { IconoCargando } from '@/components/Cargando';
+import { EsqueletoLista } from '@/components/Skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -223,7 +224,14 @@ export function BibliotecaEjerciciosPage() {
 
           <div className="flex gap-2">
             <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
+              {guardando ? (
+                <>
+                  <IconoCargando className="size-4" />
+                  Guardando…
+                </>
+              ) : (
+                'Guardar'
+              )}
             </Button>
             <Button type="button" variant="outline" onClick={cancelarFormulario}>
               Cancelar
@@ -265,7 +273,7 @@ export function BibliotecaEjerciciosPage() {
       </div>
 
       {ejerciciosQuery.isPending ? (
-        <Cargando etiqueta="Cargando ejercicios…" />
+        <EsqueletoLista etiqueta="Cargando ejercicios…" />
       ) : null}
 
       {ejerciciosQuery.isError ? (

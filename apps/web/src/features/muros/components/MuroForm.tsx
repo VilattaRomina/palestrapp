@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -83,7 +84,14 @@ export function MuroForm({ muro, onGuardado, onCancelar }: MuroFormProps) {
 
       <div className="flex gap-2">
         <Button type="submit" disabled={guardarMuro.isPending}>
-          {guardarMuro.isPending ? 'Guardando…' : 'Guardar'}
+          {guardarMuro.isPending ? (
+            <>
+              <IconoCargando className="size-4" />
+              Guardando…
+            </>
+          ) : (
+            'Guardar'
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancelar}>
           Cancelar

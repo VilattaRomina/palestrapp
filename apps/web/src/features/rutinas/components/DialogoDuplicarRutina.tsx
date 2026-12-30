@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconoCargando } from '@/components/Cargando';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,7 +78,14 @@ export function DialogoDuplicarRutina({
               }
             }}
           >
-            {pendiente ? 'Duplicando…' : 'Continuar'}
+            {pendiente ? (
+              <>
+                <IconoCargando className="size-4" />
+                Duplicando…
+              </>
+            ) : (
+              'Continuar'
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

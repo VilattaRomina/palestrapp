@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
@@ -117,7 +118,14 @@ export function LoginPage() {
           disabled={isSubmitting}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? 'Ingresando…' : 'Ingresar'}
+          {isSubmitting ? (
+            <>
+              <IconoCargando className="size-4" />
+              Ingresando…
+            </>
+          ) : (
+            'Ingresar'
+          )}
         </Button>
       </form>
 

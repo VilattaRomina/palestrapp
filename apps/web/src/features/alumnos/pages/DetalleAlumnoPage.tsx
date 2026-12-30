@@ -2,7 +2,8 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
-import { Cargando } from '@/components/Cargando';
+import { IconoCargando } from '@/components/Cargando';
+import { EsqueletoLista, EsqueletoPantalla } from '@/components/Skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -134,7 +135,7 @@ export function DetalleAlumnoPage() {
   if (alumnoQuery.isPending) {
     return (
       <Page>
-        <Cargando etiqueta="Cargando alumno…" />
+        <EsqueletoPantalla etiqueta="Cargando alumno…" />
       </Page>
     );
   }
@@ -253,7 +254,9 @@ export function DetalleAlumnoPage() {
             <section className="flex flex-col gap-3">
               <h2 className="text-subtitle">Pagos</h2>
 
-              {pagosQuery.isPending ? <Cargando etiqueta="Cargando pagos…" /> : null}
+              {pagosQuery.isPending ? (
+                <EsqueletoLista filas={3} etiqueta="Cargando pagos…" />
+              ) : null}
 
               {pagosQuery.isError ? (
                 <ErrorBanner message={mensajeError(pagosQuery.error)} />
@@ -301,7 +304,7 @@ export function DetalleAlumnoPage() {
               </p>
 
               {asistenciasQuery.isPending ? (
-                <Cargando etiqueta="Cargando asistencias…" />
+                <EsqueletoLista filas={3} etiqueta="Cargando asistencias…" />
               ) : null}
 
               {asistenciasQuery.isError ? (
@@ -410,9 +413,14 @@ export function DetalleAlumnoPage() {
                   disabled={regenerarInvitacion.isPending}
                   aria-busy={regenerarInvitacion.isPending}
                 >
-                  {regenerarInvitacion.isPending
-                    ? 'Generando…'
-                    : 'Generar link de invitación'}
+                  {regenerarInvitacion.isPending ? (
+                    <>
+                      <IconoCargando className="size-4" />
+                      Generando…
+                    </>
+                  ) : (
+                    'Generar link de invitación'
+                  )}
                 </Button>
               )}
             </section>

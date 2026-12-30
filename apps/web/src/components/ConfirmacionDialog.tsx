@@ -1,3 +1,4 @@
+import { IconoCargando } from '@/components/Cargando';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,7 +51,14 @@ export function ConfirmacionDialog({
               confirmar();
             }}
           >
-            {pendiente ? 'Procesando…' : textoConfirmar}
+            {pendiente ? (
+              <>
+                <IconoCargando className="size-4" />
+                Procesando…
+              </>
+            ) : (
+              textoConfirmar
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

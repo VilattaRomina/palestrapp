@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
@@ -113,7 +114,14 @@ export function FormularioMedicion({
 
       <div className="flex gap-2">
         <Button type="submit" disabled={guardando} aria-busy={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
+          {guardando ? (
+            <>
+              <IconoCargando className="size-4" />
+              Guardando…
+            </>
+          ) : (
+            'Guardar'
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCerrar}>
           Cancelar

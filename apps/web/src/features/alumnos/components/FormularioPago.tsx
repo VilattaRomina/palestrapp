@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
+import { IconoCargando } from '@/components/Cargando';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
@@ -118,7 +119,14 @@ export function FormularioPago({ alumnoId, pago, onGuardado, onCancelar }: Formu
 
       <div className="flex gap-2">
         <Button type="submit" disabled={guardando} aria-busy={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
+          {guardando ? (
+            <>
+              <IconoCargando className="size-4" />
+              Guardando…
+            </>
+          ) : (
+            'Guardar'
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancelar}>
           Cancelar

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
@@ -108,7 +109,14 @@ export function FormularioDatosAlumno({
           disabled={actualizarAlumno.isPending}
           aria-busy={actualizarAlumno.isPending}
         >
-          {actualizarAlumno.isPending ? 'Guardando…' : 'Guardar'}
+          {actualizarAlumno.isPending ? (
+            <>
+              <IconoCargando className="size-4" />
+              Guardando…
+            </>
+          ) : (
+            'Guardar'
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancelar}>
           Cancelar

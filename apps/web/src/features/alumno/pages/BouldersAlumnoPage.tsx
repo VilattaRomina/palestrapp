@@ -2,7 +2,7 @@ import type { Grado } from '@pale/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoTarjetas } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FiltroGrado } from '@/features/muros/components/FiltroGrado';
@@ -44,7 +44,7 @@ export function BouldersAlumnoPage() {
       {bouldersQuery.isError ? <ErrorBanner message={mensajeError(bouldersQuery.error)} /> : null}
 
       {bouldersQuery.isError ? null : bouldersQuery.isPending ? (
-        <Cargando etiqueta="Cargando boulders…" />
+        <EsqueletoTarjetas conMiniatura etiqueta="Cargando boulders…" />
       ) : boulders.length === 0 ? (
         <EmptyState
           title="Todavía no hay boulders disponibles"

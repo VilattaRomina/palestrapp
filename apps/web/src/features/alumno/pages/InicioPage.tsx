@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page } from '@/components/Page';
-import { Cargando } from '@/components/Cargando';
+import { Esqueleto, Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
@@ -34,7 +34,13 @@ export function InicioPage() {
       {error ? <ErrorBanner message={mensajeError(error)} /> : null}
 
       {estadoQuery.isError ? null : estadoQuery.isPending ? (
-        <Cargando etiqueta="Cargando tu estado…" />
+        <Esqueleto etiqueta="Cargando tu estado…">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Skeleton className="h-24 w-full rounded-card" />
+            <Skeleton className="h-24 w-full rounded-card" />
+          </div>
+          <Skeleton className="h-40 w-full rounded-card" />
+        </Esqueleto>
       ) : estado ? (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -1,4 +1,5 @@
 import { Copy, MessageCircle } from 'lucide-react';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { toastError, toastExito } from '@/lib/toast';
 import { copiarAlPortapapeles, mensajeInvitacion, urlWhatsApp } from '../lib/invitacion';
@@ -71,7 +72,14 @@ export function LinkInvitacion({
           disabled={regenerando}
           aria-busy={regenerando}
         >
-          {regenerando ? 'Generando…' : 'Generar link nuevo'}
+          {regenerando ? (
+            <>
+              <IconoCargando className="size-4" />
+              Generando…
+            </>
+          ) : (
+            'Generar link nuevo'
+          )}
         </Button>
       ) : null}
     </div>

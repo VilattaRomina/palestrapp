@@ -11,7 +11,7 @@ import { useFotosGaleria, useGuardarMuro, useMuros, useSubirFoto } from '../hook
 import { mensajeError } from '../lib/errores';
 import { agruparFotosPorMuro, resolverMuroDestino } from '../lib/selectorFoto';
 import { EmptyState } from '@/components/EmptyState';
-import { Cargando } from '@/components/Cargando';
+import { Esqueleto, Skeleton } from '@/components/Skeleton';
 import { ErrorBanner } from '@/components/ErrorBanner';
 
 type Pestana = 'galeria' | 'nueva';
@@ -155,7 +155,13 @@ export function SelectorFoto({ fotoSeleccionada, onSeleccionar, onCancelar }: Se
 
       {pestana === 'galeria' ? (
         fotosQuery.isPending ? (
-          <Cargando etiqueta="Cargando fotos…" />
+          <Esqueleto etiqueta="Cargando fotos…">
+            <div className="grid grid-cols-3 gap-2">
+              {Array.from({ length: 6 }, (_, indice) => (
+                <Skeleton key={indice} className="aspect-[4/3] w-full rounded-field" />
+              ))}
+            </div>
+          </Esqueleto>
         ) : fotosQuery.isError ? (
           <ErrorBanner message={mensajeError(fotosQuery.error)} />
         ) : sinFotos ? (

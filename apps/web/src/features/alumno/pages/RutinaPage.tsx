@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Page } from '@/components/Page';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoRutina } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
@@ -39,7 +39,7 @@ export function RutinaPage() {
   if (estadoQuery.isError || rutinasQuery.isError) {
     contenido = null;
   } else if (estadoQuery.isPending) {
-    contenido = <Cargando etiqueta="Cargando tu rutina…" />;
+    contenido = <EsqueletoRutina etiqueta="Cargando tu rutina…" />;
   } else if (!estado) {
     contenido = (
       <EmptyState
@@ -48,7 +48,7 @@ export function RutinaPage() {
       />
     );
   } else if (rutinasQuery.isPending || !vista) {
-    contenido = <Cargando etiqueta="Cargando tu rutina…" />;
+    contenido = <EsqueletoRutina etiqueta="Cargando tu rutina…" />;
   } else if (vista.tipo === 'vacio') {
     contenido = (
       <EmptyState
@@ -66,7 +66,7 @@ export function RutinaPage() {
       </div>
     );
   } else if (detalleQuery.isPending) {
-    contenido = <Cargando etiqueta="Cargando tu rutina…" />;
+    contenido = <EsqueletoRutina etiqueta="Cargando tu rutina…" />;
   } else if (detalleNoEncontrada || !detalleQuery.data) {
     contenido = (
       <EmptyState

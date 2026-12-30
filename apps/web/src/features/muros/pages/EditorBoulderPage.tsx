@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Grado } from '@pale/shared';
 import { Page } from '@/components/Page';
-import { Cargando } from '@/components/Cargando';
+import { IconoCargando } from '@/components/Cargando';
+import { EsqueletoPantalla } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import { toastError, toastExito } from '@/lib/toast';
 import { guardarBoulderSchema } from '@/services/muroSchemas';
@@ -210,7 +211,7 @@ export function EditorBoulderPage() {
       <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
         <Page>
           <PageHeader title="Editar boulder" backTo={volver} />
-          <Cargando etiqueta="Cargando boulder…" />
+          <EsqueletoPantalla etiqueta="Cargando boulder…" />
         </Page>
       </div>
     );
@@ -251,7 +252,7 @@ export function EditorBoulderPage() {
       <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
         <Page>
           <PageHeader title="Editar boulder" backTo={volver} />
-          <Cargando etiqueta="Cargando boulder…" />
+          <EsqueletoPantalla etiqueta="Cargando boulder…" />
         </Page>
       </div>
     );
@@ -320,7 +321,14 @@ export function EditorBoulderPage() {
               disabled={guardarBoulder.isPending}
               className="pointer-events-auto min-w-24"
             >
-              {guardarBoulder.isPending ? 'Guardando…' : 'Guardar'}
+              {guardarBoulder.isPending ? (
+                <>
+                  <IconoCargando className="size-4" />
+                  Guardando…
+                </>
+              ) : (
+                'Guardar'
+              )}
             </Button>
           </header>
 

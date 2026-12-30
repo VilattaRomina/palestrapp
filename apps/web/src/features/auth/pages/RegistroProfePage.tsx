@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { FuerzaPassword } from '@/components/ui/fuerza-password';
@@ -154,7 +155,14 @@ export function RegistroProfePage() {
           disabled={isSubmitting}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
+          {isSubmitting ? (
+            <>
+              <IconoCargando className="size-4" />
+              Creando cuenta…
+            </>
+          ) : (
+            'Crear cuenta'
+          )}
         </Button>
 
         <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />

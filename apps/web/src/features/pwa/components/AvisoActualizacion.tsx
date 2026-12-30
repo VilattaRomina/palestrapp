@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { useActualizacionPwa } from '../hooks/useActualizacionPwa';
 
@@ -43,7 +44,14 @@ export function AvisoActualizacion() {
               void actualizar();
             }}
           >
-            {actualizando ? 'Actualizando…' : 'Actualizar'}
+            {actualizando ? (
+              <>
+                <IconoCargando className="size-4" />
+                Actualizando…
+              </>
+            ) : (
+              'Actualizar'
+            )}
           </Button>
         </div>
       </section>

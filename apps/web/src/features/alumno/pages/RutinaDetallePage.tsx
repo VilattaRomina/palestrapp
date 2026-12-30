@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { Page } from '@/components/Page';
 import { Button } from '@/components/ui/button';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoRutina } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PageHeader } from '@/components/PageHeader';
@@ -19,7 +19,7 @@ export function RutinaDetallePage() {
     return (
       <Page>
         <PageHeader title="Rutina" backTo="/rutina" />
-        <Cargando etiqueta="Cargando tu rutina…" />
+        <EsqueletoRutina etiqueta="Cargando tu rutina…" />
       </Page>
     );
   }

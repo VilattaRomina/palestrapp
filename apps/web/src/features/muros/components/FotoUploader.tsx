@@ -1,4 +1,5 @@
 import { ImagePlus } from 'lucide-react';
+import { IconoCargando } from '@/components/Cargando';
 import { useState, type ChangeEvent } from 'react';
 import { toastError, toastExito } from '@/lib/toast';
 import { useSubirFoto } from '../hooks/useMuros';
@@ -38,7 +39,11 @@ export function FotoUploader({ muroId }: FotoUploaderProps) {
   return (
     <div className="flex flex-col gap-2">
       <label className="inline-flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-field border border-border bg-background px-4 text-label text-foreground hover:bg-surface has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50">
-        <ImagePlus className="size-4" aria-hidden="true" />
+        {subirFoto.isPending ? (
+          <IconoCargando className="size-4" />
+        ) : (
+          <ImagePlus className="size-4" aria-hidden="true" />
+        )}
         {subirFoto.isPending ? 'Subiendo…' : 'Agregar fotos'}
         <input
           type="file"

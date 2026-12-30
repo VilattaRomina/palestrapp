@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoLista } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { IndicadorPago } from '@/components/IndicadorPago';
@@ -68,7 +68,9 @@ export function AlumnosListPage() {
         ))}
       </div>
 
-      {alumnosQuery.isPending ? <Cargando etiqueta="Cargando alumnos…" /> : null}
+      {alumnosQuery.isPending ? (
+        <EsqueletoLista conAvatar etiqueta="Cargando alumnos…" />
+      ) : null}
 
       {alumnosQuery.isError ? (
         <ErrorBanner message={mensajeError(alumnosQuery.error)} />

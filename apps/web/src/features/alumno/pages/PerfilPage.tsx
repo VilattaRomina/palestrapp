@@ -1,5 +1,5 @@
 import { Page } from '@/components/Page';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoFicha } from '@/components/Skeleton';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ErrorBanner';
@@ -34,7 +34,7 @@ export function PerfilPage() {
       </Card>
 
       {estadoQuery.isPending ? (
-        <Cargando etiqueta="Cargando tu ficha técnica…" />
+        <EsqueletoFicha etiqueta="Cargando tu ficha técnica…" />
       ) : null}
 
       {estadoQuery.isError ? (

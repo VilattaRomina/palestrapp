@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
@@ -153,7 +154,14 @@ export function AltaAlumnoPage() {
           disabled={crearAlumno.isPending}
           aria-busy={crearAlumno.isPending}
         >
-          {crearAlumno.isPending ? 'Creando…' : 'Crear alumno'}
+          {crearAlumno.isPending ? (
+            <>
+              <IconoCargando className="size-4" />
+              Creando…
+            </>
+          ) : (
+            'Crear alumno'
+          )}
         </Button>
 
         <AvisoCambiosSinGuardar sucio={isDirty && !invitacion} onGuardar={onSubmit} />

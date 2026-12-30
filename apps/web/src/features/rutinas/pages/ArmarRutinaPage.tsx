@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { CategoriaEjercicio, MedidaEjercicio } from '@pale/shared';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
-import { Cargando } from '@/components/Cargando';
+import { IconoCargando } from '@/components/Cargando';
+import { EsqueletoRutina } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -408,7 +409,7 @@ export function ArmarRutinaPage() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {rutinaId && detalleQuery.isPending ? (
-        <Cargando etiqueta="Cargando rutina…" />
+        <EsqueletoRutina etiqueta="Cargando rutina…" />
       ) : null}
 
       {rutinaId && detalleQuery.isError ? (
@@ -529,7 +530,14 @@ export function ArmarRutinaPage() {
               }}
               disabled={guardando || totalEjercicios === 0 || !hayAlumnos}
             >
-              {guardando ? 'Guardando…' : 'Guardar rutina'}
+              {guardando ? (
+                <>
+                  <IconoCargando className="size-4" />
+                  Guardando…
+                </>
+              ) : (
+                'Guardar rutina'
+              )}
             </Button>
           </div>
         </>

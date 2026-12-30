@@ -2,7 +2,7 @@ import { BookOpen, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoLista } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorBanner } from '@/components/ErrorBanner';
@@ -82,7 +82,7 @@ export function RutinasListPage() {
         }
       />
 
-      {rutinasQuery.isPending ? <Cargando etiqueta="Cargando rutinas…" /> : null}
+      {rutinasQuery.isPending ? <EsqueletoLista etiqueta="Cargando rutinas…" /> : null}
 
       {rutinasQuery.isError ? (
         <ErrorBanner message={mensajeError(rutinasQuery.error)} />

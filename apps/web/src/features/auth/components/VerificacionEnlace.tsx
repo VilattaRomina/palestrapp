@@ -1,6 +1,7 @@
 import { AlertCircle, Link2Off } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import type { ErrorEnlaceInfo, ParametrosEnlace, TipoEnlace } from '@/lib/enlace';
 import type { EstadoVerificacionEnlace } from '../hooks/useAuth';
@@ -114,7 +115,14 @@ export function VerificacionEnlace({
         disabled={estado === 'verificando'}
         aria-busy={estado === 'verificando'}
       >
-        {estado === 'verificando' ? 'Verificando…' : 'Continuar'}
+        {estado === 'verificando' ? (
+          <>
+            <IconoCargando className="size-4" />
+            Verificando…
+          </>
+        ) : (
+          'Continuar'
+        )}
       </Button>
     </div>
   );

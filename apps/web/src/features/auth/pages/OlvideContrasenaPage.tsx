@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { Input } from '@/components/ui/input';
@@ -105,7 +106,14 @@ export function OlvideContrasenaPage() {
           disabled={isSubmitting}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? 'Enviando…' : 'Enviar link'}
+          {isSubmitting ? (
+            <>
+              <IconoCargando className="size-4" />
+              Enviando…
+            </>
+          ) : (
+            'Enviar link'
+          )}
         </Button>
       </form>
 

@@ -1,7 +1,7 @@
 import { ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmacionDialog } from '@/components/ConfirmacionDialog';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoFicha } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Medicion } from '@/services/types';
@@ -90,7 +90,9 @@ export function FichaTecnica({ alumnoId, editable = false }: FichaTecnicaProps) 
 
       {errorAccion ? <ErrorBanner message={errorAccion} /> : null}
 
-      {fichaQuery.isPending ? <Cargando etiqueta="Cargando ficha técnica…" /> : null}
+      {fichaQuery.isPending ? (
+        <EsqueletoFicha etiqueta="Cargando ficha técnica…" />
+      ) : null}
 
       {fichaQuery.isError ? (
         <ErrorBanner message={mensajeError(fichaQuery.error)} />

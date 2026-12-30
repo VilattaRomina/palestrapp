@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconoCargando } from '@/components/Cargando';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -101,7 +102,14 @@ export function AnularAsistenciaDialog({
               confirmar();
             }}
           >
-            {pendiente ? 'Anulando…' : 'Anular asistencia'}
+            {pendiente ? (
+              <>
+                <IconoCargando className="size-4" />
+                Anulando…
+              </>
+            ) : (
+              'Anular asistencia'
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

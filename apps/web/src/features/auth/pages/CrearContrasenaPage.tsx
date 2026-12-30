@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { flushSync } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AvisoCambiosSinGuardar } from '@/components/AvisoCambiosSinGuardar';
+import { IconoCargando } from '@/components/Cargando';
 import { Button } from '@/components/ui/button';
 import { Campo } from '@/components/ui/campo';
 import { FuerzaPassword } from '@/components/ui/fuerza-password';
@@ -113,7 +114,14 @@ export function CrearContrasenaPage() {
             disabled={isSubmitting}
             aria-busy={isSubmitting}
           >
-            {isSubmitting ? 'Creando…' : 'Crear contraseña'}
+            {isSubmitting ? (
+              <>
+                <IconoCargando className="size-4" />
+                Creando…
+              </>
+            ) : (
+              'Crear contraseña'
+            )}
           </Button>
 
           <AvisoCambiosSinGuardar sucio={isDirty} onGuardar={onSubmit} />
