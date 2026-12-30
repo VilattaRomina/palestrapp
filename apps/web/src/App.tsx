@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { AlumnoLayout } from '@/components/layout/AlumnoLayout';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoPantalla } from '@/components/Skeleton';
 import { ProfeLayout } from '@/components/layout/ProfeLayout';
 import { BouldersAlumnoPage } from '@/features/alumno/pages/BouldersAlumnoPage';
 import { InicioPage } from '@/features/alumno/pages/InicioPage';
@@ -55,7 +55,7 @@ function PaginaSuspendida({ children }: { children: ReactNode }) {
     <Suspense
       fallback={
         <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-foreground">
-          <Cargando className="flex-1 py-0" />
+          <EsqueletoPantalla />
         </main>
       }
     >

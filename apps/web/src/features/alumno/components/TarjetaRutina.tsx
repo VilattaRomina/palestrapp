@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Cargando } from '@/components/Cargando';
+import { Esqueleto, Skeleton } from '@/components/Skeleton';
 import type { RutinaDetalle, RutinaEjercicio } from '@/services/types';
 import { capitalizarInicial, resumenEjercicioAlumno } from '../lib/formato';
 import { TarjetaEjercicio } from './TarjetaEjercicio';
@@ -60,7 +60,14 @@ export function TarjetaRutina({
           {error ? (
             <p className="text-body text-muted-foreground">No se pudo cargar la rutina.</p>
           ) : cargando ? (
-            <Cargando className="py-2" etiqueta="Cargando rutina…" />
+            <Esqueleto etiqueta="Cargando rutina…" className="gap-3">
+              {[0, 1].map((indice) => (
+                <div key={indice} className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              ))}
+            </Esqueleto>
           ) : !rutina ? (
             <p className="text-body text-muted-foreground">
               Todavía no tenés una rutina asignada.
@@ -104,7 +111,26 @@ export function TarjetaRutina({
         </Card>
       ) : cargando ? (
         <Card className="p-4">
-          <Cargando className="py-2" etiqueta="Cargando rutina…" />
+          <Esqueleto etiqueta="Cargando rutina…" className="gap-3">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-3 w-2/3" />
+            {[0, 1].map((indice) => (
+              <div
+                key={indice}
+                className="flex flex-col gap-3 rounded-card border border-border p-4"
+              >
+                <Skeleton className="h-5 w-1/2" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {[0, 1, 2].map((dato) => (
+                    <div key={dato} className="flex flex-col gap-2">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-4 w-2/3" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Esqueleto>
         </Card>
       ) : !rutina ? (
         <Card className="p-4">

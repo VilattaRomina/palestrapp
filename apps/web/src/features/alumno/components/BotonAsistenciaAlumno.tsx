@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { IconoCargando } from '@/components/Cargando';
+import { Skeleton } from '@/components/Skeleton';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useSesion } from '@/features/auth/useSesion';
 import { mensajeErrorAsistencia } from '../lib/asistencia';
@@ -53,11 +54,20 @@ export function BotonAsistenciaAlumno({
         }}
       >
         {cargandoEstado ? (
-          <IconoCargando className="size-4" />
+          <>
+            <Skeleton className="h-4 w-32" />
+            <span className="sr-only">Cargando…</span>
+          </>
         ) : (
-          <Check className="size-4" aria-hidden="true" />
+          <>
+            {registrar.isPending ? (
+              <IconoCargando className="size-4" />
+            ) : (
+              <Check className="size-4" aria-hidden="true" />
+            )}
+            {etiqueta}
+          </>
         )}
-        {cargandoEstado ? <span className="sr-only">Cargando…</span> : etiqueta}
       </Button>
 
       {!registrada && !estadoQuery.isPending ? (

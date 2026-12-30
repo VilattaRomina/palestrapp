@@ -1,5 +1,5 @@
 import { AlertCircle } from 'lucide-react';
-import { Cargando } from '@/components/Cargando';
+import { EsqueletoPantalla } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 
 interface PantallaErrorProps {
@@ -9,8 +9,8 @@ interface PantallaErrorProps {
 
 export function PantallaCargando() {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground">
-      <Cargando className="py-0" />
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 bg-background pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] text-foreground">
+      <EsqueletoPantalla />
     </main>
   );
 }
